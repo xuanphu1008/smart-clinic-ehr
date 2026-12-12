@@ -1,58 +1,47 @@
 # Cấu trúc kho mã
 
-Trạng thái: bản nháp, **giả định** suy từ mô tả dự án. Chỉnh khi có đặc tả và chốt tech stack.
+Trạng thái: **đã duyệt** (kế hoạch `docs/03-plans/2026-12-12-dieu-chinh-cau-truc-thu-muc.md`, 2026-12-12). Căn cứ: ADR-0001 (tech stack), ADR-0002 (nơi đặt logic nghiệp vụ).
 
 ## Sơ đồ
 ```
 smart-clinic-ehr/
-├── apps/                 ứng dụng người dùng cuối
-│   ├── patient-web/
-│   ├── patient-mobile/
-│   ├── staff-portal/
-│   └── admin-console/
-├── backend/              modular monolith
-│   ├── gateway/
-│   ├── shared/
-│   └── modules/
-│       ├── identity-access/  patient/  provider-directory/
-│       ├── scheduling/  ehr/  notification/  audit/
-│       └── (mỗi module: api/ domain/ application/ infrastructure/ tests/)
-├── packages/             shared-types, ui-kit, config, utils
-├── contracts/            openapi/, events/
-├── db/                   migrations/, seeds/, schema-docs/
-├── ai/                   prompts/, evals/, guardrails/, services/
-├── infra/                docker/, ci/, environments/
+├── apps/
+│   ├── web/              Next.js, route group (patient) (reception) (doctor) (admin)
+│   └── mobile/           React Native + Expo, app bệnh nhân
+├── packages/
+│   ├── shared/           kiểu dữ liệu từ schema Supabase, schema kiểm tra, lớp truy cập dữ liệu gọi RPC
+│   └── config/           cấu hình TypeScript, lint dùng chung
+├── supabase/             bố cục Supabase CLI
+│   ├── migrations/       bảng, ràng buộc, hàm nghiệp vụ (RPC), RLS
+│   ├── functions/        Edge Functions: push, cron, webhook
+│   ├── tests/            pgTAP cho hàm CSDL và RLS
+│   └── seed.sql          dữ liệu giả lập (tạo khi khởi tạo)
+├── services/
+│   └── ai/               Python + FastAPI: prompts/, guardrails/, evals/
+├── tests/e2e/            kiểm thử đầu-cuối
 ├── scripts/
-├── tests/                e2e/, load/, security/
-├── docs/                 tài liệu và tiến độ
+├── docs/
 └── .claude/              skill dự án
 ```
 
 ## Quy tắc phụ thuộc
-1. `apps/` → `packages/` và `contracts/`. Không import `backend/`.
-2. `packages/` không import `apps/` hay `backend/`.
-3. Module backend gọi nhau qua `api/` công khai hoặc sự kiện trong `contracts/events/`. Không đọc bảng của module khác, không import `domain/` hay `infrastructure/` của module khác.
-4. Trong một module: `api` → `application` → `domain`; `infrastructure` triển khai các cổng mà `application` khai báo. `domain` không phụ thuộc gì bên ngoài.
-5. Không phụ thuộc vòng giữa các module. Nếu hai module cần nhau, tách phần chung hoặc dùng sự kiện.
-6. `backend/shared/` không chứa khái niệm nghiệp vụ.
-7. Module `audit` chỉ nhận ghi thêm; mọi truy cập dữ liệu y tế phải sinh bản ghi audit.
+1. `apps/*` dùng `packages/*`. `packages/*` không dùng `apps/*`. Hai app không import lẫn nhau.
+2. Mọi thay đổi dữ liệu nghiệp vụ đi qua hàm CSDL gọi bằng RPC; phân quyền bằng RLS. Web và app không tự cài đặt lại quy tắc nghiệp vụ, component giao diện không truy vấn CSDL trực tiếp mà đi qua `packages/shared`.
+3. Tác vụ gọi ra ngoài (thông báo đẩy, xuất PDF, gọi `services/ai`) nằm ở tầng ứng dụng hoặc `supabase/functions/`. Không xử lý HTTP trong PL/pgSQL.
+4. `services/ai` không ghi thẳng vào bảng nghiệp vụ; trả kết quả cho tầng ứng dụng, người dùng xác nhận rồi mới ghi qua RPC.
+5. Khóa `service_role` chỉ dùng ở Edge Functions và máy chủ, không bao giờ xuống web/app phía client.
+6. Phụ thuộc có mã native nằm trong `apps/mobile`.
 
 ## Đặt tên
-- Thư mục và tệp: `kebab-case`. Tên module là danh từ nghiệp vụ số ít hoặc cụm danh từ.
-- Migration: `NNNN_<mô-tả-ngắn>` đánh số tăng dần, không sửa sau khi đã áp dụng.
-- ADR: `docs/02-architecture/adr/NNNN-<tiêu-đề>.md`.
-- Kế hoạch: `docs/03-plans/YYYY-MM-DD-<tên>.md`.
-
-## Phiên bản hóa
-- Contract (`openapi/`, `events/`): thay đổi phá vỡ tương thích thì tăng phiên bản chính và ghi ADR.
-- Dữ liệu trong `db/seeds/` luôn giả lập.
+- Thư mục, tệp tài liệu: `kebab-case`.
+- Migration: theo định dạng Supabase CLI (dấu thời gian + tên ngắn), không sửa sau khi đã áp dụng.
+- ADR: `docs/02-architecture/adr/NNNN-<tiêu-đề>.md`. Kế hoạch: `docs/03-plans/YYYY-MM-DD-<tên>.md`.
 
 ## Thêm thành phần mới
-1. Viết kế hoạch ở `docs/03-plans/` và được người dùng duyệt.
-2. Tạo thư mục theo mẫu anh em, kèm `README.md` (vai trò, chứa, không chứa).
-3. Cập nhật bảng ở README cấp trên và sơ đồ ở tệp này.
-4. Nếu là quyết định kiến trúc, ghi ADR.
-5. Cập nhật `docs/04-progress/PROGRESS.md`.
+1. Viết kế hoạch ở `docs/03-plans/`, người dùng duyệt.
+2. Tạo thư mục kèm `README.md` (vai trò, chứa, không chứa).
+3. Cập nhật sơ đồ ở tệp này và mục Cấu trúc thư mục trong `CLAUDE.md`.
+4. Quyết định kiến trúc thì ghi ADR. Cập nhật `docs/04-progress/PROGRESS.md`.
 
-## Khi chốt tech stack
-`apps/*`, `backend/*`, `packages/*` sẽ được điền mã theo stack; cấu trúc thư mục ở trên giữ nguyên, chỉ thêm tệp cấu hình đặc thù (manifest, workspace). Ghi ADR cho lựa chọn stack.
+## Chưa làm (thuộc kế hoạch khởi tạo)
+Tạo dự án Next.js, Expo, `supabase init`, dự án Python; chọn trình quản lý gói (Expo hỗ trợ monorepo với npm, pnpm, Yarn, Bun); `package.json` gốc và workspace.

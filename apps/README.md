@@ -1,14 +1,10 @@
 # apps/ (ứng dụng người dùng cuối)
 
-> Trạng thái: **khung rỗng**, chưa có code. Tech stack chưa chốt (xem `docs/90-decisions-pending.md`). Nội dung dưới đây là giả định suy ra từ mô tả dự án, sẽ chỉnh khi có đặc tả.
+> Trạng thái: **khung rỗng, chưa có mã**. Mã nguồn và cấu hình được tạo ở kế hoạch khởi tạo dự án, sau khi phân tích xong luồng nghiệp vụ. Kiến trúc: ADR-0001, ADR-0002 trong `docs/02-architecture/adr/`.
 
-Mỗi thư mục con là một ứng dụng độc lập, build và deploy riêng. Ứng dụng chỉ gọi backend qua `contracts/` (API), dùng chung code qua `packages/`. Không import trực tiếp từ `backend/`.
-
-| Thư mục | Người dùng | Nền tảng (giả định) |
+| Thư mục | Công nghệ | Người dùng |
 |---|---|---|
-| `patient-web/` | Bệnh nhân | Web |
-| `patient-mobile/` | Bệnh nhân | Di động |
-| `staff-portal/` | Bác sĩ, điều dưỡng, lễ tân | Web |
-| `admin-console/` | Quản trị phòng khám | Web |
+| `web/` | Next.js (App Router, TypeScript) | Bệnh nhân, lễ tân, bác sĩ, quản trị viên (chia theo route group) |
+| `mobile/` | React Native + Expo (TypeScript) | Bệnh nhân |
 
-Thêm ứng dụng mới: tạo `apps/<tên>/` kèm `README.md` theo mẫu các app khác, ghi vào bảng trên và vào `docs/02-architecture/repository-structure.md`.
+Ứng dụng không tự cài đặt quy tắc nghiệp vụ: mọi thay đổi dữ liệu gọi hàm CSDL (RPC) qua `packages/shared` (ADR-0002). Hai app không dùng chung giao diện.

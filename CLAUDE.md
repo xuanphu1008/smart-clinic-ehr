@@ -10,14 +10,32 @@ Hệ thống đặt khám thông minh và quản lý hồ sơ sức khỏe đi�
 4. **Việc chưa chốt** ghi ở `docs/90-decisions-pending.md`. Không tự quyết thay người dùng.
 5. Xác nhận bằng chạy kiểm tra thật trước khi nói "xong" (`superpowers:verification-before-completion`).
 
+## Nguyên tắc của người dùng (bắt buộc, ghi ngày 2026-12-12)
+1. Người dùng làm **một mình**. Mọi lựa chọn phải vừa sức một người.
+2. **Chốt mọi thứ trước khi code**: SRS, tech stack, luồng nghiệp vụ, thiết kế dữ liệu, kế hoạch. Chưa chốt thì không viết mã, không cài thư viện, không tạo dự án.
+3. **Phân tích kỹ từng luồng nghiệp vụ** (các bước, vai trò, trạng thái, trường hợp lỗi) trước khi xây, để tránh lỗi phát sinh.
+4. **Dùng cái có sẵn trước**: chức năng sẵn có của nền tảng, thư viện, dịch vụ đã tốt thì áp dụng ngay, tự viết chỉ khi không có. Phát triển thêm dần sau.
+5. **Không làm ẩu, không làm tắt**, không bỏ bước, không xáo trộn cấu trúc dự án, không để dự án phình to khi làm lâu dài. Thêm thành phần phải có kế hoạch được duyệt.
+6. **Không viết comment trong code.**
+7. **Ghi lại yêu cầu và quyết định** vào `CLAUDE.md`, `docs/04-progress/PROGRESS.md`, `docs/90-decisions-pending.md` và tài liệu liên quan trong `docs/`.
+8. Không dùng các mốc thời gian trong SRS/đề cương làm ràng buộc khi thảo luận.
+9. **Số liệu thị trường phải có cả Việt Nam**, không chỉ số liệu thế giới hay Mỹ. Ghi rõ nguồn và năm; nếu không tìm được số liệu Việt Nam đáng tin thì nói rõ là không có, không suy diễn.
+10. **Phân tích từ công cụ AI khác chỉ là tham khảo**, phải kiểm chứng nguồn trước khi ghi thành quyết định.
+
 ## Dữ liệu nhạy cảm
 - Không đưa dữ liệu bệnh nhân thật, khóa API, mật khẩu vào repo hay tài liệu. Dùng dữ liệu giả lập.
 - Mọi thiết kế dữ liệu y tế phải nêu cách phân quyền, mã hóa và nhật ký truy cập (xem `docs/06-compliance/`).
 
 ## Cấu trúc thư mục
-- `apps/` (patient-web, patient-mobile, staff-portal, admin-console), `backend/` (gateway, shared, `modules/`: identity-access, patient, provider-directory, scheduling, ehr, notification, audit), `packages/`, `contracts/`, `db/`, `ai/`, `infra/`, `scripts/`, `tests/`. Hiện chỉ là khung rỗng kèm README, **chưa có mã**: chờ chốt tech stack.
+Đã duyệt và dựng ngày 2026-12-12 (khung rỗng kèm README, **chưa có mã**):
+- `apps/web`: Next.js, một app cho 4 vai trò qua route group `(patient)`, `(reception)`, `(doctor)`, `(admin)`.
+- `apps/mobile`: React Native + Expo, app bệnh nhân.
+- `packages/shared`: kiểu dữ liệu từ schema Supabase, schema kiểm tra dữ liệu, lớp truy cập dữ liệu gọi RPC. `packages/config`: cấu hình TS, lint.
+- `supabase/`: `migrations/` (bảng, ràng buộc, hàm RPC, RLS), `functions/` (Edge Functions), `tests/` (pgTAP), `seed.sql` (giả lập, tạo khi khởi tạo).
+- `services/ai`: FastAPI (`prompts/`, `guardrails/`, `evals/`).
+- `tests/e2e`, `scripts/`, `docs/`.
 - Quy tắc phụ thuộc, đặt tên, cách thêm thành phần: `docs/02-architecture/repository-structure.md`. Đọc trước khi tạo hay di chuyển thư mục.
-- Mỗi module backend có `api/ domain/ application/ infrastructure/ tests/`. Module không đọc bảng hay import nội bộ của module khác.
+- Giao diện không chứa quy tắc nghiệp vụ và không truy vấn CSDL trực tiếp; `services/ai` không ghi thẳng vào bảng nghiệp vụ.
 - `docs/`: `00-overview` tổng quan, `01-requirements` đặc tả, `02-architecture` kiến trúc và ADR, `03-plans` kế hoạch, `04-progress` tiến độ, `05-testing` kiểm thử, `06-compliance` pháp lý và dữ liệu nhạy cảm, `sources/originals/` tệp gốc docx/pdf do người dùng bỏ vào, `sources/` bản `.md` đã chuyển.
 - Không tạo thư mục hay module ngoài cấu trúc trên khi chưa có kế hoạch được duyệt.
 
@@ -52,5 +70,11 @@ Markdown cục bộ trong `docs/03-plans/` (mỗi hạng mục một kế hoạc
 
 Single-context: `GLOSSARY.md` ở gốc dự án, ADR ở `docs/02-architecture/adr/`. Xem `docs/agents/domain.md`.
 
+## Trạng thái đặc tả và stack
+- Đã có SRS v1.0 (`docs/sources/tai-lieu-dac-ta-yeu-cau-he-thong.md`) và đề cương (`docs/sources/de-cuong-kltn.md`). **SRS chưa chốt**; các điểm cần sửa ở `docs/01-requirements/srs-review-notes.md`.
+- **Tech stack đã chốt (2026-12-12, ADR-0001)**: Next.js (web nhân viên, quản trị), React Native + Expo (app bệnh nhân), Supabase, Python + FastAPI (AI). Tất cả TypeScript trừ dịch vụ AI. Khảo sát ở `docs/02-architecture/tech-stack-review.md`.
+- **Nơi đặt logic nghiệp vụ đã chốt (ADR-0002)**: nghiệp vụ lõi trên dữ liệu nằm trong hàm PostgreSQL (RPC) + ràng buộc toàn vẹn + RLS; tác vụ gọi ra ngoài (push, PDF, AI) ở tầng ứng dụng hoặc Edge Functions; không xử lý HTTP trong PL/pgSQL.
+- Cấu trúc thư mục đã tái cấu trúc theo kế hoạch `docs/03-plans/2026-12-12-dieu-chinh-cau-truc-thu-muc.md` (xong 2026-12-12). SRS đang ở bản 1.2.
+
 ## Nhắc người dùng (dành cho Claude)
-Người dùng sẽ đưa tài liệu đặc tả và chốt tech stack sau. **Khi tech stack được chốt, hoặc khi người dùng đưa đặc tả, hãy nhắc họ**: xem `docs/90-decisions-pending.md` để cài các skill đang chờ và tạo `src/`.
+**Khi tech stack được chốt, hãy nhắc người dùng**: xem `docs/90-decisions-pending.md` để cài các skill đang chờ, chỉnh cấu trúc thư mục theo stack, ghi ADR, rồi cập nhật SRS.

@@ -1,5 +1,5 @@
 # scripts/ (tiện ích dòng lệnh)
 
-> Trạng thái: **khung rỗng**, chưa có code. Tech stack chưa chốt (xem `docs/90-decisions-pending.md`). Nội dung dưới đây là giả định suy ra từ mô tả dự án, sẽ chỉnh khi có đặc tả.
+> Trạng thái: **khung rỗng, chưa có mã**. Mã nguồn và cấu hình được tạo ở kế hoạch khởi tạo dự án, sau khi phân tích xong luồng nghiệp vụ. Kiến trúc: ADR-0001, ADR-0002 trong `docs/02-architecture/adr/`.
 
-Script một lần hoặc hỗ trợ phát triển (khởi tạo, sinh dữ liệu giả, chạy kiểm tra). Mỗi script có chú thích đầu tệp nêu mục đích và cách chạy. Script phá hủy dữ liệu phải hỏi xác nhận.
+Script hỗ trợ phát triển (sinh dữ liệu giả lập, sinh kiểu dữ liệu từ schema, chạy kiểm tra). Script phá hủy dữ liệu phải hỏi xác nhận trước khi chạy.

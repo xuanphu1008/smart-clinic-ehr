@@ -1,12 +1,10 @@
-# packages/ (thư viện dùng chung phía client)
+# packages/ (mã TypeScript dùng chung)
 
-> Trạng thái: **khung rỗng**, chưa có code. Tech stack chưa chốt (xem `docs/90-decisions-pending.md`). Nội dung dưới đây là giả định suy ra từ mô tả dự án, sẽ chỉnh khi có đặc tả.
+> Trạng thái: **khung rỗng, chưa có mã**. Mã nguồn và cấu hình được tạo ở kế hoạch khởi tạo dự án, sau khi phân tích xong luồng nghiệp vụ. Kiến trúc: ADR-0001, ADR-0002 trong `docs/02-architecture/adr/`.
 
 | Thư mục | Vai trò |
 |---|---|
-| `shared-types/` | Kiểu dữ liệu sinh từ `contracts/`, dùng chung cho các app |
-| `ui-kit/` | Thành phần giao diện và design token dùng chung |
-| `config/` | Cấu hình dùng chung (lint, format, tsconfig hoặc tương đương) |
-| `utils/` | Hàm tiện ích thuần, không phụ thuộc app |
+| `shared/` | Kiểu dữ liệu sinh từ schema Supabase, schema kiểm tra dữ liệu, lớp truy cập dữ liệu gọi RPC |
+| `config/` | Cấu hình TypeScript, lint dùng chung |
 
-Hướng phụ thuộc: `apps/` được phép import `packages/`; `packages/` không import `apps/` hay `backend/`.
+Hướng phụ thuộc: `apps/*` được dùng `packages/*`; `packages/*` không dùng `apps/*`. Không đặt giao diện vào đây.
