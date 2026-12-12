@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(93);
+select plan(95);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"FEMALE","phone":"0900000001","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -166,6 +166,12 @@ set local role service_role;
 select is(public.view_shared_profile(current_setting('test.t2'),'h4'),'{"status":"INVALID"}'::jsonb,'link_dies_with_locked_owner');
 reset role;
 update public.users set is_active=true where id='11111111-1111-1111-1111-111111111111';
+update public.users set role='receptionist' where id='11111111-1111-1111-1111-111111111111';
+set local role service_role;
+select is(public.view_shared_profile(current_setting('test.t2'),'h6'),'{"status":"INVALID"}'::jsonb,'link_dies_with_owner_role_change: owner is now staff');
+reset role;
+select results_eq($$select entity_id, profile_id, metadata from public.audit_logs where action='SHARE_VIEW' and metadata->>'ip_hash'='h6'$$,$$values (null::text,null::uuid,'{"result":"DENIED","ip_hash":"h6"}'::jsonb)$$,'link_dies_with_owner_role_change: one DENIED row');
+update public.users set role='patient' where id='11111111-1111-1111-1111-111111111111';
 set local role service_role;
 select is(public.view_shared_profile(current_setting('test.t2'),'h4')->>'status','OK','link works again when the owner is unlocked');
 reset role;

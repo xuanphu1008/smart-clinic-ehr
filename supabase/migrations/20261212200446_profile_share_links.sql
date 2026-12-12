@@ -116,6 +116,7 @@ begin
     and f.id = l.profile_id
     and f.deleted_at is null
     and u.is_active
+    and u.role = 'patient'
   returning l.id, l.profile_id, l.expires_at, f.full_name, extract(year from f.date_of_birth)::int as birth_year
   into v_link;
   if not found then
