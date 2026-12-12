@@ -24,3 +24,4 @@ Ghi mỗi lần chuyển đổi: tệp gốc, ngày, ghi chú chất lượng.
 | `tai-lieu-dac-ta-yeu-cau-he-thong.md` | 2026-12-12 | Lên 1.6: quyết định luồng 3 (FR-03.2 đến FR-03.5, bảng `drug_condition_rules`, giới hạn phạm vi) |
 | `tai-lieu-dac-ta-yeu-cau-he-thong.md` | 2026-12-12 | Lên 1.7: quyết định luồng 4 (FR-04, AI-01, trạng thái `medication_logs`, API 6.1, 6.3.1, giới hạn múi giờ) |
 | `tai-lieu-dac-ta-yeu-cau-he-thong.md` | 2026-12-12 | Lên **2.0, đã chốt**: quyết định luồng 5 (FR-05.3, FR-05.4, AI-01 đến AI-03, API 6.2, 6.4, 6.5, bảng `triage_red_flag_rules`, giới hạn phạm vi) |
+| `tai-lieu-dac-ta-yeu-cau-he-thong.md` | 2026-12-13 | Lên 2.1 theo kế hoạch Phase 2 đã duyệt: mục 5 bỏ `blood_type` khỏi `family_profiles`, thêm bảng số 30 `profile_health_info` |

@@ -13,13 +13,14 @@ smart-clinic-ehr/
 │   └── config/           cấu hình TypeScript, lint dùng chung
 ├── supabase/             bố cục Supabase CLI
 │   ├── migrations/       bảng, ràng buộc, hàm nghiệp vụ (RPC), RLS
-│   ├── functions/        Edge Functions: push, cron, webhook
+│   ├── functions/        Edge Functions: view-shared-profile; push, cron, webhook ở phase sau
+│   ├── templates/        mẫu thư của Supabase Auth
 │   ├── tests/            pgTAP cho hàm CSDL và RLS
 │   └── seed.sql          dữ liệu giả lập (chưa tạo, thuộc phase sau)
 ├── services/
 │   └── ai/               Python + FastAPI: prompts/, guardrails/, evals/
-├── tests/e2e/            kiểm thử đầu-cuối
-├── scripts/
+├── tests/e2e/            kiểm thử đầu-cuối (Playwright)
+├── scripts/              (chưa có mã)
 ├── docs/
 └── .claude/              skill dự án
 ```
@@ -31,6 +32,14 @@ smart-clinic-ehr/
 4. `services/ai` không ghi thẳng vào bảng nghiệp vụ; trả kết quả cho tầng ứng dụng, người dùng xác nhận rồi mới ghi qua RPC.
 5. Khóa `service_role` chỉ dùng ở Edge Functions và máy chủ, không bao giờ xuống web/app phía client.
 6. Phụ thuộc có mã native nằm trong `apps/mobile`.
+
+## Trang trong các cổng của `apps/web`
+Áp dụng cho mọi trang trong `(patient)`, `(reception)`, `(doctor)`, `(admin)`:
+1. Trang có hiển thị dữ liệu tự gọi `requireRole()` (`apps/web/src/lib/auth.ts`) trước khi lấy dữ liệu, kể cả khi layout đã có `RoleGate`.
+2. Dữ liệu chỉ lấy qua RLS hoặc RPC, bằng phiên của người đang xem.
+3. Không đặt thông tin nhạy cảm trong phần tĩnh của trang (chữ viết sẵn, hằng số, dữ liệu nhúng lúc build).
+
+Lý do: chặn ở layout chỉ để điều hướng, không ngăn nội dung trang được gửi đi. Đã kiểm ở Phase 2: `GET /admin` khi chưa đăng nhập vẫn trả 200 và HTML có tiêu đề "Cổng quản trị"; lệnh chuyển về trang đăng nhập đến sau, trong phần stream. Hiện các trang này chỉ có chữ cố định, không có dữ liệu, nên chưa lộ gì.
 
 ## Đặt tên
 - Thư mục, tệp tài liệu: `kebab-case`.
@@ -46,5 +55,7 @@ smart-clinic-ehr/
 ## Đã khởi tạo
 Phase 1 (2026-12-12): dự án Next.js, Expo, `supabase init`, `package.json` gốc và workspace. Trình quản lý gói chốt là **npm workspaces** (K1): `apps/*` và `packages/*`.
 
+Phase 2 (2026-12-13, nhánh `feat/phase-2-suc-khoe-dang-nhap`, chưa gộp): `supabase/functions/view-shared-profile`, `supabase/templates/`, `tests/e2e` (Playwright), trang đăng ký, đăng nhập và chặn sai cổng trong `apps/web`.
+
 ## Chưa làm
-Dự án Python (`services/ai`), `supabase/seed.sql`, Edge Functions (`supabase/functions/`).
+Dự án Python (`services/ai`), `supabase/seed.sql`, `scripts/`, các Edge Function gửi thông báo đẩy và việc theo lịch.

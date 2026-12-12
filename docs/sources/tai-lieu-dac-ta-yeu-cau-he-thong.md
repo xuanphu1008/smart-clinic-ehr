@@ -5,9 +5,10 @@
 **Tên đề tài:** Xây dựng hệ thống đặt khám thông minh và quản lý hồ sơ sức khỏe điện tử đa nền tảng tích hợp trí tuệ nhân tạo  
 **Đơn vị thực hiện:** Khoa Công nghệ Thông tin - Trường Đại học Tài nguyên và Môi trường Hà Nội (HUNRE)  
 **Thời gian thực hiện:** Tháng 11/2026 – Tháng 02/2027  
-**Phiên bản tài liệu:** 2.0 (2026-12-12, **đã chốt**; thay đổi sau này phải qua kế hoạch được duyệt và ghi lịch sử)
+**Phiên bản tài liệu:** 2.1 (2026-12-13, **đã chốt**; thay đổi sau này phải qua kế hoạch được duyệt và ghi lịch sử)
 
 > **Lịch sử thay đổi**
+> - 2.1 (2026-12-13): theo kế hoạch Phase 2 đã duyệt (quyết định L1): mục 5 chuyển `blood_type` khỏi `family_profiles` sang bảng mới số 30 `profile_health_info`, kèm chiều cao, cân nặng mà FR-01.2 yêu cầu.
 > - 2.0 (2026-12-12): **chốt SRS** sau khi chốt luồng 5: kho tri thức (FR-05.3, API 6.5), trợ lý RAG (AI-03, API 6.4), phân luồng triệu chứng (AI-02, API 6.2), thống kê quản trị (FR-05.4); `gemini-3.5-flash-lite` cho lý do phân luồng và diễn giải cảnh báo; bỏ OCR thẻ BHYT/CCCD khỏi AI-01; thêm bảng `triage_red_flag_rules`.
 > - 1.7 (2026-12-12): chốt luồng 4: OCR che định danh bằng PaddleOCR trước khi gửi Gemini, bỏ VietOCR; chuẩn hóa tên thuốc bằng `pg_trgm` trước, mô hình chỉ khi dưới ngưỡng; trạng thái liều `MISSED`, `CANCELLED`; xác nhận liều lũy đẳng; quy tắc thiết bị nhận nhắc; sửa API 6.1 và 6.3.1.
 > - 1.6 (2026-12-12): chốt luồng 3: nguồn ICD-10 (Thông tư 06/2026/TT-BYT), danh mục thuốc tự xây, bác sĩ nhập kết quả, hủy chỉ định chờ, khóa sau ký, đơn thay thế trong 24 giờ, QR tra cứu tối thiểu; thêm bảng `drug_condition_rules`.
@@ -162,7 +163,7 @@ Phân tách theo ADR-0002: phần **kiểm tra cứng** nằm trong CSDL và kh�
 Toàn bộ các bảng dưới đây được quản lý bằng SQL Migrations trong `supabase/migrations/` và bật **Row Level Security (RLS)** bắt buộc:
 
 1. `users`: `id` (PK, liên kết `auth.users`), `email`, `phone`, `full_name`, `role` (`patient`, `receptionist`, `doctor`, `admin`), `avatar_url`, `created_at`.
-2. `family_profiles`: `id` (PK), `owner_user_id` (FK -> `users.id`), `full_name`, `date_of_birth`, `gender`, `relationship` (`self`, `child`, `parent`, `spouse`, `other`), `blood_type`, `allergies` (JSONB/Text[]), `chronic_conditions` (Text[]), `insurance_number`, `created_at`.
+2. `family_profiles`: `id` (PK), `owner_user_id` (FK -> `users.id`), `full_name`, `date_of_birth`, `gender`, `relationship` (`self`, `child`, `parent`, `spouse`, `other`), `allergies` (JSONB/Text[]), `chronic_conditions` (Text[]), `insurance_number`, `created_at`.
 3. `profile_devices`: `id` (PK), `profile_id` (FK -> `family_profiles.id`), `device_name`, `expo_push_token` (Unique), `platform` (`ANDROID`, `IOS`), `is_active`, `updated_at`.
 4. `specialties`: `id` (PK), `code`, `name`, `description`, `is_active`.
 5. `doctors`: `id` (PK), `user_id` (FK -> `users.id`), `specialty_id` (FK -> `specialties.id`), `degree`, `license_number`, `experience_years`, `room_number`, `consultation_fee`, `bio`.
@@ -180,7 +181,7 @@ Toàn bộ các bảng dưới đây được quản lý bằng SQL Migrations t
 17. `knowledge_embeddings`: `id` (PK), `category` (`SPECIALTY_GUIDE`, `LAB_REFERENCE`, `NUTRITION_CARE`), `document_key`, `chunk_index`, `title`, `content`, `metadata` (JSONB), `source`, `content_hash`, `is_active`, `updated_at`, `embedding` (`vector(768)`, sinh bằng `gemini-embedding-001` với `output_dimensionality=768`, kèm chỉ mục HNSW theo khoảng cách cosine).
 
 
-**Bảng bổ sung (đã duyệt 2026-12-12, chi tiết ở `docs/02-architecture/database-design.md`):**
+**Bảng bổ sung (18–29 đã duyệt 2026-12-12, 30 đã duyệt 2026-12-13; chi tiết ở `docs/02-architecture/database-design.md`):**
 18. `profile_members`: liên kết tài khoản người thân vào đúng hồ sơ của họ (thay cho việc dùng chung tài khoản).
 19. `profile_allergies`: dị ứng có cấu trúc (hoạt chất hoặc mô tả), thay cột `allergies` của `family_profiles`.
 20. `profile_conditions`: bệnh nền có cấu trúc (mã ICD-10 hoặc mô tả), thay cột `chronic_conditions`.
@@ -193,6 +194,7 @@ Toàn bộ các bảng dưới đây được quản lý bằng SQL Migrations t
 27. `notification_outbox`: hàng đợi gửi thông báo đẩy, ghi cùng giao dịch với thay đổi nghiệp vụ (ADR-0002 phần bổ sung).
 28. `drug_condition_rules`: quy tắc thuốc (hoặc nhóm ATC) kỵ với bệnh nền (tiền tố mã ICD-10), phục vụ AI-04 phần A bước 4.
 29. `triage_red_flag_rules`: quy tắc nhận dấu hiệu cấp cứu của AI-02 (nhóm từ khóa, thông điệp, nguồn).
+30. `profile_health_info`: nhóm máu, chiều cao, cân nặng của hồ sơ (FR-01.2), thay cột `blood_type` của `family_profiles`.
 
 Ngoài ra `appointments` có thêm `cancelled_by`; `audit_logs.action` có thêm `AI_REQUEST`. Chi tiết cột, ràng buộc, chỉ mục, hàm và RLS ở `docs/02-architecture/database-design.md`.
 ---

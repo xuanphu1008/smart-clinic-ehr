@@ -366,6 +366,7 @@ Quy tắc: `fullName` cắt khoảng trắng, không rỗng; `password` từ 8 k
   - `OPTIONS` trả header CORS cho phép `POST` với `apikey`, `content-type`.
 - [ ] **Bước 2: Chạy `npm run test:e2e`.** Kỳ vọng: tệp này hỏng vì chưa có function.
 - [ ] **Bước 3: Viết function.** `withSupabase({ auth: 'publishable' }, …)` của `npm:@supabase/server@1`, gọi `ctx.supabaseAdmin.rpc('view_shared_profile', …)`. Băm mã bằng SHA-256 dạng hex ngay trong function, nên CSDL không nhận mã gốc. `p_ip_hash` là HMAC-SHA256 của địa chỉ đầu tiên trong `x-forwarded-for` (thiếu thì chuỗi `unknown`), khóa HMAC là khóa `default` trong `SUPABASE_SECRET_KEYS`. Không ghi mã, địa chỉ hay nội dung hồ sơ ra log. Trước khi viết, in **tên** biến môi trường trong function để chắc stack cục bộ có `SUPABASE_SECRET_KEYS`; không in giá trị.
+  - **Ghi chú 2026-12-13, mã khác bước này:** function dùng địa chỉ **cuối** trong `x-forwarded-for`, không phải địa chỉ đầu. Phần đầu do người gọi tự gửi: kẻ dò mã đổi nó mỗi lần để không bao giờ bị chặn, hoặc điền địa chỉ của người khác để chặn người đó. Phần cuối do cổng cục bộ tự thêm. Cách này giữ đúng ý của L8 (10 lần sai trên một địa chỉ). Phải kiểm lại trên môi trường thật trước khi triển khai, theo `supabase/README.md`.
 - [ ] **Bước 4: Kiểm tra.** `npm run test:e2e` đạt; xem log của container `supabase_edge_runtime_smart-clinic-ehr` không có mã hay họ tên.
 - [ ] **Bước 5: Commit** `feat(functions): xem ho so chia se qua lien ket`.
 

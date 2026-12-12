@@ -1,14 +1,15 @@
 # Thiết kế cơ sở dữ liệu và chính sách RLS
 
 - **Ngày**: 2026-12-12
-- **Trạng thái**: **đã chốt** (luồng 1–5, 2026-12-12). Thay đổi sau này phải qua kế hoạch được duyệt và migration mới
-- **Căn cứ**: SRS 2.0 mục 5, ADR-0002 (kể cả phần bổ sung), ADR-0003, `../01-requirements/flows/01-tai-khoan-ho-so-gia-dinh.md`, `../01-requirements/flows/02-dat-lich-hang-doi.md`, `../01-requirements/flows/03-kham-benh-ke-don.md`, `../01-requirements/flows/04-ocr-nhac-thuoc.md`, `../01-requirements/flows/05-tro-ly-rag-thong-ke.md`
+- **Trạng thái**: **đã chốt** (luồng 1–5, 2026-12-12; sửa 2026-12-13 theo kế hoạch Phase 2 `../03-plans/2026-12-12-phase-2-suc-khoe-chia-se-dang-nhap.md`). Thay đổi sau này phải qua kế hoạch được duyệt và migration mới
+- **Căn cứ**: SRS 2.1 mục 5, ADR-0002 (kể cả phần bổ sung), ADR-0003, `../01-requirements/flows/01-tai-khoan-ho-so-gia-dinh.md`, `../01-requirements/flows/02-dat-lich-hang-doi.md`, `../01-requirements/flows/03-kham-benh-ke-don.md`, `../01-requirements/flows/04-ocr-nhac-thuoc.md`, `../01-requirements/flows/05-tro-ly-rag-thong-ke.md`
 
 ## 1. Quy ước chung
 - Khóa chính `uuid` sinh bằng `gen_random_uuid()` (trừ `audit_logs` dùng `bigint` tự tăng, `icd10_codes` dùng mã làm khóa); thời gian `timestamptz` mặc định `now()`; tiền `numeric(12,0)` (VNĐ); múi giờ nghiệp vụ `Asia/Ho_Chi_Minh`.
 - Enum Postgres: `app_role`, `gender`, `relationship`, `blood_type`, `member_status`, `record_source`, `allergy_severity`, `appointment_status`, `lab_status`, `lab_source`, `severity`, `prescription_source`, `meal_relation`, `medication_status`, `knowledge_category`, `device_platform`, `audit_action`, `consent_purpose`, `notification_kind`.
 - Mọi bảng bật RLS; không có chính sách nghĩa là không ai truy cập được.
 - Ghi dữ liệu nghiệp vụ lõi qua hàm RPC (ADR-0002). Hàm `security definer` đặt `search_path = ''` và tự kiểm tra quyền.
+- Dữ liệu sức khỏe tự khai (4.2, 4.3, 4.13) cũng chỉ **đọc** qua hàm, để mỗi lần đọc có một dòng trong `audit_logs` (`READ`, hoặc `SHARE_VIEW` khi xem qua liên kết chia sẻ). Ba bảng này bật RLS, không có chính sách và không cấp quyền trực tiếp cho client.
 - Trong chính sách dùng `(select auth.uid())` để Postgres chỉ tính một lần mỗi câu lệnh.
 - Tệp lưu dạng đường dẫn Storage (`*_path`); bucket riêng tư `medical-files`, đường dẫn bắt đầu bằng `profile_id`; Signed URL hết hạn sau 15 phút.
 - Xóa mềm bằng `deleted_at` cho hồ sơ và mục tự khai.
@@ -26,7 +27,7 @@
 ## 3. Bảng của SRS (17)
 
 ### 3.1 `users`
-`id` (PK, FK `auth.users`, xóa theo), `email` (not null), `phone`, `full_name` (not null), `role` (`app_role`, not null, mặc định `patient`), `avatar_path`, `is_active` (mặc định true), `created_at`, `updated_at`. Tạo bằng trigger khi đăng ký; trigger chặn sửa `role`, `is_active` trừ `admin`.
+`id` (PK, FK `auth.users`, xóa theo), `email` (not null), `phone`, `full_name` (not null), `role` (`app_role`, not null, mặc định `patient`), `avatar_path`, `is_active` (mặc định true), `created_at`, `updated_at`. Tạo bằng trigger khi đăng ký; trigger chặn sửa `role`, `is_active`, `email` trừ `admin`. Trigger `users_audit_access` ghi `audit_logs` loại `STATUS_CHANGE` khi `role` hoặc `is_active` đổi, `metadata` có giá trị cũ và mới của cả hai cột.
 
 ### 3.2 `family_profiles`
 | Cột | Kiểu | Ràng buộc |
@@ -37,14 +38,13 @@
 | `date_of_birth` | date | not null, không ở tương lai |
 | `gender` | `gender` | not null |
 | `relationship` | `relationship` | not null |
-| `blood_type` | `blood_type` | mặc định `UNKNOWN` |
 | `insurance_number` | text | |
 | `phone` | text | |
 | `created_by` | uuid | FK `users` |
 | `deleted_at` | timestamptz | xóa mềm |
 | `created_at`, `updated_at` | timestamptz | |
 
-Check: `owner_user_id` hoặc `phone` phải có. Chỉ mục duy nhất một phần: mỗi `owner_user_id` một hồ sơ `self` khi `deleted_at` trống. Cột `allergies`, `chronic_conditions` của SRS chuyển sang `profile_allergies`, `profile_conditions`.
+Check: `owner_user_id` hoặc `phone` phải có. Chỉ mục duy nhất một phần: mỗi `owner_user_id` một hồ sơ `self` khi `deleted_at` trống. Cột `allergies`, `chronic_conditions` của SRS chuyển sang `profile_allergies`, `profile_conditions`; `blood_type` chuyển sang `profile_health_info` (4.13), nên lễ tân và quản trị viên không đọc được nhóm máu.
 
 ### 3.3 `profile_devices`
 `id`, `profile_id` (FK), `device_name`, `expo_push_token`, `platform` (`device_platform`), `is_active`, `registered_by` (FK `users`), `updated_at`. Unique (`profile_id`, `expo_push_token`) để một máy nhận thông báo của nhiều hồ sơ. `registered_by` quyết định máy nào nhắc từng liều (luồng 4 mục 4): hồ sơ có thành viên liên kết `ACTIVE` thì máy do thành viên đăng ký nhắc liều, máy do chủ hồ sơ đăng ký nhận cảnh báo quên uống; hồ sơ không có thành viên thì máy của chủ hồ sơ nhắc liều. Hàm `get_reminder_schedule(expo_push_token, from, to)` trả các liều máy gọi phải nhắc.
@@ -105,7 +105,7 @@ BMI tính khi đọc (cân nặng / chiều cao²), không lưu. Hàm: `save_vit
 SRS và: `medical_record_id` cho phép trống (kết quả bệnh nhân tự tải lên), `attachment_path` thay `attachment_url`, `ordered_by`, `performed_at`, `lab_test_id` (FK `lab_test_catalog`, trống với nguồn OCR), `cancelled_reason`, `source_files` (text[], đường dẫn ảnh gốc của phiếu OCR), `ocr_metadata` (jsonb: mô hình, độ tin cậy trung bình, số trường người dùng sửa, thời gian xử lý; không lưu văn bản thô của mô hình). Phiếu OCR tạo qua `confirm_ocr_lab_result`. `status` (`lab_status`): `ORDERED`, `COMPLETED`, `CANCELLED` (thêm `CANCELLED` so với SRS; lý do bắt buộc). `metrics`: mảng phần tử `{code, name, value, unit, ref_low, ref_high, ref_text, flag}`; `flag` tính tự động khi `value` là số và có khoảng tham chiếu. Hàm: `order_lab_tests`, `record_lab_result`, `cancel_lab_order`. Bệnh nhân chỉ thấy kết quả gắn với bệnh án đã ký.
 
 ### 3.10–3.13 Danh mục thuốc
-- `active_ingredients`: `id`, `name` (unique, INN), `atc_code`, `description`.
+- `active_ingredients`: `id`, `name` (unique, INN), `atc_code`, `description`. Đã nạp 34 hoạt chất hay gây dị ứng trong migration `catalog`; các hoạt chất khác thêm ở phase kê đơn.
 - `drugs`: `id`, `brand_name`, `dosage_form`, `strength`, `unit`, `route` (đường dùng), `default_usage_instruction`, `registration_number`, `is_active`. Nguồn: tự xây khoảng 100 thuốc thông dụng từ danh mục số đăng ký Cục Quản lý Dược công bố. Chỉ mục GiST `gist_trgm_ops` trên biểu thức chữ thường, bỏ dấu của `brand_name || ' ' || strength` (bọc `unaccent` trong một hàm `immutable` để dùng được trong chỉ mục). Hàm `match_drug_candidates(raw, limit)` trả tối đa `limit` ứng viên kèm điểm `similarity`, xếp theo `<->`; ngưỡng chấp nhận nằm ở dịch vụ AI (luồng 4 A2 bước 9).
 - `drug_ingredients`: PK (`drug_id`, `ingredient_id`), `strength_amount`.
 - `drug_interactions`: `id`, `ingredient_a_id`, `ingredient_b_id` (check a < b, unique cặp), `severity`, `mechanism`, `clinical_management`, `source` (DDInter, giấy phép CC BY-NC-SA 4.0, ghi nguồn).
@@ -162,7 +162,7 @@ Hàm:
 - `set_knowledge_document_active(document_key, is_active)`: chỉ quản trị viên.
 - `match_knowledge(query_embedding, categories, metadata_filter, match_count, min_similarity)`: `security definer`, chỉ đọc đoạn `is_active`, trả `id`, `document_key`, `title`, `content`, `source`, `similarity`. Người dùng đăng nhập gọi được.
 
-## 4. Bảng bổ sung (12, đã duyệt 2026-12-12)
+## 4. Bảng bổ sung (13: 12 bảng đã duyệt 2026-12-12, `profile_health_info` đã duyệt 2026-12-13)
 
 ### 4.1 `profile_members`
 | Cột | Kiểu | Ràng buộc |
@@ -177,25 +177,47 @@ Hàm:
 Duy nhất một phần (`profile_id`, `user_id`) khi `status` là `INVITED` hoặc `ACTIVE`. Không mời chính chủ hồ sơ. Mời, chấp nhận, từ chối, thu hồi qua hàm.
 
 ### 4.2 `profile_allergies`
-`id`, `profile_id`, `ingredient_id` (FK `active_ingredients`, có thể trống), `allergen_text` (not null), `reaction`, `severity` (`allergy_severity`: `MILD`, `MODERATE`, `SEVERE`), `source` (`record_source`: `SELF_REPORTED`, `DOCTOR`), `recorded_by`, `created_at`, `deleted_at`. Kiểm tra cứng của AI-04 chỉ dùng được dòng có `ingredient_id`; dòng chỉ có mô tả được hiển thị kèm cảnh báo "chưa đối chiếu được".
+`id`, `profile_id`, `ingredient_id` (FK `active_ingredients`, có thể trống), `allergen_text` (not null, không để trắng), `reaction`, `severity` (`allergy_severity`: `MILD`, `MODERATE`, `SEVERE`; có thể trống), `source` (`record_source`: `SELF_REPORTED`, `DOCTOR`), `recorded_by`, `created_at`, `deleted_at`. Kiểm tra cứng của AI-04 chỉ dùng được dòng có `ingredient_id`; dòng chỉ có mô tả được hiển thị kèm cảnh báo "chưa đối chiếu được".
+
+Đọc và ghi chỉ qua hàm:
+- `get_profile_health(profile_id)`: người gọi phải `can_view_profile`, ngược lại lỗi `PROFILE_NOT_FOUND`. Trả một jsonb gồm nhóm máu, chiều cao, cân nặng, dị ứng, bệnh nền (mục chưa xóa mềm); mỗi lần gọi ghi một dòng `READ` (`entity = 'profile_health'`). Dùng chung cho 4.3 và 4.13.
+- `save_profile_allergy` (thêm, hoặc sửa khi có `p_id`): chỉ chủ hồ sơ, ngược lại `NOT_PROFILE_OWNER`. Để trống mô tả thì lấy tên hoạt chất. Mục tạo ra luôn có nguồn `SELF_REPORTED`.
+- `delete_profile_allergy`: xóa mềm; người không phải chủ hồ sơ nhận `RECORD_NOT_FOUND`, để mã mục không cho biết mục có tồn tại.
+- Sửa hoặc xóa mục nguồn `DOCTOR` bị từ chối với `RECORD_LOCKED`. Mọi lần ghi có dòng `CREATE`, `UPDATE` hoặc `DELETE` trong `audit_logs`.
+
+Hàm cho bác sĩ (đọc khi `is_treating_doctor`, ghi nguồn `DOCTOR`) chưa có, thêm ở phase đặt lịch vì cần bảng `appointments`.
 
 ### 4.3 `profile_conditions`
-`id`, `profile_id`, `icd10_code` (FK `icd10_codes`, có thể trống), `condition_text` (not null), `onset_date`, `source`, `recorded_by`, `created_at`, `deleted_at`.
+`id`, `profile_id`, `icd10_code` (FK `icd10_codes`, có thể trống), `condition_text` (not null, không để trắng), `onset_date`, `source`, `recorded_by`, `created_at`, `deleted_at`.
+
+Đọc qua `get_profile_health`; ghi qua `save_profile_condition`, `delete_profile_condition`, cùng quy tắc quyền, khóa mục của bác sĩ và nhật ký như 4.2. Mã ICD-10 phải tồn tại và `is_active` (khi sửa thì được giữ mã cũ dù đã ngừng dùng); để trống mô tả thì lấy tên bệnh của mã; `onset_date` không ở tương lai.
 
 ### 4.4 `profile_share_links`
-`id`, `profile_id`, `token_hash` (unique), `expires_at` (không quá 24 giờ sau `created_at`), `created_by`, `created_at`, `revoked_at`, `view_count`, `last_viewed_at`. Mã gốc không lưu.
+`id`, `profile_id`, `token_hash` (unique, SHA-256 dạng hex), `expires_at` (không quá 24 giờ sau `created_at`), `created_by`, `created_at`, `revoked_at`, `view_count`, `last_viewed_at`. Mã gốc không lưu.
+
+- Chủ hồ sơ đọc thẳng danh sách liên kết của hồ sơ mình qua RLS, trừ cột `token_hash` không được cấp quyền đọc. Không ai ghi thẳng vào bảng.
+- `create_share_link(profile_id, duration_minutes)`: chỉ chủ hồ sơ; thời hạn 30 hoặc 1440 phút. Mã là 32 byte ngẫu nhiên dạng base64url (43 ký tự), chỉ trả về một lần. Ghi `SHARE_CREATE`.
+- `revoke_share_link(link_id)`: chỉ chủ hồ sơ; gọi lại không lỗi. Ghi `SHARE_REVOKE`.
+- `view_shared_profile(token_hash, ip_hash)`: chỉ `service_role` gọi được, qua Edge Function `view-shared-profile` (`../../supabase/README.md`). Trả `status` là `OK`, `INVALID` hoặc `RATE_LIMITED`. `OK` kèm họ tên, năm sinh, nhóm máu, dị ứng, bệnh nền; không có chiều cao, cân nặng hay mã nội bộ. "Thuốc đang dùng" thêm ở phase kê đơn.
+- Điều kiện kiểm ở mỗi lần xem: liên kết chưa thu hồi, còn hạn; hồ sơ chưa xóa mềm; chủ hồ sơ còn `is_active` và vẫn là `patient`. Thiếu một điều kiện thì trả `INVALID`, không nói rõ lý do.
+- Giới hạn thử: đủ 10 lần `INVALID` trong 15 phút từ một `ip_hash` thì trả `RATE_LIMITED`, kể cả với mã đúng. Số lần sai đếm từ các dòng `SHARE_VIEW` có `metadata.result = 'DENIED'`; lần bị chặn không ghi thêm dòng.
+- Giới hạn này dựa vào mức cô lập **READ COMMITTED** (mặc định của PostgREST). Hàm lấy khóa tư vấn theo `ip_hash` rồi mới đếm; ở READ COMMITTED câu đếm thấy các dòng giao dịch trước vừa ghi. Ở REPEATABLE READ trở lên, ảnh chụp dữ liệu có từ trước khi chờ khóa, nên các lượt gọi đồng thời có thể vượt 10.
 
 ### 4.5 `audit_logs`
-`id` (bigint tự tăng), `occurred_at`, `actor_user_id` (trống khi người xem qua liên kết chia sẻ), `actor_role`, `action` (`audit_action`: `READ`, `CREATE`, `UPDATE`, `DELETE`, `SIGN`, `STATUS_CHANGE`, `SHARE_CREATE`, `SHARE_VIEW`, `SHARE_REVOKE`, `MEMBER_CHANGE`, `EXPORT`, `AI_REQUEST`), `entity`, `entity_id`, `profile_id`, `metadata` (jsonb, không chứa nội dung lâm sàng). Chỉ ghi qua hàm và trigger; không ai sửa hoặc xóa. Dữ liệu lâm sàng được đọc qua hàm để ghi `READ` (Postgres không có trigger cho lệnh đọc). `AI_REQUEST` ghi qua hàm `log_ai_request` do `services/ai` gọi bằng JWT người dùng sau mỗi lượt gọi mô hình; `metadata` gồm tính năng (`OCR`, `NORMALIZE`, `COPILOT`, `TRIAGE`, `EXPLAIN_WARNINGS`), mô hình, thời gian xử lý, số token, lỗi, guardrail có kích hoạt không; không chứa câu hỏi, câu trả lời hay văn bản OCR. Hạn mức mỗi ngày đếm từ các dòng này (chỉ mục (`actor_user_id`, `action`, `occurred_at`)).
+`id` (bigint tự tăng), `occurred_at`, `actor_user_id` (trống khi người xem qua liên kết chia sẻ), `actor_role`, `action` (`audit_action`: `READ`, `CREATE`, `UPDATE`, `DELETE`, `SIGN`, `STATUS_CHANGE`, `SHARE_CREATE`, `SHARE_VIEW`, `SHARE_REVOKE`, `MEMBER_CHANGE`, `EXPORT`, `AI_REQUEST`), `entity`, `entity_id`, `profile_id`, `metadata` (jsonb, không chứa nội dung lâm sàng). Chỉ ghi qua hàm và trigger; không ai sửa hoặc xóa. Dữ liệu lâm sàng được đọc qua hàm để ghi `READ` (Postgres không có trigger cho lệnh đọc). `AI_REQUEST` ghi qua hàm `log_ai_request` do `services/ai` gọi bằng JWT người dùng sau mỗi lượt gọi mô hình; `metadata` gồm tính năng (`OCR`, `NORMALIZE`, `COPILOT`, `TRIAGE`, `EXPLAIN_WARNINGS`), mô hình, thời gian xử lý, số token, lỗi, guardrail có kích hoạt không; không chứa câu hỏi, câu trả lời hay văn bản OCR. Hạn mức mỗi ngày đếm từ các dòng này (chỉ mục (`actor_user_id`, `action`, `occurred_at`)). `SHARE_VIEW` có `metadata` gồm `result` (`OK`, `DENIED`) và `ip_hash` (HMAC của địa chỉ, không lưu địa chỉ gốc).
 
 ### 4.6 `user_consents`
-`id`, `user_id`, `profile_id` (trống khi đồng ý cho chính mình; có giá trị khi chủ tài khoản đồng ý thay cho hồ sơ con nhỏ), `purpose` (`consent_purpose`: `HEALTH_DATA_PROCESSING`, `AI_PROCESSING`), `policy_version`, `consented_at`, `withdrawn_at`. Rút lại đồng ý `AI_PROCESSING` thì tính năng AI tắt với hồ sơ đó.
+`id`, `user_id`, `profile_id` (trống khi đồng ý cho chính mình; có giá trị khi chủ tài khoản đồng ý thay cho hồ sơ con nhỏ), `purpose` (`consent_purpose`: `HEALTH_DATA_PROCESSING`, `AI_PROCESSING`), `policy_version`, `consented_at`, `withdrawn_at`. Rút lại đồng ý `AI_PROCESSING` thì tính năng AI tắt với hồ sơ đó. Rút lại `HEALTH_DATA_PROCESSING` hiện chỉ ghi `withdrawn_at`, chưa dừng xử lý gì (`../90-decisions-pending.md` mục 16).
 
 ### 4.7 `doctor_schedule_exceptions`
 `id`, `doctor_id`, `exception_date`, `start_time`, `end_time` (cả hai trống là nghỉ cả ngày; nếu có thì end > start), `reason` (not null), `created_by`, `created_at`. Thêm qua hàm: nếu còn lịch `CONFIRMED` trong khoảng nghỉ thì từ chối, trừ khi quản trị viên truyền xác nhận hủy hàng loạt; khi đó các lịch chuyển `CANCELLED` kèm lý do và ghi `notification_outbox`.
 
 ### 4.8 `icd10_codes`
-`code` (PK), `name_vi`, `name_en`, `chapter`, `allow_primary_diagnosis` (boolean, theo cột 24), `is_active`. Nguồn: phụ lục Thông tư 06/2026/TT-BYT. Nạp đầy đủ nếu trích được bảng có cấu trúc; nếu không, khoảng 300 mã ngoại trú phổ biến, có cả một số mã `allow_primary_diagnosis = false` để kiểm thử. Chỉ mục tìm kiếm gần đúng trên `name_vi` không dấu (`unaccent`, `pg_trgm`) và theo tiền tố `code`.
+`code` (PK), `name_vi`, `name_en`, `chapter`, `allow_primary_diagnosis` (boolean, theo cột 24), `is_active` (false khi cột 26 có đánh dấu: Thông tư không cho dùng mã đó vì đã có mã 4 hoặc 5 ký tự cụ thể hơn). Nguồn: phụ lục Thông tư 06/2026/TT-BYT. Nạp đầy đủ nếu trích được bảng có cấu trúc; nếu không, khoảng 300 mã ngoại trú phổ biến, có cả một số mã `allow_primary_diagnosis = false` để kiểm thử. Chỉ mục tìm kiếm gần đúng trên `name_vi` không dấu (`unaccent`, `pg_trgm`) và theo tiền tố `code`.
+
+**Bảng hiện chưa có dữ liệu**: chưa có tệp phụ lục (`../90-decisions-pending.md` mục 14).
+
+`search_icd10_codes(query, limit)`: tìm theo tiền tố mã hoặc một phần tên, không phân biệt dấu và hoa thường; chỉ trả mã `is_active`, tối đa 50 dòng; chuỗi trống không trả gì. Hàm là `security definer` và tự kiểm `app_role()` khác null, khác với chữ `security invoker` trong kế hoạch Phase 2. Lý do: khi chạy với quyền người gọi, điều kiện RLS làm Postgres không dùng được chỉ mục trigram. Đo với khoảng 15.000 dòng giả lập: 84–600 ms khi qua RLS, 9–13 ms sau khi đổi. Bảng chỉ chứa danh mục công khai nên không lộ thêm dữ liệu.
 
 ### 4.9 `lab_test_catalog`
 `id`, `code` (unique), `name`, `specimen`, `unit`, `reference_range`, `price`, `is_active`. Chi tiết ở luồng 3 và 5.
@@ -240,17 +262,30 @@ Khớp khi hoạt chất trùng `ingredient_id` hoặc `atc_code` của hoạt c
 
 Hàm `check_red_flags(text)`: `security definer`, `stable`; chuẩn hóa văn bản (chữ thường, bỏ dấu, gộp khoảng trắng), trả các quy tắc khớp. Không gọi ra ngoài, nên chạy được khi dịch vụ AI lỗi. Khởi đầu khoảng 15 quy tắc trong `seed.sql`.
 
+### 4.13 `profile_health_info` (thêm theo kế hoạch Phase 2)
+| Cột | Kiểu | Ràng buộc |
+|---|---|---|
+| `profile_id` | uuid | PK, FK `family_profiles`; mỗi hồ sơ tối đa một dòng |
+| `blood_type` | `blood_type` | not null, mặc định `UNKNOWN` |
+| `height_cm` | numeric(4,1) | 30–250, có thể trống |
+| `weight_kg` | numeric(4,1) | 0,5–300, có thể trống |
+| `updated_by` | uuid | FK `users` |
+| `updated_at` | timestamptz | not null |
+
+Tách khỏi `family_profiles` để lễ tân và quản trị viên không đọc được nhóm máu, và để có chỗ lưu chiều cao, cân nặng theo FR-01.2. Đọc qua `get_profile_health` (4.2; hồ sơ chưa có dòng thì nhóm máu là `UNKNOWN`). Ghi qua `save_profile_health_info`: chỉ chủ hồ sơ, ghi đè cả ba giá trị, có dòng `CREATE` hoặc `UPDATE` trong `audit_logs`.
+
 ## 5. Ma trận RLS
-Ký hiệu: R đọc, C tạo, U sửa, D xóa; "qua hàm" là chỉ ghi bằng RPC. "Hồ sơ xem được" là `can_view_profile`.
+Ký hiệu: R đọc, C tạo, U sửa, D xóa; "qua hàm" là chỉ ghi bằng RPC; với `profile_health_info`, `profile_allergies`, `profile_conditions` thì đọc cũng chỉ bằng RPC. "Hồ sơ xem được" là `can_view_profile`. Ma trận là thiết kế đầy đủ; các quyền dựa vào `is_treating_doctor` chưa có trong mã, thêm ở phase đặt lịch.
 
 | Bảng | patient (chủ hoặc thành viên) | receptionist | doctor | admin |
 |---|---|---|---|---|
-| `users` | R/U dòng của mình (trừ `role`, `is_active`) | R dòng của mình, họ tên người đặt lịch; không tự sửa | R dòng của mình; không tự sửa | R/U tất cả |
+| `users` | R/U dòng của mình (trừ `role`, `is_active`, `email`) | R dòng của mình, họ tên người đặt lịch; không tự sửa | R dòng của mình; không tự sửa | R/U tất cả |
 | `family_profiles` | R hồ sơ xem được; chủ: C/U hành chính, D mềm | R/C/U hành chính (hồ sơ vãng lai); không thấy dữ liệu sức khỏe vì nằm ở bảng khác | R hồ sơ `is_treating_doctor` | R hành chính (không có dữ liệu sức khỏe) |
 | `profile_members` | chủ: R/C/U qua hàm; thành viên: R dòng của mình, chấp nhận/từ chối qua hàm | không | không | không |
-| `profile_allergies`, `profile_conditions` | R hồ sơ xem được; chủ: C/U/D mềm mục `SELF_REPORTED` | không | R/C `is_treating_doctor`, nguồn `DOCTOR` | không |
+| `profile_health_info` | R hồ sơ xem được, chủ: C/U; đều qua hàm | không | R `is_treating_doctor`, qua hàm | không |
+| `profile_allergies`, `profile_conditions` | R hồ sơ xem được, chủ: C/U/D mềm mục `SELF_REPORTED`; đều qua hàm | không | R/C `is_treating_doctor`, nguồn `DOCTOR`, qua hàm | không |
 | `profile_devices` | R/C/U/D thiết bị do mình đăng ký, cho hồ sơ xem được | không | không | không |
-| `profile_share_links` | chủ: R/C/thu hồi qua hàm | không | không | không |
+| `profile_share_links` | chủ: R (trừ `token_hash`); C/thu hồi qua hàm. Người có liên kết xem bản tóm tắt qua Edge Function | không | không | không |
 | `specialties`, `doctors`, `doctor_schedules`, `doctor_schedule_exceptions` | R | R | R; U `bio` của mình | R/C/U/D |
 | `appointments` | R của hồ sơ xem được; chủ hồ sơ đặt, hủy (trước 2 giờ) qua hàm | R tất cả trừ `symptoms_note` (qua view); đổi trạng thái qua hàm | R lịch của mình; đổi trạng thái qua hàm | R (không có `symptoms_note`) |
 | `medical_records` | R đã ký, của hồ sơ xem được | không | R `is_treating_doctor` hoặc do mình lập; C/U qua hàm, khóa sau `signed_at` | không |

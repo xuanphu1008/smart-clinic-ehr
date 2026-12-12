@@ -1,6 +1,6 @@
 # packages/ (mã TypeScript dùng chung)
 
-> Trạng thái: **đã khởi tạo** (Phase 1): `shared/` có kiểu dữ liệu sinh từ schema, `config/` có cấu hình TypeScript chung. Kiến trúc: ADR-0001, ADR-0002 trong `docs/02-architecture/adr/`.
+> Trạng thái: `shared/` có kiểu dữ liệu sinh từ schema, schema kiểm tra đăng ký và đăng nhập, hàm đọc người dùng hiện tại; `config/` có cấu hình TypeScript chung. Kiến trúc: ADR-0001, ADR-0002 trong `docs/02-architecture/adr/`.
 
 | Thư mục | Vai trò |
 |---|---|

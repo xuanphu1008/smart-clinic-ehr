@@ -8,12 +8,13 @@
 | ponytail, context-mode | Chờ người dùng tự cài bằng `/plugin` | n/a | `../90-decisions-pending.md` |
 | Git cục bộ (nhánh `main`, `.gitignore`) | Xong (2026-12-12) | n/a | Chưa có GitHub, xem `../90-decisions-pending.md` |
 | Khung thư mục theo thành phần (`apps/`, `backend/modules/`...) | Xong (2026-12-12), đã thay bằng cấu trúc ở dòng "Chỉnh cấu trúc thư mục"; từ Phase 1 `apps/`, `packages/`, `supabase/` đã có mã | n/a | `../02-architecture/repository-structure.md`; module là giả định, chỉnh khi có đặc tả |
-| Đặc tả yêu cầu | **Đã chốt SRS 2.0** (2026-12-12) | | `../sources/tai-lieu-dac-ta-yeu-cau-he-thong.md` |
+| Đặc tả yêu cầu | **Đã chốt SRS 2.0** (2026-12-12); bản 2.1 theo kế hoạch Phase 2 (2026-12-13) | | `../sources/tai-lieu-dac-ta-yeu-cau-he-thong.md` |
 | Chốt tech stack | Xong (2026-12-12): Next.js, React Native + Expo, Supabase, FastAPI | n/a | `../02-architecture/adr/0001-tech-stack.md` |
 | Nơi đặt logic nghiệp vụ | Xong (2026-12-12) | n/a | `../02-architecture/adr/0002-business-logic-placement.md` |
 | Skill vercel-labs (4 skill) | Xong (2026-12-12), đã nằm trong `.claude/skills/` | n/a | `.claude/skills/SOURCES.md` |
 | Chỉnh cấu trúc thư mục | Xong (2026-12-12) | `../03-plans/2026-12-12-dieu-chinh-cau-truc-thu-muc.md` | `../02-architecture/repository-structure.md` |
-| Phase 1: khởi tạo mã nguồn | Xong (2026-12-12), đã gộp vào `main`, chưa push | `../03-plans/2026-12-12-phase-1-khoi-tao-ma-nguon.md` | Việc kế tiếp: kế hoạch Phase 2 |
+| Phase 1: khởi tạo mã nguồn | Xong (2026-12-12), đã gộp vào `main`, chưa push | `../03-plans/2026-12-12-phase-1-khoi-tao-ma-nguon.md` | |
+| Phase 2: dữ liệu sức khỏe, chia sẻ hồ sơ, đăng nhập web | Đã viết xong mã và tài liệu (2026-12-13) trên nhánh `feat/phase-2-suc-khoe-dang-nhap`, **chưa gộp, chưa push**. Còn kiểm tra cuối phase và rà soát toàn nhánh | `../03-plans/2026-12-12-phase-2-suc-khoe-chia-se-dang-nhap.md` | Task 8 (nạp ICD-10) bỏ qua vì chưa có tệp, xem `../90-decisions-pending.md` mục 14 |
 | Phân tích luồng nghiệp vụ, thiết kế CSDL | **Xong**: luồng 1–5 và thiết kế CSDL đã chốt (2026-12-12) | | `../01-requirements/flows/`, `../02-architecture/database-design.md` |
 
 ## Nhật ký
@@ -40,26 +41,36 @@
 - **2026-12-12**: người dùng duyệt, gộp `feat/phase-1-khoi-tao` vào `main` trên máy, chưa push.
 - **2026-12-12**: người dùng chốt mục 8 (giữ `app_role()` đối chiếu claim với `users`) và mục 9 (giữ hai chỗ mã chặt hơn văn bản). Sửa `database-design.md` mục 2 và 5 cho khớp.
 - **2026-12-13**: viết nháp kế hoạch Phase 2. Kiểm chứng: PDF Thông tư 06/2026/TT-BYT (5 trang) không kèm phụ lục mã bệnh; tài khoản nhân viên để kiểm thử tạo được bằng SQL kèm `app_metadata` rồi đặt mật khẩu qua Auth admin API; FR-01.2 yêu cầu chiều cao, cân nặng trong hồ sơ nhưng thiết kế CSDL chưa có.
+- **2026-12-13**: người dùng duyệt kế hoạch Phase 2. Đã làm Task 1–7 trên nhánh `feat/phase-2-suc-khoe-dang-nhap`:
+  - CSDL: 4 migration `catalog` (34 hoạt chất, bảng ICD-10 còn rỗng, tìm không dấu), `access_audit` (nhật ký đổi vai trò và khóa tài khoản, gộp lỗi lời mời), `profile_health` (nhóm máu, chiều cao, cân nặng, dị ứng, bệnh nền đọc ghi qua hàm có nhật ký), `profile_share_links` (liên kết có hạn, thu hồi, giới hạn thử).
+  - Edge Function `view-shared-profile`.
+  - Web: trang đầu, đăng ký, xác nhận email, đăng nhập, đăng xuất, `/privacy`, chặn sai cổng theo vai trò.
+  - Kiểm thử trong kho: pgTAP 11 tệp, 673 test; Playwright 3 tệp, 30 test.
+  - Khác kế hoạch: `search_icd10_codes` là `security definer` (`../02-architecture/database-design.md` mục 4.8); function lấy địa chỉ cuối của `x-forwarded-for` (ghi chú ở Task 7 của kế hoạch); Task 8 bỏ qua.
+- **2026-12-13**: cập nhật tài liệu theo mã Phase 2: `database-design.md`, SRS 2.1, luồng 1, `repository-structure.md`, `docs/05-testing/`, `docs/06-compliance/`, các README. Mục 10, 11, 12 ở `../90-decisions-pending.md` chuyển sang "Đã chốt"; thêm mục 14 đến 18. **Chưa chạy**: kiểm tra từ trạng thái sạch, quét bí mật, rà soát toàn nhánh.
 
 ## Việc kế tiếp
-1. Người dùng quyết định mục 7 và 13 ở `../90-decisions-pending.md`.
-2. Phase 2 đang làm (kế hoạch đã duyệt 2026-12-13): `../03-plans/2026-12-12-phase-2-suc-khoe-chia-se-dang-nhap.md`. Cần người dùng tải tệp Excel phụ lục ICD-10 nếu muốn nạp danh mục trong phase này.
-3. Các phase sau: viết kế hoạch riêng cho từng phase, duyệt trước khi code.
+1. Phase 2: kiểm tra từ trạng thái sạch, quét bí mật (Task 9 bước 2, 3 của kế hoạch) và rà soát toàn nhánh. Sau đó người dùng quyết định gộp vào `main` và push.
+2. Người dùng xem `../90-decisions-pending.md`: mục 15 (đăng ký bằng email của người khác) phải chốt trước khi có màn hình dữ liệu sức khỏe; mục 17 (nội dung `/privacy`) cần duyệt; mục 14 cần tệp ICD-10; còn lại mục 7, 13, 16, 18.
+3. Phase 3: viết kế hoạch và duyệt trước khi code. Kế hoạch Phase 2 đã để lại cho phase này giao diện quản lý hồ sơ, dị ứng, bệnh nền, thành viên, chia sẻ, cùng shadcn/ui và TanStack Query.
 4. Việc phụ: ponytail, context-mode, GitHub (xem `../90-decisions-pending.md`).
 
-## Lưu ý cho Phase 2
+## Lưu ý cho phase sau
 - `cacheComponents` và `partialPrefetching` đang bật (mặc định của create-next-app): đọc cookie phải nằm trong `Suspense`.
+- Trang trong cổng có hiển thị dữ liệu phải tự gọi `requireRole()`: quy tắc ở `../02-architecture/repository-structure.md`.
+- Sửa nội dung `/privacy` thì tăng `POLICY_VERSION`: `../06-compliance/README.md`.
+- Web chưa có trang lỗi tiếng Việt (`error.tsx`).
+- Khi cổng có chuyển trang phía trình duyệt, kiểm lại việc xóa cookie của tài khoản bị khóa giữa phiên (hiện mới thử bằng tải lại trang).
+- Chạy `test:e2e` xong phải `db:reset` trước khi `db:test`: `../05-testing/README.md`.
 - `public.users.email` là bản sao lúc đăng ký, không đồng bộ khi email Auth đổi và không duy nhất; lời mời tra email ở `auth.users`.
 - Người được mời chưa thấy hồ sơ và tên chủ hồ sơ trước khi chấp nhận (cần RPC riêng).
 - Chủ hồ sơ chỉ thấy `user_id` của thành viên, không thấy tên (dòng `users` của người khác bị RLS chặn).
 - Thông báo lời mời cho người thân (UC-05 bước 2) chưa làm.
 - Gửi thông báo đẩy phải kiểm tra thành viên còn `ACTIVE` (tránh race giữa đăng ký thiết bị và thu hồi) và `users.is_active`.
 - Điện thoại đã đăng ký cho một hồ sơ thì tài khoản khác không đăng ký lại được cho hồ sơ đó (unique `profile_id` + `expo_push_token`); cần RPC `register_device`.
-- `minimum_password_length` đang là 6 (mặc định của CLI), cần nâng trước khi đưa lên môi trường hosted.
+- `config.jsonc` không tự áp lên môi trường hosted; mật khẩu tối thiểu 8 ký tự, bắt buộc xác nhận email và mẫu thư phải được đặt lại trên môi trường hosted.
 - Sau khi đổi vai trò, người dùng phải làm mới phiên đăng nhập thì mới có quyền mới (claim phải khớp `public.users.role`).
-- pgTAP hiện có 7 tệp, 396 test.
 - Gắn hồ sơ vãng lai vào tài khoản (UC-09) cần một RPC; hiện lễ tân sửa hồ sơ vãng lai nhưng giữ `owner_user_id` rỗng.
-- Web còn `lang="en"` và tiêu đề mặc định của create-next-app.
 - `npm audit` còn 3 cảnh báo mức moderate qua `@expo/fingerprint` (công cụ build, sửa cần nâng bản chính).
 
 ## Vướng mắc
