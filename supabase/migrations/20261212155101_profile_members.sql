@@ -13,8 +13,9 @@ begin
   end if;
 
   select u.id, u.role into v_user_id, v_role
-  from public.users u
-  where lower(u.email) = lower(btrim(p_email));
+  from auth.users a
+  join public.users u on u.id = a.id
+  where lower(a.email) = lower(btrim(p_email));
   if not found then
     raise exception 'MEMBER_EMAIL_NOT_FOUND' using errcode = 'P0001';
   end if;
@@ -55,6 +56,7 @@ begin
   where id = p_member_id
     and user_id = auth.uid()
     and status = 'INVITED'
+    and p_accept is not null
     and private.app_role() = 'patient'
   returning profile_id, status into v_profile_id, v_status;
   if not found then

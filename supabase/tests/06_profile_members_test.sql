@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(93);
+select plan(103);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"FEMALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -117,6 +117,13 @@ select results_eq($$select id::text||'/'||status::text from public.profile_membe
 reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"66666666-6666-6666-6666-666666666666","role":"authenticated","user_role":"patient"}';
+select throws_ok($$select public.respond_profile_invitation(current_setting('test.inv')::uuid, null)$$,'P0001','INVITATION_NOT_FOUND','null answer is rejected');
+reset role;
+select is((select status::text from public.profile_members where id=current_setting('test.inv')::uuid),'INVITED','null answer leaves the invitation open');
+
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"66666666-6666-6666-6666-666666666666","role":"authenticated","user_role":"patient"}';
 select is(public.respond_profile_invitation(current_setting('test.inv')::uuid, true),'ACTIVE'::public.member_status,'member accepts');
 select throws_ok($$select public.respond_profile_invitation(current_setting('test.inv')::uuid, true)$$,'P0001','INVITATION_NOT_FOUND','accepting twice fails');
 select throws_ok($$select public.respond_profile_invitation(current_setting('test.inv')::uuid, false)$$,'P0001','INVITATION_NOT_FOUND','declining after accepting fails');
@@ -160,6 +167,15 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated","user_role":"patient"}';
 select is(public.respond_profile_invitation(current_setting('test.inv_b2')::uuid, true),'ACTIVE'::public.member_status,'second relative accepts new invitation');
 select lives_ok($$insert into public.profile_devices (profile_id,device_name,expo_push_token,platform,registered_by) values (current_setting('test.a_child')::uuid,'May B','ExponentPushToken[b]','ANDROID','22222222-2222-2222-2222-222222222222')$$,'second relative registers device');
+
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"66666666-6666-6666-6666-666666666666","role":"authenticated","user_role":"patient"}';
+select results_eq($$select id::text from public.profile_members$$, array[current_setting('test.inv')],'active member does not see other members of the same profile');
+
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated","user_role":"patient"}';
 select set_config('test.returned',public.invite_profile_member(current_setting('test.b_child')::uuid,'m@test.local')::text,true);
 reset role;
 select set_config('test.inv_m2',(select id::text from public.profile_members where profile_id=current_setting('test.b_child')::uuid and user_id='66666666-6666-6666-6666-666666666666' and status='INVITED'),true);
@@ -233,6 +249,33 @@ select results_eq($$select status::text||'/'||invited_by::text||'/'||(invited_at
 select results_eq($$select actor_user_id::text||'/'||actor_role||'/'||entity||'/'||(profile_id=current_setting('test.a_child')::uuid)::text||'/'||metadata::text from public.audit_logs where action='MEMBER_CHANGE' and entity_id=current_setting('test.inv') order by id$$, array['11111111-1111-1111-1111-111111111111/patient/profile_members/true/{"status": "INVITED"}','66666666-6666-6666-6666-666666666666/patient/profile_members/true/{"status": "ACTIVE"}','11111111-1111-1111-1111-111111111111/patient/profile_members/true/{"status": "REVOKED"}'],'invite, accept and revoke audited once each with actor and status only');
 select results_eq($$select actor_user_id::text||'/'||metadata::text from public.audit_logs where action='MEMBER_CHANGE' and entity_id=current_setting('test.inv_b') order by id$$, array['11111111-1111-1111-1111-111111111111/{"status": "INVITED"}','22222222-2222-2222-2222-222222222222/{"status": "DECLINED"}'],'decline audited and no row for revoking a closed invitation');
 select is((select count(*)::int from public.audit_logs where action='MEMBER_CHANGE'),11,'every change audited and denied calls write nothing');
+
+update auth.users set email='m.moi@test.local' where id='66666666-6666-6666-6666-666666666666';
+
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","user_role":"patient"}';
+select throws_ok($$select public.invite_profile_member(current_setting('test.a_self')::uuid,'m@test.local')$$,'P0001','MEMBER_EMAIL_NOT_FOUND','old address no longer resolves after email change');
+select lives_ok($$select public.invite_profile_member(current_setting('test.a_self')::uuid,'m.moi@test.local')$$,'owner invites by the new address');
+reset role;
+select results_eq($$select user_id::text from public.profile_members where profile_id=current_setting('test.a_self')::uuid and status='INVITED' order by 1$$, array['66666666-6666-6666-6666-666666666666'],'new address links the account that changed email');
+insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
+('77777777-7777-7777-7777-777777777777','m@test.local','{"full_name":"Nguoi Moi N","date_of_birth":"1990-01-01","gender":"MALE","consent_health_data":true,"policy_version":"2026-12"}','{}');
+
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","user_role":"patient"}';
+select lives_ok($$select public.invite_profile_member(current_setting('test.a_self')::uuid,'m@test.local')$$,'old address can be invited once someone else registers it');
+reset role;
+select results_eq($$select user_id::text from public.profile_members where profile_id=current_setting('test.a_self')::uuid and status='INVITED' order by 1$$, array['66666666-6666-6666-6666-666666666666','77777777-7777-7777-7777-777777777777'],'old address links the new account');
+update auth.users set email='N.Hoa@Test.Local' where id='77777777-7777-7777-7777-777777777777';
+
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","user_role":"patient"}';
+select lives_ok($$select public.invite_profile_member(current_setting('test.a_child')::uuid,'n.hoa@test.local')$$,'stored mixed-case address is matched');
+reset role;
+select results_eq($$select user_id::text from public.profile_members where profile_id=current_setting('test.a_child')::uuid and status='INVITED' order by 1$$, array['77777777-7777-7777-7777-777777777777'],'mixed-case address links its account');
 
 select * from finish();
 rollback;
