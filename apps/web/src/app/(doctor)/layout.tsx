@@ -1,3 +1,10 @@
+import { Suspense } from "react";
+import { RoleGate } from "@/components/role-gate";
+
 export default function Layout({ children }: { children: React.ReactNode }) {
-  return children;
+  return (
+    <Suspense fallback={<p className="p-6">Đang tải…</p>}>
+      <RoleGate role="doctor">{children}</RoleGate>
+    </Suspense>
+  );
 }

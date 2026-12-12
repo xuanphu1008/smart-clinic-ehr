@@ -37,3 +37,7 @@ Thumbs.db
 *.tsbuildinfo
 supabase/.temp/
 supabase/.branches/
+
+# Kết quả chạy Playwright
+test-results/
+playwright-report/
