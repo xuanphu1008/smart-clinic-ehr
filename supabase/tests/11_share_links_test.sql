@@ -104,7 +104,7 @@ set local role service_role;
 select is(public.view_shared_profile(current_setting('test.t3'),'h1')->'profile','{"full_name":"Nguoi Dung A","birth_year":1990,"blood_type":"UNKNOWN","allergies":[],"conditions":[]}'::jsonb,'view_exact_shape: profile without health data');
 reset role;
 
-update public.profile_share_links set expires_at=now()-interval '1 second' where id=(current_setting('test.l3')::jsonb->>'id')::uuid;
+update public.profile_share_links set expires_at=clock_timestamp() where id=(current_setting('test.l3')::jsonb->>'id')::uuid;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","user_role":"patient"}';
 select lives_ok($$select public.revoke_share_link((current_setting('test.l1')::jsonb->>'id')::uuid)$$,'owner revokes');
@@ -118,7 +118,7 @@ select results_eq($$select actor_user_id::text||'/'||entity||'/'||entity_id||'/'
 
 set local role service_role;
 set local request.jwt.claims = '{"role":"service_role"}';
-select is(public.view_shared_profile(current_setting('test.t3'),'h5'),'{"status":"INVALID"}'::jsonb,'expired_or_revoked_or_unknown: expired');
+select is(public.view_shared_profile(current_setting('test.t3'),'h5'),'{"status":"INVALID"}'::jsonb,'expired_or_revoked_or_unknown: expired after the transaction started');
 select is(public.view_shared_profile(current_setting('test.t1'),'h5'),'{"status":"INVALID"}'::jsonb,'expired_or_revoked_or_unknown: revoked');
 select is(public.view_shared_profile(repeat('0',64),'h5'),'{"status":"INVALID"}'::jsonb,'expired_or_revoked_or_unknown: unknown');
 select is(public.view_shared_profile(current_setting('test.l2')::jsonb->>'token','h5'),'{"status":"INVALID"}'::jsonb,'plain token in place of its hash');

@@ -116,6 +116,12 @@ begin
   if not private.is_profile_owner(p_profile_id) then
     raise exception 'NOT_PROFILE_OWNER' using errcode = 'P0001';
   end if;
+  if p_blood_type is null then
+    raise exception 'BLOOD_TYPE_REQUIRED' using errcode = 'P0001';
+  end if;
+  if round(p_height_cm, 1) not between 30 and 250 or round(p_weight_kg, 1) not between 0.5 and 300 then
+    raise exception 'MEASURE_OUT_OF_RANGE' using errcode = 'P0001';
+  end if;
 
   insert into public.profile_health_info (profile_id, blood_type, height_cm, weight_kg, updated_by)
   values (p_profile_id, p_blood_type, p_height_cm, p_weight_kg, auth.uid())

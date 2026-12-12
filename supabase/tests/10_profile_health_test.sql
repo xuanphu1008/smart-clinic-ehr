@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(139);
+select plan(146);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"FEMALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -63,10 +63,15 @@ select throws_ok($$select public.save_profile_condition(current_setting('test.a_
 select throws_ok($$select public.save_profile_condition(current_setting('test.a_self')::uuid,'X','J45')$$,'P0001','ICD10_CODE_NOT_FOUND','catalog_must_exist: inactive code on a new row');
 select throws_ok($$select public.save_profile_condition(current_setting('test.a_self')::uuid,'X','J45',null,current_setting('test.co')::uuid)$$,'P0001','ICD10_CODE_NOT_FOUND','catalog_must_exist: changing to an inactive code');
 select throws_ok($$select public.save_profile_condition(current_setting('test.a_self')::uuid,'X',null,(now() at time zone 'Asia/Ho_Chi_Minh')::date+1)$$,'P0001','ONSET_DATE_IN_FUTURE','onset_not_in_future');
-select throws_ok($$select public.save_profile_health_info(current_setting('test.a_self')::uuid,'O_POS',29)$$,'23514',null,'measure_limits: height 29');
-select throws_ok($$select public.save_profile_health_info(current_setting('test.a_self')::uuid,'O_POS',251)$$,'23514',null,'measure_limits: height 251');
-select throws_ok($$select public.save_profile_health_info(current_setting('test.a_self')::uuid,'O_POS',null,0.4)$$,'23514',null,'measure_limits: weight 0.4');
-select throws_ok($$select public.save_profile_health_info(current_setting('test.a_self')::uuid,'O_POS',null,301)$$,'23514',null,'measure_limits: weight 301');
+select throws_ok($$select public.save_profile_health_info(current_setting('test.a_self')::uuid,'O_POS',29)$$,'P0001','MEASURE_OUT_OF_RANGE','measure_limits: height 29');
+select throws_ok($$select public.save_profile_health_info(current_setting('test.a_self')::uuid,'O_POS',251)$$,'P0001','MEASURE_OUT_OF_RANGE','measure_limits: height 251');
+select throws_ok($$select public.save_profile_health_info(current_setting('test.a_self')::uuid,'O_POS',null,0.4)$$,'P0001','MEASURE_OUT_OF_RANGE','measure_limits: weight 0.4');
+select throws_ok($$select public.save_profile_health_info(current_setting('test.a_self')::uuid,'O_POS',null,301)$$,'P0001','MEASURE_OUT_OF_RANGE','measure_limits: weight 301');
+select throws_ok($$select public.save_profile_health_info(current_setting('test.a_self')::uuid,'O_POS',1000)$$,'P0001','MEASURE_OUT_OF_RANGE','measure_limits: height 1000');
+select throws_ok($$select public.save_profile_health_info(current_setting('test.a_self')::uuid,'O_POS',null,1000)$$,'P0001','MEASURE_OUT_OF_RANGE','measure_limits: weight 1000');
+select throws_ok($$select public.save_profile_health_info(current_setting('test.a_self')::uuid,'O_POS',250.05)$$,'P0001','MEASURE_OUT_OF_RANGE','measure_limits: height 250.05 is stored as 250.1');
+select throws_ok($$select public.save_profile_health_info(current_setting('test.a_self')::uuid,null,165,55)$$,'P0001','BLOOD_TYPE_REQUIRED','null blood type');
+select throws_ok($$select public.save_profile_health_info(current_setting('test.b_self')::uuid,null,29)$$,'P0001','NOT_PROFILE_OWNER','owner check comes before the value checks');
 select lives_ok($$select public.save_profile_health_info(current_setting('test.a_self')::uuid,'O_POS',30,0.5)$$,'measure_limits: lower bounds accepted');
 select lives_ok($$select public.save_profile_health_info(current_setting('test.a_self')::uuid,'O_POS',250,300)$$,'measure_limits: upper bounds accepted');
 reset role;
@@ -76,6 +81,8 @@ select lives_ok($$select public.save_profile_condition(current_setting('test.a_s
 reset role;
 select results_eq($$select condition_text||'/'||icd10_code from public.profile_conditions where id=current_setting('test.co')::uuid$$,array['Tăng huyết áp vô căn/I10'],'unchanged inactive code still falls back to its name');
 select is((select count(*)::int from public.profile_allergies)+(select count(*)::int from public.profile_conditions),2,'rejected saves leave no row');
+select throws_ok($$update public.profile_health_info set height_cm=29$$,'23514',null,'measure_limits: the table still rejects height 29');
+select throws_ok($$update public.profile_health_info set weight_kg=301$$,'23514',null,'measure_limits: the table still rejects weight 301');
 select throws_ok($$insert into public.profile_allergies (profile_id,allergen_text,source,recorded_by) values (current_setting('test.a_self')::uuid,E' \t','DOCTOR','44444444-4444-4444-4444-444444444444')$$,'23514',null,'blank allergen_text rejected by the table');
 select throws_ok($$insert into public.profile_conditions (profile_id,condition_text,source,recorded_by) values (current_setting('test.a_self')::uuid,E' \t','DOCTOR','44444444-4444-4444-4444-444444444444')$$,'23514',null,'blank condition_text rejected by the table');
 

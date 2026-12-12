@@ -272,7 +272,7 @@ Hàm `check_red_flags(text)`: `security definer`, `stable`; chuẩn hóa văn b�
 | `updated_by` | uuid | FK `users` |
 | `updated_at` | timestamptz | not null |
 
-Tách khỏi `family_profiles` để lễ tân và quản trị viên không đọc được nhóm máu, và để có chỗ lưu chiều cao, cân nặng theo FR-01.2. Đọc qua `get_profile_health` (4.2; hồ sơ chưa có dòng thì nhóm máu là `UNKNOWN`). Ghi qua `save_profile_health_info`: chỉ chủ hồ sơ, ghi đè cả ba giá trị, có dòng `CREATE` hoặc `UPDATE` trong `audit_logs`.
+Tách khỏi `family_profiles` để lễ tân và quản trị viên không đọc được nhóm máu, và để có chỗ lưu chiều cao, cân nặng theo FR-01.2. Đọc qua `get_profile_health` (4.2; hồ sơ chưa có dòng thì nhóm máu là `UNKNOWN`). Ghi qua `save_profile_health_info`: chỉ chủ hồ sơ, ghi đè cả ba giá trị, có dòng `CREATE` hoặc `UPDATE` trong `audit_logs`. Lỗi: `NOT_PROFILE_OWNER`; `BLOOD_TYPE_REQUIRED` khi nhóm máu là null; `MEASURE_OUT_OF_RANGE` khi chiều cao hoặc cân nặng, sau khi làm tròn một chữ số thập phân như lúc lưu, nằm ngoài khoảng ở bảng trên. Hàm kiểm trước khi ghi, vì khi ràng buộc của bảng từ chối thì Postgres ghi cả dòng dữ liệu vào log máy chủ; ràng buộc của bảng vẫn giữ làm lớp chặn cuối.
 
 ## 5. Ma trận RLS
 Ký hiệu: R đọc, C tạo, U sửa, D xóa; "qua hàm" là chỉ ghi bằng RPC; với `profile_health_info`, `profile_allergies`, `profile_conditions` thì đọc cũng chỉ bằng RPC. "Hồ sơ xem được" là `can_view_profile`. Ma trận là thiết kế đầy đủ; các quyền dựa vào `is_treating_doctor` chưa có trong mã, thêm ở phase đặt lịch.

@@ -112,7 +112,7 @@ begin
   where l.token_hash = p_token_hash
     and v_ip_hash <> ''
     and l.revoked_at is null
-    and l.expires_at > now()
+    and l.expires_at > clock_timestamp()
     and f.id = l.profile_id
     and f.deleted_at is null
     and u.is_active
