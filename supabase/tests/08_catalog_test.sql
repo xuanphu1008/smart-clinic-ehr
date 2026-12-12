@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(32);
+select plan(35);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"FEMALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -16,7 +16,7 @@ insert into public.icd10_codes (code, name_vi, allow_primary_diagnosis, is_activ
 select is(private.normalize_search('  Tăng  HUYẾT áp Đái '), 'tang huyet ap dai', 'lowercase, unaccent, single spaces');
 select is((select count(*)::int from public.active_ingredients), 34, 'seeded ingredients');
 select results_eq($$select count(*)::int from public.active_ingredients where atc_code is null or atc_code !~ '^[A-Z][0-9]{2}[A-Z]{2}[0-9]{2}$'$$, array[0], 'ATC codes well formed');
-select results_eq($$select (p.prosecdef::text||':'||has_function_privilege('anon',p.oid,'execute')::text||':'||has_function_privilege('authenticated',p.oid,'execute')::text||':'||has_function_privilege('service_role',p.oid,'execute')::text) collate "default" from pg_proc p where p.proname='search_icd10_codes' and p.pronamespace='public'::regnamespace$$, array['false:false:true:false'], 'search function is security invoker, only authenticated executes');
+select results_eq($$select (p.prosecdef::text||':'||has_function_privilege('anon',p.oid,'execute')::text||':'||has_function_privilege('authenticated',p.oid,'execute')::text||':'||has_function_privilege('service_role',p.oid,'execute')::text) collate "default" from pg_proc p where p.proname='search_icd10_codes' and p.pronamespace='public'::regnamespace$$, array['true:false:true:false'], 'search function is security definer, only authenticated executes');
 select results_eq($$select (has_function_privilege('anon',p.oid,'execute')::text||':'||has_function_privilege('authenticated',p.oid,'execute')::text) collate "default" from pg_proc p where p.proname='normalize_search' and p.pronamespace='private'::regnamespace$$, array['false:true'], 'normalize_search executable only by authenticated');
 select results_eq($$select (has_table_privilege('anon','public.icd10_codes','select')::text||has_table_privilege('service_role','public.icd10_codes','select')::text||has_table_privilege('anon','public.active_ingredients','select')::text||has_table_privilege('service_role','public.active_ingredients','select')::text) collate "default"$$, array['falsefalsefalsefalse'], 'anon and service_role have no table privileges');
 
@@ -32,6 +32,8 @@ select results_eq($$select code from public.search_icd10_codes('100%')$$, array[
 select is_empty($$select * from public.search_icd10_codes('_')$$, 'underscore is literal');
 select results_eq($$select code from public.search_icd10_codes('%')$$, array['Z99_T'], 'bare percent is literal, not a wildcard');
 select is_empty($$select * from public.search_icd10_codes('   ')$$, 'blank query returns nothing');
+select is_empty($$select * from public.search_icd10_codes(E'\t')$$, 'tab-only query returns nothing');
+select is_empty($$select * from public.search_icd10_codes(E' \n ')$$, 'newline query returns nothing');
 select is_empty($$select * from public.search_icd10_codes(null)$$, 'null query returns nothing');
 select is((select count(*)::int from public.search_icd10_codes('bulk', 1000)), 50, 'limit capped at 50');
 select is((select count(*)::int from public.search_icd10_codes('bulk', 0)), 1, 'limit floored at 1');
@@ -56,6 +58,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated"}';
 select is_empty($$select * from public.icd10_codes$$, 'null user_role reads no icd10 rows');
 select is_empty($$select * from public.active_ingredients$$, 'null user_role reads no ingredient rows');
+select is_empty($$select * from public.search_icd10_codes('i10')$$, 'null user_role search returns nothing');
 
 reset role;
 set local role anon;
