@@ -16,10 +16,10 @@
 ## 2. Hàm trợ giúp phân quyền (`security definer`, `stable`)
 | Hàm | Đúng khi |
 |---|---|
-| `app_role()` | trả vai trò từ claim `user_role` |
+| `app_role()` | trả vai trò từ claim `user_role` khi claim khớp `users.role` và tài khoản `is_active`; ngược lại trả null (chốt 2026-12-12) |
 | `current_doctor_id()` | trả `doctors.id` của người đang đăng nhập hoặc null |
 | `is_profile_owner(p)` | người dùng là `owner_user_id` của hồ sơ chưa xóa mềm |
-| `is_profile_member(p)` | người dùng có dòng `profile_members` trạng thái `ACTIVE` với hồ sơ |
+| `is_profile_member(p)` | người dùng có dòng `profile_members` trạng thái `ACTIVE` với hồ sơ chưa xóa mềm (chốt 2026-12-12) |
 | `can_view_profile(p)` | `is_profile_owner(p)` hoặc `is_profile_member(p)` |
 | `is_treating_doctor(p)` | bác sĩ đang đăng nhập có lịch với hồ sơ ở `CONFIRMED`, `CHECKED_IN`, `IN_CONSULTATION`, `TESTING`, hoặc `COMPLETED` chưa quá 24 giờ |
 
@@ -245,7 +245,7 @@ Ký hiệu: R đọc, C tạo, U sửa, D xóa; "qua hàm" là chỉ ghi bằng 
 
 | Bảng | patient (chủ hoặc thành viên) | receptionist | doctor | admin |
 |---|---|---|---|---|
-| `users` | R/U dòng của mình (trừ `role`, `is_active`) | R họ tên người đặt lịch | R dòng của mình | R/U tất cả |
+| `users` | R/U dòng của mình (trừ `role`, `is_active`) | R dòng của mình, họ tên người đặt lịch; không tự sửa | R dòng của mình; không tự sửa | R/U tất cả |
 | `family_profiles` | R hồ sơ xem được; chủ: C/U hành chính, D mềm | R/C/U hành chính (hồ sơ vãng lai); không thấy dữ liệu sức khỏe vì nằm ở bảng khác | R hồ sơ `is_treating_doctor` | R hành chính (không có dữ liệu sức khỏe) |
 | `profile_members` | chủ: R/C/U qua hàm; thành viên: R dòng của mình, chấp nhận/từ chối qua hàm | không | không | không |
 | `profile_allergies`, `profile_conditions` | R hồ sơ xem được; chủ: C/U/D mềm mục `SELF_REPORTED` | không | R/C `is_treating_doctor`, nguồn `DOCTOR` | không |

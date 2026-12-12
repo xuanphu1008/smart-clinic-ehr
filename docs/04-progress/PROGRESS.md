@@ -38,10 +38,12 @@
 - **2026-12-12**: sửa theo rà soát toàn nhánh Phase 1. `app_role()` đối chiếu claim với `public.users`, nên tài khoản bị khóa hoặc bị hạ quyền mất quyền ngay dù JWT cũ còn hạn; `withdraw_consent` đóng mọi đồng ý còn mở trùng mục đích và hồ sơ; `soft_delete_profile` thu hồi lời mời và thành viên, có ghi nhật ký; ràng buộc họ tên không để trống và `date_of_birth` từ 1900-01-01; thu quyền trên sequence của `audit_logs`. Kiểm tra lại qua Auth API cục bộ: cùng một token đọc được 1 dòng `users` trước khi khóa và 0 dòng sau khi khóa.
 
 - **2026-12-12**: người dùng duyệt, gộp `feat/phase-1-khoi-tao` vào `main` trên máy, chưa push.
+- **2026-12-12**: người dùng chốt mục 8 (giữ `app_role()` đối chiếu claim với `users`) và mục 9 (giữ hai chỗ mã chặt hơn văn bản). Sửa `database-design.md` mục 2 và 5 cho khớp.
+- **2026-12-13**: viết nháp kế hoạch Phase 2. Kiểm chứng: PDF Thông tư 06/2026/TT-BYT (5 trang) không kèm phụ lục mã bệnh; tài khoản nhân viên để kiểm thử tạo được bằng SQL kèm `app_metadata` rồi đặt mật khẩu qua Auth admin API; FR-01.2 yêu cầu chiều cao, cân nặng trong hồ sơ nhưng thiết kế CSDL chưa có.
 
 ## Việc kế tiếp
-1. Người dùng xác nhận hoặc quyết định mục 7 đến 13 ở `../90-decisions-pending.md`.
-2. Viết kế hoạch Phase 2 ở `../03-plans/` (danh mục, dị ứng, bệnh nền, chia sẻ hồ sơ, đăng nhập web), người dùng duyệt trước khi code.
+1. Người dùng quyết định mục 7 và 13 ở `../90-decisions-pending.md`.
+2. Phase 2 đang làm (kế hoạch đã duyệt 2026-12-13): `../03-plans/2026-12-12-phase-2-suc-khoe-chia-se-dang-nhap.md`. Cần người dùng tải tệp Excel phụ lục ICD-10 nếu muốn nạp danh mục trong phase này.
 3. Các phase sau: viết kế hoạch riêng cho từng phase, duyệt trước khi code.
 4. Việc phụ: ponytail, context-mode, GitHub (xem `../90-decisions-pending.md`).
 
