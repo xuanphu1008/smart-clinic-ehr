@@ -19,7 +19,6 @@ Hệ thống đặt khám thông minh và quản lý hồ sơ sức khỏe đi�
 - `src/` **chưa tạo**: chờ chốt tech stack.
 
 ## Skill cấp dự án (`.claude/skills/`, nguồn và license ở `.claude/skills/SOURCES.md`)
-> Bản sửa `grilling`, `setup-matt-pocock-skills`, `hipaa-compliance`, `improve-codebase-architecture` đang ở `_skills-update/`, chờ người dùng chép theo `_skills-update/README.md`. Trước khi chép, `/grill-me` chưa chạy được. Chép xong thì xóa ghi chú này.
 
 | Dùng khi | Skill |
 |---|---|

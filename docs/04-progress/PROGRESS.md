@@ -4,7 +4,7 @@
 | Hạng mục | Trạng thái | Kế hoạch | Ghi chú |
 |---|---|---|---|
 | Khung tài liệu, `CLAUDE.md` | Xong (2026-12-12) | n/a | |
-| Skill cấp dự án | Đã sửa các skill lỗi, bản sửa nằm ở `_skills-update/`, chờ người dùng chép vào `.claude/skills/` | n/a | `_skills-update/README.md` |
+| Skill cấp dự án | Xong (2026-12-12), bản sửa đã nằm trong `.claude/skills/` | n/a | `.claude/skills/SOURCES.md` |
 | ponytail, context-mode | Chờ người dùng tự cài bằng `/plugin` | n/a | `../90-decisions-pending.md` |
 | Git cục bộ (nhánh `main`, `.gitignore`) | Xong (2026-12-12) | n/a | Chưa có GitHub, xem `../90-decisions-pending.md` |
 | Đặc tả yêu cầu | Chờ người dùng cung cấp | | |
@@ -14,9 +14,9 @@
 - **2026-12-12**: soạn skill cấp dự án (đặt tạm ở `_skills-staging/` vì không ghi được vào `.claude`), dựng khung `docs/` và `CLAUDE.md`.
 - **2026-12-12**: người dùng đã chuyển skill vào `.claude/skills/`. Kiểm tra 17 skill, sửa: thêm `grilling` (để `grill-me` chạy được) và `setup-matt-pocock-skills` từ mattpocock/skills @ 26fa27ad6814; cấu hình issue tracker Markdown trong `docs/agents/`; bỏ tham chiếu agent `healthcare-reviewer` chưa cài trong `hipaa-compliance`; sửa đường dẫn ADR trong `improve-codebase-architecture`.
 - **2026-12-12**: khởi tạo git (nhánh `main`), thêm `.gitignore`, quét khóa bí mật, tạo commit đầu tiên. Skill `code-review` đã có lịch sử để lấy diff.
+- **2026-12-12**: chép bản sửa skill vào `.claude/skills/` (đối chiếu hash khớp), xóa `_skills-update/`.
 
 ## Việc kế tiếp
-1. Người dùng chép `_skills-update/` vào `.claude/skills/` (lệnh trong `_skills-update/README.md`).
 1. Người dùng cài ponytail, context-mode và quyết định có đẩy repo lên GitHub không (xem `../90-decisions-pending.md`).
 2. Người dùng đưa tài liệu đặc tả.
 3. Chốt tech stack, rồi cài các skill đang chờ.
