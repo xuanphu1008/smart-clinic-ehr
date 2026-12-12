@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(35);
+select plan(42);
 
 select has_table('public','users','users exists');
 select has_table('public','family_profiles','family_profiles exists');
@@ -57,6 +57,14 @@ select is((select count(*)::int from public.audit_logs where entity_id='aaaaaaaa
 select is((select metadata from public.audit_logs where entity_id='aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa' and action='DELETE'),'{}'::jsonb,'audit metadata holds no profile data');
 
 select is((select count(*)::int from pg_constraint where conrelid='public.audit_logs'::regclass and contype='f'),0,'audit_logs has no foreign keys');
+
+select throws_ok($$insert into auth.users (id,email,raw_user_meta_data,raw_app_meta_data) values ('55555555-5555-5555-5555-555555555555','e@test.local','{"date_of_birth":"1990-01-01","gender":"MALE","consent_health_data":true,"policy_version":"2026-12"}','{}')$$,'P0001','FULL_NAME_REQUIRED','patient missing name');
+select throws_ok($$insert into auth.users (id,email,raw_user_meta_data,raw_app_meta_data) values ('55555555-5555-5555-5555-555555555555','e@test.local','{"full_name":"   ","date_of_birth":"1990-01-01","gender":"MALE","consent_health_data":true,"policy_version":"2026-12"}','{}')$$,'P0001','FULL_NAME_REQUIRED','patient blank name');
+select throws_ok($$insert into auth.users (id,email,raw_user_meta_data,raw_app_meta_data) values ('55555555-5555-5555-5555-555555555555','e@test.local','{"full_name":"Khong Dung"}','{"app_role":"doctor"}')$$,'P0001','FULL_NAME_REQUIRED','staff missing name');
+select throws_ok($$insert into auth.users (id,email,raw_user_meta_data,raw_app_meta_data) values ('55555555-5555-5555-5555-555555555555','e@test.local','{"full_name":"E","date_of_birth":"1990-01-01","gender":"MALE","consent_health_data":true,"policy_version":" "}','{}')$$,'P0001','CONSENT_REQUIRED','blank policy_version');
+select throws_ok($$insert into auth.users (id,email,raw_user_meta_data,raw_app_meta_data) values ('55555555-5555-5555-5555-555555555555','e@test.local','{"full_name":"E","gender":"MALE","consent_health_data":true,"policy_version":"2026-12"}','{}')$$,'23502',null,'missing dob');
+select throws_ok($$insert into auth.users (id,email,raw_user_meta_data,raw_app_meta_data) values ('55555555-5555-5555-5555-555555555555','e@test.local','{"full_name":"E","date_of_birth":"1990-01-01","gender":"X","consent_health_data":true,"policy_version":"2026-12"}','{}')$$,'22P02',null,'bad gender');
+select has_index('public','family_profiles','family_profiles_owner_user_id_idx','owner_user_id index exists');
 
 select * from finish();
 rollback;

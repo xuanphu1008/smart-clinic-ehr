@@ -38,6 +38,7 @@ create table public.family_profiles (
   updated_at timestamptz not null default now(),
   constraint family_profiles_owner_or_phone check (owner_user_id is not null or phone is not null)
 );
+create index family_profiles_owner_user_id_idx on public.family_profiles (owner_user_id);
 create unique index family_profiles_one_self_per_owner on public.family_profiles (owner_user_id) where relationship = 'self' and deleted_at is null;
 
 create table public.profile_members (
@@ -135,10 +136,17 @@ declare
 begin
   v_role := case when v_app ->> 'app_role' in ('receptionist','doctor','admin')
     then (v_app ->> 'app_role')::public.app_role else 'patient' end;
-  v_name := coalesce(nullif(v_meta ->> 'full_name', ''), nullif(v_app ->> 'full_name', ''), new.email);
 
-  if v_role = 'patient' and (v_meta -> 'consent_health_data') is distinct from 'true'::jsonb then
+  if v_role = 'patient' and (
+    (v_meta -> 'consent_health_data') is distinct from 'true'::jsonb
+    or nullif(btrim(v_meta ->> 'policy_version'), '') is null
+  ) then
     raise exception 'CONSENT_REQUIRED' using errcode = 'P0001';
+  end if;
+
+  v_name := nullif(btrim(case when v_role = 'patient' then v_meta ->> 'full_name' else v_app ->> 'full_name' end), '');
+  if v_name is null then
+    raise exception 'FULL_NAME_REQUIRED' using errcode = 'P0001';
   end if;
 
   insert into public.users (id, email, phone, full_name, role)
