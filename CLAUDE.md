@@ -27,7 +27,7 @@ Hệ thống đặt khám thông minh và quản lý hồ sơ sức khỏe đi�
 - Mọi thiết kế dữ liệu y tế phải nêu cách phân quyền, mã hóa và nhật ký truy cập (xem `docs/06-compliance/`).
 
 ## Cấu trúc thư mục
-Đã duyệt và dựng ngày 2026-12-12 (khung rỗng kèm README, **chưa có mã**):
+Đã duyệt và dựng ngày 2026-12-12. Phase 1 đã khởi tạo mã cho `apps/web`, `apps/mobile`, `packages/shared`, `packages/config`, `supabase/`; `services/ai`, `tests/e2e`, `scripts/` vẫn là khung rỗng:
 - `apps/web`: Next.js, một app cho 4 vai trò qua route group `(patient)`, `(reception)`, `(doctor)`, `(admin)`.
 - `apps/mobile`: React Native + Expo, app bệnh nhân.
 - `packages/shared`: kiểu dữ liệu từ schema Supabase, schema kiểm tra dữ liệu, lớp truy cập dữ liệu gọi RPC. `packages/config`: cấu hình TS, lint.
@@ -77,7 +77,8 @@ Single-context: `GLOSSARY.md` ở gốc dự án, ADR ở `docs/02-architecture/
 - Cấu trúc thư mục đã tái cấu trúc theo kế hoạch `docs/03-plans/2026-12-12-dieu-chinh-cau-truc-thu-muc.md` (xong 2026-12-12). 
 - **AI (ADR-0003)**: Gemini API, `gemini-3.8-flash` (OCR, RAG), `gemini-3.5-flash-lite` (chuẩn hóa tên thuốc khi `pg_trgm` dưới ngưỡng, lý do phân luồng AI-02, diễn giải cảnh báo AI-04), embedding `gemini-embedding-001` 768 chiều (`RETRIEVAL_DOCUMENT`/`RETRIEVAL_QUERY`, chuẩn hóa độ dài 1). Phát triển và demo chỉ dùng Free Tier với dữ liệu giả lập; triển khai thật dùng gói trả phí.
 - Luồng nghiệp vụ ở `docs/01-requirements/flows/`: luồng 1 (tài khoản, hồ sơ gia đình), luồng 2 (đặt lịch, hàng đợi), luồng 3 (khám, kê đơn), luồng 4 (OCR, nhắc thuốc), luồng 5 (kho tri thức, trợ lý RAG, phân luồng triệu chứng, thống kê) **đã chốt**. Thiết kế CSDL và RLS **đã chốt**: `docs/02-architecture/database-design.md` (17 bảng SRS + 12 bảng bổ sung).
-- **Giai đoạn thiết kế tài liệu đã đóng (2026-12-12).** Bước kế tiếp: thực thi kế hoạch khởi tạo mã nguồn ở `docs/03-plans/` (Phase 1). Bắt đầu viết mã chỉ theo kế hoạch đã duyệt.
+- **Giai đoạn thiết kế tài liệu đã đóng (2026-12-12).** Bắt đầu viết mã chỉ theo kế hoạch đã duyệt.
+- **Phase 1 (khởi tạo mã nguồn) đã xong trên nhánh `feat/phase-1-khoi-tao`** (chưa gộp vào `main`, chưa push): npm workspaces (`apps/*`, `packages/*`), 3 migration (`identity_core`, `auth_hook_and_rls`, `profile_members`), cấu hình Supabase CLI là `supabase/config.jsonc` (CLI 3.6.0, không phải `config.toml`). Chạy kiểm tra: `npm ci`, `npm run lint`, `npm run typecheck`, `npm run build -w @smart-clinic/web`, `npm run db:reset && npm run db:test`, `cd apps/mobile && npx expo-doctor`. Bước kế tiếp: kế hoạch Phase 2 (danh mục, dị ứng, bệnh nền, chia sẻ hồ sơ, đăng nhập web).
 - Danh mục: ICD-10 theo phụ lục Thông tư 06/2026/TT-BYT (cờ `allow_primary_diagnosis`); thuốc tự xây khoảng 100 thuốc; tương tác từ DDInter (CC BY-NC-SA 4.0).
 - Thông báo đẩy: `notification_outbox` + `pg_cron` + `pg_net`, xác thực bằng `cron_secret` riêng trong Vault qua header `x-cron-secret`, không dùng khóa quản trị (ADR-0002 phần bổ sung).
 - Căn cứ pháp lý: Luật KBCB 2023 Điều 69, Thông tư 13/2025/TT-BYT, Luật 91/2025/QH15, Nghị định 356/2025/NĐ-CP (không dùng Nghị định 13/2023 đã hết hiệu lực). Xem `docs/06-compliance/`.

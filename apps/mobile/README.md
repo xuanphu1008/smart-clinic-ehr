@@ -1,6 +1,6 @@
 # mobile
 
-> Trạng thái: **khung rỗng, chưa có mã**. Mã nguồn và cấu hình được tạo ở kế hoạch khởi tạo dự án, sau khi phân tích xong luồng nghiệp vụ. Kiến trúc: ADR-0001, ADR-0002 trong `docs/02-architecture/adr/`.
+> Trạng thái: **đã khởi tạo** (Phase 1): dự án Expo, `expo-doctor` đạt 20/20, chưa có màn hình nghiệp vụ. Kiến trúc: ADR-0001, ADR-0002 trong `docs/02-architecture/adr/`.
 
 **Vai trò:** App di động cho bệnh nhân.
 

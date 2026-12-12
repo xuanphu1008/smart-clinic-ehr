@@ -1,6 +1,6 @@
 # web
 
-> Trạng thái: **khung rỗng, chưa có mã**. Mã nguồn và cấu hình được tạo ở kế hoạch khởi tạo dự án, sau khi phân tích xong luồng nghiệp vụ. Kiến trúc: ADR-0001, ADR-0002 trong `docs/02-architecture/adr/`.
+> Trạng thái: **đã khởi tạo** (Phase 1): dự án Next.js với 4 route group, mỗi nhóm một trang giữ chỗ, chưa có nghiệp vụ. Kiến trúc: ADR-0001, ADR-0002 trong `docs/02-architecture/adr/`.
 
 **Vai trò:** Ứng dụng web duy nhất cho cả bốn vai trò.
 
@@ -17,4 +17,4 @@ Route group chỉ để tổ chức mã; quyền truy cập thật do RLS ở CS
 
 **Không chứa:** quy tắc nghiệp vụ, truy vấn CSDL viết trực tiếp trong component, khóa `service_role`.
 
-Các thư mục `app/(patient)` ... được tạo cùng dự án Next.js ở kế hoạch khởi tạo.
+Các route group nằm trong `src/app/`.

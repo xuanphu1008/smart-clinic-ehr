@@ -13,6 +13,7 @@
 | Nơi đặt logic nghiệp vụ | Xong (2026-12-12) | n/a | `../02-architecture/adr/0002-business-logic-placement.md` |
 | Skill vercel-labs (4 skill) | Xong (2026-12-12), đã nằm trong `.claude/skills/` | n/a | `.claude/skills/SOURCES.md` |
 | Chỉnh cấu trúc thư mục | Xong (2026-12-12) | `../03-plans/2026-12-12-dieu-chinh-cau-truc-thu-muc.md` | `../02-architecture/repository-structure.md` |
+| Phase 1: khởi tạo mã nguồn | Xong trên nhánh `feat/phase-1-khoi-tao` (2026-12-12), chưa gộp vào `main`, chưa push | `../03-plans/2026-12-12-phase-1-khoi-tao-ma-nguon.md` | Việc kế tiếp: kế hoạch Phase 2 |
 | Phân tích luồng nghiệp vụ, thiết kế CSDL | **Xong**: luồng 1–5 và thiết kế CSDL đã chốt (2026-12-12) | | `../01-requirements/flows/`, `../02-architecture/database-design.md` |
 
 ## Nhật ký
@@ -33,11 +34,24 @@
 - **2026-12-12**: chốt luồng 3 (mặc định 12 câu, kèm hủy chỉ định chờ và cách nạp ICD-10). Cập nhật `database-design.md` (bệnh án, xét nghiệm, đơn thuốc, `icd10_codes`, bảng `drug_condition_rules`), SRS 1.6. Viết nháp luồng 4 (OCR có che định danh bằng PaddleOCR trước khi gửi Gemini; nhắc thuốc cục bộ cuốn chiếu vì iOS giới hạn 64 thông báo chờ; cảnh báo quên uống qua hàng đợi; tỷ lệ tuân thủ).
 - **2026-12-12**: chốt luồng 4 (mặc định 12 câu, kèm `pg_trgm` trước mô hình và xác nhận liều lũy đẳng). Cập nhật `database-design.md` (`medication_logs` chi tiết, `match_drug_candidates`, cột OCR, loại thông báo mới), SRS 1.7 (FR-04, AI-01, API 6.1, 6.3.1). Viết nháp luồng 5 (kho tri thức, trợ lý RAG, phân luồng triệu chứng, thống kê quản trị).
 - **2026-12-12**: chốt luồng 5 (mặc định 12 câu). Cập nhật `database-design.md` (bảng thứ 12 `triage_red_flag_rules`, 6 cột `knowledge_embeddings`, `appointments.cancelled_by`, `AI_REQUEST`, hàm trợ lý và thống kê), ADR-0003 (`gemini-3.5-flash-lite` cho AI-02 và diễn giải AI-04), **chốt SRS 2.0** (API 6.2, 6.4, 6.5; bỏ OCR thẻ BHYT/CCCD). Đóng giai đoạn thiết kế tài liệu, commit bộ tài liệu.
+- **2026-12-12**: xong Phase 1 (khởi tạo mã nguồn) trên nhánh `feat/phase-1-khoi-tao`, chưa gộp vào `main`, chưa push. Có: npm workspaces; `apps/web` (Next.js, 4 route group, trang giữ chỗ); `apps/mobile` (Expo); `packages/shared` (kiểu dữ liệu sinh từ schema), `packages/config`; `supabase/` với `config.jsonc` (CLI 3.6.0) và 3 migration (`identity_core`, `auth_hook_and_rls`, `profile_members`) gồm trigger đăng ký, hook claim `user_role`, RLS, mời và thu hồi thành viên hồ sơ. Kiểm tra từ trạng thái sạch (`npm ci`, `lint`, `typecheck`, `build` web, `db:reset`, `db:test`, `expo-doctor`) đều đạt: pgTAP 6 tệp, 340 test, `expo-doctor` 20/20. Quét bí mật không có khóa thật. Các điểm lệch so với văn bản đã duyệt và việc cần người dùng quyết ghi ở `../90-decisions-pending.md` (mục 7 đến 11). Ghi nhận: `next build` trên máy này cần `NEXT_TELEMETRY_DISABLED=1` do lỗi EXDEV khi Next ghi cấu hình telemetry dưới AppData của shell tác tử; chưa kiểm ở terminal của người dùng.
 
 ## Việc kế tiếp
-1. Người dùng duyệt kế hoạch Phase 1 (khởi tạo mã nguồn) ở `../03-plans/`, rồi thực thi trong Claude Code.
-2. Các phase sau: viết kế hoạch riêng cho từng phase, duyệt trước khi code.
+1. Người dùng xem nhánh `feat/phase-1-khoi-tao` và quyết định gộp vào `main`.
+2. Viết kế hoạch Phase 2 ở `../03-plans/` (danh mục, dị ứng, bệnh nền, chia sẻ hồ sơ, đăng nhập web), người dùng duyệt trước khi code.
+3. Các phase sau: viết kế hoạch riêng cho từng phase, duyệt trước khi code.
 4. Việc phụ: ponytail, context-mode, GitHub (xem `../90-decisions-pending.md`).
+
+## Lưu ý cho Phase 2
+- `cacheComponents` và `partialPrefetching` đang bật (mặc định của create-next-app): đọc cookie phải nằm trong `Suspense`.
+- `public.users.email` là bản sao lúc đăng ký, không đồng bộ khi email Auth đổi và không duy nhất; lời mời tra email ở `auth.users`.
+- Người được mời chưa thấy hồ sơ và tên chủ hồ sơ trước khi chấp nhận (cần RPC riêng).
+- Gửi thông báo đẩy phải kiểm tra thành viên còn `ACTIVE` (tránh race giữa đăng ký thiết bị và thu hồi).
+- Dòng `profile_members` vẫn còn sau khi xóa mềm hồ sơ, nhưng không còn quyền truy cập.
+- `date_of_birth` chưa có cận dưới.
+- Gắn hồ sơ vãng lai vào tài khoản (UC-09) cần một RPC; hiện lễ tân sửa hồ sơ vãng lai nhưng giữ `owner_user_id` rỗng.
+- Web còn `lang="en"` và tiêu đề mặc định của create-next-app.
+- `npm audit` còn 3 cảnh báo mức moderate qua `@expo/fingerprint` (công cụ build, sửa cần nâng bản chính).
 
 ## Vướng mắc
 - Chưa có.
