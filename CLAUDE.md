@@ -32,6 +32,8 @@ Hệ thống đặt khám thông minh và quản lý hồ sơ sức khỏe đi�
 | Sơ đồ kiến trúc, ERD, sequence, state | `diagram-design` |
 | Xây MCP server | `mcp-builder` |
 | Viết prompt cho tính năng AI | `prompt-master` |
+| Hỏi đáp, vẽ đồ thị tri thức từ codebase/tài liệu | `graphify` (cần `graphifyy` qua pip; không chạy trên dữ liệu bệnh nhân thật) |
+| Trả lời thật ngắn gọn | `caveman` (gọi `/caveman`, tắt bằng "stop caveman") |
 | Tìm skill mới | `find-skills` (mỗi skill tải về phải được người dùng duyệt) |
 
 Skill cấp tài khoản vẫn áp dụng: `superpowers`, `supabase`, `engineering`, `design`, `figma`, Playwright, Context7.

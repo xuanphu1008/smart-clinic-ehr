@@ -21,6 +21,7 @@ node_modules/
 dist/
 build/
 coverage/
+graphify-out/
 __pycache__/
 .venv/
 *.log
