@@ -15,4 +15,23 @@ Migration hiện có: `identity_core` (enum, bảng `users`, `family_profiles`, 
 
 Nghiệp vụ lõi đặt ở hàm CSDL (ADR-0002): đặt lịch chống trùng slot, chuyển trạng thái hàng đợi, lưu đơn thuốc và sinh `medication_logs`, kiểm tra an toàn đơn thuốc theo danh mục. **Không xử lý HTTP trong PL/pgSQL.** RLS bật trên mọi bảng chứa dữ liệu bệnh nhân. Mọi truy cập dữ liệu y tế phải có nhật ký.
 
-`functions/` chỉ chứa `.gitkeep` để không làm Supabase CLI hiểu nhầm tệp khác là migration hay function.
+## Edge Function `view-shared-profile`
+
+Người có liên kết chia sẻ xem bản tóm tắt hồ sơ (UC-08). `POST /functions/v1/view-shared-profile`, header `apikey` là khóa publishable, body `{"token":"<43 ký tự>"}`. `verify_jwt = false` trong `config.jsonc` vì người xem không có tài khoản; function tự kiểm `apikey`.
+
+| HTTP | Body |
+|---|---|
+| 200 | `{"expires_at":"…","profile":{…}}` |
+| 400 | `{"error":"INVALID_REQUEST"}` |
+| 401 | `{"error":"UNAUTHORIZED"}` |
+| 404 | `{"error":"SHARE_LINK_INVALID"}` |
+| 405 | `{"error":"METHOD_NOT_ALLOWED"}` |
+| 429 | `{"error":"SHARE_RATE_LIMITED"}` |
+| 500 | `{"error":"INTERNAL_ERROR"}` |
+
+- CSDL chỉ nhận SHA-256 của mã và HMAC-SHA256 của địa chỉ IP, khóa HMAC là khóa `default` trong `SUPABASE_SECRET_KEYS` (Supabase tự cấp, cả trên máy). Thiếu khóa thì trả 500. Đổi khóa bí mật thì bộ đếm số lần sai bắt đầu lại.
+- Địa chỉ lấy ở vị trí đầu của `x-forwarded-for`, người gọi giả được, nên giới hạn 10 lần sai chỉ là lớp phụ; lớp chính là mã 32 byte ngẫu nhiên.
+- Mọi origin được gọi (`Access-Control-Allow-Origin: *`): function không dùng cookie, ai có mã thì xem được. Mọi phản hồi có `Cache-Control: no-store`.
+- Log chỉ có mã lỗi, không có mã chia sẻ, địa chỉ hay nội dung hồ sơ.
+- Thêm function hoặc sửa mục `functions` trong `config.jsonc` thì chạy lại `npm run db:stop && npm run db:start`.
+- `npm run typecheck` không xét mã Deno. Kiểm kiểu riêng: `npx deno@2.1.4 check --no-lock --config supabase/functions/view-shared-profile/deno.json supabase/functions/view-shared-profile/index.ts`.

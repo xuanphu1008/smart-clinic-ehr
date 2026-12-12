@@ -92,6 +92,12 @@ export async function createPatient(): Promise<Account & { id: string }> {
   return { email, password, id };
 }
 
+export function readDatabase(sql: string) {
+  localStack();
+  const output = JSON.parse(supabase('db', 'query', '--read-only', '-o', 'json', sql));
+  return output.rows ?? output;
+}
+
 let staffLoaded = false;
 
 export async function staff(role: StaffRole): Promise<Account> {
