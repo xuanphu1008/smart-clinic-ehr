@@ -1,0 +1,31 @@
+# Bí mật, khóa
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+secrets/
+
+# Dữ liệu bệnh nhân thật, bản sao CSDL: không bao giờ commit (repo chỉ dùng dữ liệu giả lập)
+/data/private/
+*.dump
+*.bak
+*.sqlite
+*.sqlite3
+*.dcm
+
+# Phụ thuộc, sản phẩm build
+node_modules/
+dist/
+build/
+coverage/
+__pycache__/
+.venv/
+*.log
+
+# Cấu hình riêng từng máy
+.claude/settings.local.json
+.DS_Store
+Thumbs.db
