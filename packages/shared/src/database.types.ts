@@ -23,7 +23,21 @@ export type Database = {
           }
         },"public": {
           Tables: {
-            "audit_logs": {
+            "active_ingredients": {
+                  Row: {
+                    "atc_code": string | null,"description": string | null,"id": string,"name": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "atc_code"?: string | null,"description"?: string | null,"id"?: string,"name": string
+                  }
+                  Update: {
+                    "atc_code"?: string | null,"description"?: string | null,"id"?: string,"name"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"audit_logs": {
                   Row: {
                     "action": Database["public"]['Enums']["audit_action"],"actor_role": string | null,"actor_user_id": string | null,"entity": string,"entity_id": string | null,"id": number,"metadata": NonNullable<Json>,"occurred_at": string,"profile_id": string | null
                   }
@@ -39,14 +53,14 @@ export type Database = {
                   ]
                 },"family_profiles": {
                   Row: {
-                    "blood_type": Database["public"]['Enums']["blood_type"],"created_at": string,"created_by": string | null,"date_of_birth": string,"deleted_at": string | null,"full_name": string,"gender": Database["public"]['Enums']["gender"],"id": string,"insurance_number": string | null,"owner_user_id": string | null,"phone": string | null,"relationship": Database["public"]['Enums']["relationship"],"updated_at": string
+                    "created_at": string,"created_by": string | null,"date_of_birth": string,"deleted_at": string | null,"full_name": string,"gender": Database["public"]['Enums']["gender"],"id": string,"insurance_number": string | null,"owner_user_id": string | null,"phone": string | null,"relationship": Database["public"]['Enums']["relationship"],"updated_at": string
                   }
                   ComputedFields: never
                   Insert: {
-                    "blood_type"?: Database["public"]['Enums']["blood_type"],"created_at"?: string,"created_by"?: string | null,"date_of_birth": string,"deleted_at"?: string | null,"full_name": string,"gender": Database["public"]['Enums']["gender"],"id"?: string,"insurance_number"?: string | null,"owner_user_id"?: string | null,"phone"?: string | null,"relationship": Database["public"]['Enums']["relationship"],"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string | null,"date_of_birth": string,"deleted_at"?: string | null,"full_name": string,"gender": Database["public"]['Enums']["gender"],"id"?: string,"insurance_number"?: string | null,"owner_user_id"?: string | null,"phone"?: string | null,"relationship": Database["public"]['Enums']["relationship"],"updated_at"?: string
                   }
                   Update: {
-                    "blood_type"?: Database["public"]['Enums']["blood_type"],"created_at"?: string,"created_by"?: string | null,"date_of_birth"?: string,"deleted_at"?: string | null,"full_name"?: string,"gender"?: Database["public"]['Enums']["gender"],"id"?: string,"insurance_number"?: string | null,"owner_user_id"?: string | null,"phone"?: string | null,"relationship"?: Database["public"]['Enums']["relationship"],"updated_at"?: string
+                    "created_at"?: string,"created_by"?: string | null,"date_of_birth"?: string,"deleted_at"?: string | null,"full_name"?: string,"gender"?: Database["public"]['Enums']["gender"],"id"?: string,"insurance_number"?: string | null,"owner_user_id"?: string | null,"phone"?: string | null,"relationship"?: Database["public"]['Enums']["relationship"],"updated_at"?: string
                   }
                   Relationships: [
                     {
@@ -58,6 +72,84 @@ isOneToOne: false
     },{
       foreignKeyName: "family_profiles_owner_user_id_fkey"
       columns: ["owner_user_id"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"icd10_codes": {
+                  Row: {
+                    "allow_primary_diagnosis": boolean,"chapter": string | null,"code": string,"is_active": boolean,"name_en": string | null,"name_vi": string
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "allow_primary_diagnosis"?: boolean,"chapter"?: string | null,"code": string,"is_active"?: boolean,"name_en"?: string | null,"name_vi": string
+                  }
+                  Update: {
+                    "allow_primary_diagnosis"?: boolean,"chapter"?: string | null,"code"?: string,"is_active"?: boolean,"name_en"?: string | null,"name_vi"?: string
+                  }
+                  Relationships: [
+                    
+                  ]
+                },"profile_allergies": {
+                  Row: {
+                    "allergen_text": string,"created_at": string,"deleted_at": string | null,"id": string,"ingredient_id": string | null,"profile_id": string,"reaction": string | null,"recorded_by": string,"severity": Database["public"]['Enums']["allergy_severity"] | null,"source": Database["public"]['Enums']["record_source"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "allergen_text": string,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"ingredient_id"?: string | null,"profile_id": string,"reaction"?: string | null,"recorded_by": string,"severity"?: Database["public"]['Enums']["allergy_severity"] | null,"source": Database["public"]['Enums']["record_source"]
+                  }
+                  Update: {
+                    "allergen_text"?: string,"created_at"?: string,"deleted_at"?: string | null,"id"?: string,"ingredient_id"?: string | null,"profile_id"?: string,"reaction"?: string | null,"recorded_by"?: string,"severity"?: Database["public"]['Enums']["allergy_severity"] | null,"source"?: Database["public"]['Enums']["record_source"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "profile_allergies_ingredient_id_fkey"
+      columns: ["ingredient_id"]
+isOneToOne: false
+      referencedRelation: "active_ingredients"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "profile_allergies_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "family_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "profile_allergies_recorded_by_fkey"
+      columns: ["recorded_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profile_conditions": {
+                  Row: {
+                    "condition_text": string,"created_at": string,"deleted_at": string | null,"icd10_code": string | null,"id": string,"onset_date": string | null,"profile_id": string,"recorded_by": string,"source": Database["public"]['Enums']["record_source"]
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "condition_text": string,"created_at"?: string,"deleted_at"?: string | null,"icd10_code"?: string | null,"id"?: string,"onset_date"?: string | null,"profile_id": string,"recorded_by": string,"source": Database["public"]['Enums']["record_source"]
+                  }
+                  Update: {
+                    "condition_text"?: string,"created_at"?: string,"deleted_at"?: string | null,"icd10_code"?: string | null,"id"?: string,"onset_date"?: string | null,"profile_id"?: string,"recorded_by"?: string,"source"?: Database["public"]['Enums']["record_source"]
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "profile_conditions_icd10_code_fkey"
+      columns: ["icd10_code"]
+isOneToOne: false
+      referencedRelation: "icd10_codes"
+      referencedColumns: ["code"]
+    },{
+      foreignKeyName: "profile_conditions_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "family_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "profile_conditions_recorded_by_fkey"
+      columns: ["recorded_by"]
 isOneToOne: false
       referencedRelation: "users"
       referencedColumns: ["id"]
@@ -84,6 +176,32 @@ isOneToOne: false
     },{
       foreignKeyName: "profile_devices_registered_by_fkey"
       columns: ["registered_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    }
+                  ]
+                },"profile_health_info": {
+                  Row: {
+                    "blood_type": Database["public"]['Enums']["blood_type"],"height_cm": number | null,"profile_id": string,"updated_at": string,"updated_by": string | null,"weight_kg": number | null
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "blood_type"?: Database["public"]['Enums']["blood_type"],"height_cm"?: number | null,"profile_id": string,"updated_at"?: string,"updated_by"?: string | null,"weight_kg"?: number | null
+                  }
+                  Update: {
+                    "blood_type"?: Database["public"]['Enums']["blood_type"],"height_cm"?: number | null,"profile_id"?: string,"updated_at"?: string,"updated_by"?: string | null,"weight_kg"?: number | null
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "profile_health_info_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: true
+      referencedRelation: "family_profiles"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "profile_health_info_updated_by_fkey"
+      columns: ["updated_by"]
 isOneToOne: false
       referencedRelation: "users"
       referencedColumns: ["id"]
@@ -170,6 +288,15 @@ isOneToOne: false
             "custom_access_token_hook":
 { Args: { "event": Json }; Returns: Json
                            },
+"delete_profile_allergy":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"delete_profile_condition":
+{ Args: { "p_id": string }; Returns: undefined
+                           },
+"get_profile_health":
+{ Args: { "p_profile_id": string }; Returns: Json
+                           },
 "invite_profile_member":
 { Args: { "p_email": string,"p_profile_id": string }; Returns: string
                            },
@@ -179,6 +306,20 @@ isOneToOne: false
 "revoke_profile_member":
 { Args: { "p_member_id": string }; Returns: undefined
                            },
+"save_profile_allergy":
+{ Args: { "p_allergen_text"?: string,"p_id"?: string,"p_ingredient_id"?: string,"p_profile_id": string,"p_reaction"?: string,"p_severity"?: Database["public"]['Enums']["allergy_severity"] }; Returns: string
+                           },
+"save_profile_condition":
+{ Args: { "p_condition_text"?: string,"p_icd10_code"?: string,"p_id"?: string,"p_onset_date"?: string,"p_profile_id": string }; Returns: string
+                           },
+"save_profile_health_info":
+{ Args: { "p_blood_type": Database["public"]['Enums']["blood_type"],"p_height_cm"?: number,"p_profile_id": string,"p_weight_kg"?: number }; Returns: undefined
+                           },
+"search_icd10_codes":
+{ Args: { "p_limit"?: number,"p_query": string }; Returns: {
+              "allow_primary_diagnosis": boolean,"code": string,"name_vi": string
+            }[]
+                           },
 "soft_delete_profile":
 { Args: { "p_profile_id": string }; Returns: undefined
                            },
@@ -187,7 +328,7 @@ isOneToOne: false
                            }
           }
           Enums: {
-            "app_role": "patient"|"receptionist"|"doctor"|"admin","audit_action": "READ"|"CREATE"|"UPDATE"|"DELETE"|"SIGN"|"STATUS_CHANGE"|"SHARE_CREATE"|"SHARE_VIEW"|"SHARE_REVOKE"|"MEMBER_CHANGE"|"EXPORT"|"AI_REQUEST","blood_type": "A_POS"|"A_NEG"|"B_POS"|"B_NEG"|"AB_POS"|"AB_NEG"|"O_POS"|"O_NEG"|"UNKNOWN","consent_purpose": "HEALTH_DATA_PROCESSING"|"AI_PROCESSING","device_platform": "ANDROID"|"IOS","gender": "MALE"|"FEMALE"|"OTHER","member_status": "INVITED"|"ACTIVE"|"REVOKED"|"DECLINED","relationship": "self"|"child"|"parent"|"spouse"|"other"
+            "allergy_severity": "MILD"|"MODERATE"|"SEVERE","app_role": "patient"|"receptionist"|"doctor"|"admin","audit_action": "READ"|"CREATE"|"UPDATE"|"DELETE"|"SIGN"|"STATUS_CHANGE"|"SHARE_CREATE"|"SHARE_VIEW"|"SHARE_REVOKE"|"MEMBER_CHANGE"|"EXPORT"|"AI_REQUEST","blood_type": "A_POS"|"A_NEG"|"B_POS"|"B_NEG"|"AB_POS"|"AB_NEG"|"O_POS"|"O_NEG"|"UNKNOWN","consent_purpose": "HEALTH_DATA_PROCESSING"|"AI_PROCESSING","device_platform": "ANDROID"|"IOS","gender": "MALE"|"FEMALE"|"OTHER","member_status": "INVITED"|"ACTIVE"|"REVOKED"|"DECLINED","record_source": "SELF_REPORTED"|"DOCTOR","relationship": "self"|"child"|"parent"|"spouse"|"other"
           }
           CompositeTypes: {
             [_ in never]: never
@@ -307,7 +448,7 @@ export const Constants = {
           }
         },"public": {
           Enums: {
-            "app_role": ["patient", "receptionist", "doctor", "admin"],"audit_action": ["READ", "CREATE", "UPDATE", "DELETE", "SIGN", "STATUS_CHANGE", "SHARE_CREATE", "SHARE_VIEW", "SHARE_REVOKE", "MEMBER_CHANGE", "EXPORT", "AI_REQUEST"],"blood_type": ["A_POS", "A_NEG", "B_POS", "B_NEG", "AB_POS", "AB_NEG", "O_POS", "O_NEG", "UNKNOWN"],"consent_purpose": ["HEALTH_DATA_PROCESSING", "AI_PROCESSING"],"device_platform": ["ANDROID", "IOS"],"gender": ["MALE", "FEMALE", "OTHER"],"member_status": ["INVITED", "ACTIVE", "REVOKED", "DECLINED"],"relationship": ["self", "child", "parent", "spouse", "other"]
+            "allergy_severity": ["MILD", "MODERATE", "SEVERE"],"app_role": ["patient", "receptionist", "doctor", "admin"],"audit_action": ["READ", "CREATE", "UPDATE", "DELETE", "SIGN", "STATUS_CHANGE", "SHARE_CREATE", "SHARE_VIEW", "SHARE_REVOKE", "MEMBER_CHANGE", "EXPORT", "AI_REQUEST"],"blood_type": ["A_POS", "A_NEG", "B_POS", "B_NEG", "AB_POS", "AB_NEG", "O_POS", "O_NEG", "UNKNOWN"],"consent_purpose": ["HEALTH_DATA_PROCESSING", "AI_PROCESSING"],"device_platform": ["ANDROID", "IOS"],"gender": ["MALE", "FEMALE", "OTHER"],"member_status": ["INVITED", "ACTIVE", "REVOKED", "DECLINED"],"record_source": ["SELF_REPORTED", "DOCTOR"],"relationship": ["self", "child", "parent", "spouse", "other"]
           }
         }
 } as const
