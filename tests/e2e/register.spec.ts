@@ -1,4 +1,4 @@
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Page, type Response } from '@playwright/test';
 import {
   type Account,
   createPatient,
@@ -155,6 +155,7 @@ test('email đã có tài khoản thì hiện như đăng ký mới', async ({ p
   const existing = await createPatient();
   await register(page, { email: existing.email, password: randomPassword() });
   expect(await page.locator('main').innerText()).toBe(newAccountPage);
+  expect(await page.context().cookies()).toEqual([]);
 
   const { users, profiles, consents } = await findAccount(existing.email);
   expect(users).toHaveLength(1);
@@ -164,6 +165,56 @@ test('email đã có tài khoản thì hiện như đăng ký mới', async ({ p
 
   await login(page, existing);
   await expect(page).toHaveURL('/patient');
+});
+
+test('mật khẩu quá 72 byte thì báo lỗi ở ô mật khẩu, đúng 72 byte thì đăng ký được', async ({ page }) => {
+  const tooLong = { email: randomEmail(), password: `${'ế'.repeat(24)}a` };
+  expect(tooLong.password.length).toBeLessThan(72);
+  expect(Buffer.byteLength(tooLong.password)).toBe(73);
+  await fillForm(page, tooLong);
+  await submit(page);
+  await expect(page.getByLabel('Mật khẩu')).toHaveAccessibleDescription(
+    'Mật khẩu quá dài. Vui lòng dùng mật khẩu ngắn hơn.',
+  );
+  expect((await findAccount(tooLong.email)).users).toEqual([]);
+
+  const longest = { email: randomEmail(), password: 'ế'.repeat(24) };
+  expect(Buffer.byteLength(longest.password)).toBe(72);
+  await register(page, longest);
+  expect((await findAccount(longest.email)).users).toHaveLength(1);
+});
+
+test('đăng ký lại ngay email chưa xác nhận thì trả lời giống hệt lần đầu', async ({ browser }) => {
+  const { email } = newAccount();
+  const pages = await Promise.all(
+    [1, 2].map(async () => {
+      const page = await (await browser.newContext()).newPage();
+      await fillForm(page, { email, password: randomPassword() });
+      return page;
+    }),
+  );
+
+  const replies: Response[] = [];
+  for (const page of pages) {
+    const response = page.waitForResponse((candidate) => candidate.request().method() === 'POST');
+    await submit(page);
+    replies.push(await response);
+    await expect(page.locator('form').getByRole('alert').or(page.getByRole('status'))).not.toHaveText('');
+  }
+  expect(await emailsTo(email), 'lần hai phải bị giới hạn tần suất nên chỉ có một thư').toHaveLength(1);
+
+  const seen = await Promise.all(
+    pages.map(async (page, index) => ({
+      status: replies[index]!.status(),
+      setCookie: await replies[index]!.headerValue('set-cookie'),
+      body: await replies[index]!.text(),
+      text: await page.locator('main').innerText(),
+      cookies: (await page.context().cookies()).map(({ name }) => name),
+    })),
+  );
+  expect(seen[0]!.text).toContain(CHECK_INBOX);
+  expect(seen[1]).toEqual(seen[0]);
+  await Promise.all(pages.map((page) => page.context().close()));
 });
 
 test('mở liên kết xác nhận lần hai', async ({ page }) => {

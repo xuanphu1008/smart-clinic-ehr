@@ -34,7 +34,13 @@ function todayInVietnam() {
 export const registerSchema: z.ZodType<RegisterInput> = z.object({
   fullName: z.string().trim().min(1, 'Vui lòng nhập họ và tên.'),
   email: z.email('Email không hợp lệ.'),
-  password: z.string().min(8, 'Mật khẩu cần ít nhất 8 ký tự.'),
+  password: z
+    .string()
+    .min(8, 'Mật khẩu cần ít nhất 8 ký tự.')
+    .refine(
+      (value) => new TextEncoder().encode(value).length <= 72,
+      'Mật khẩu quá dài. Vui lòng dùng mật khẩu ngắn hơn.',
+    ),
   dateOfBirth: z.iso
     .date('Vui lòng nhập ngày sinh hợp lệ.')
     .refine((value) => value >= '1900-01-01' && value <= todayInVietnam(), 'Ngày sinh phải từ 01/01/1900 đến hôm nay.'),

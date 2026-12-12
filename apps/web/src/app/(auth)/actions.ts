@@ -9,7 +9,7 @@ import {
   registerSchema,
 } from "@smart-clinic/shared";
 import { redirect } from "next/navigation";
-import { createClient } from "@/lib/supabase/server";
+import { createClient, createCookielessClient } from "@/lib/supabase/server";
 
 export type LoginState = { email: string; message: string };
 
@@ -102,8 +102,7 @@ export async function register(
 
   const { fullName, email, password, dateOfBirth, gender, phone, consent } =
     input.data;
-  const supabase = await createClient();
-  const { error } = await supabase.auth.signUp({
+  const { error } = await createCookielessClient().auth.signUp({
     email,
     password,
     options: {
@@ -117,7 +116,9 @@ export async function register(
       },
     },
   });
-  if (
+  if (error?.code === "over_email_send_rate_limit") {
+    console.error("register:", error.code);
+  } else if (
     error &&
     error.code !== "user_already_exists" &&
     error.code !== "email_exists"
