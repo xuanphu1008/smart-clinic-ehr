@@ -46,7 +46,8 @@ set search_path = ''
 as $$
   select coalesce(private.app_role() = 'patient', false) and exists (
     select 1 from public.profile_members m
-    where m.profile_id = p and m.user_id = auth.uid() and m.status = 'ACTIVE'
+    join public.family_profiles f on f.id = m.profile_id
+    where m.profile_id = p and m.user_id = auth.uid() and m.status = 'ACTIVE' and f.deleted_at is null
   );
 $$;
 revoke execute on function private.is_profile_member(uuid) from public;
@@ -119,6 +120,22 @@ begin
 end;
 $$;
 
+create function private.touch_profile_device() returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  new.updated_at := now();
+  return new;
+end;
+$$;
+revoke execute on function private.touch_profile_device() from public;
+
+create trigger profile_devices_touch
+before update on public.profile_devices
+for each row execute function private.touch_profile_device();
+
 create function public.withdraw_consent(p_consent_id uuid) returns void
 language plpgsql
 security definer
@@ -154,16 +171,25 @@ begin
   update public.family_profiles
   set deleted_at = now()
   where id = p_profile_id and deleted_at is null;
+  update public.profile_devices
+  set is_active = false
+  where profile_id = p_profile_id and is_active;
 end;
 $$;
 revoke execute on function public.soft_delete_profile(uuid) from public, anon;
 grant execute on function public.soft_delete_profile(uuid) to authenticated;
 
-grant select, update on public.users to authenticated;
-grant select, insert, update on public.family_profiles to authenticated;
+grant select, update (email, phone, full_name, role, avatar_path, is_active) on public.users to authenticated;
+grant select,
+  insert (owner_user_id, full_name, date_of_birth, gender, relationship, blood_type, insurance_number, phone, deleted_at),
+  update (owner_user_id, full_name, date_of_birth, gender, relationship, blood_type, insurance_number, phone, deleted_at)
+on public.family_profiles to authenticated;
 grant select, insert (user_id, profile_id, purpose, policy_version) on public.user_consents to authenticated;
 grant select on public.audit_logs to authenticated;
-grant select, insert, update, delete on public.profile_devices to authenticated;
+grant select, delete,
+  insert (profile_id, device_name, expo_push_token, platform, is_active, registered_by),
+  update (profile_id, device_name, expo_push_token, platform, is_active, registered_by)
+on public.profile_devices to authenticated;
 
 create policy users_auth_admin_select on public.users
 for select to supabase_auth_admin
@@ -180,11 +206,11 @@ create policy users_update on public.users
 for update to authenticated
 using (
   (select private.app_role()) = 'admin'
-  or ((select private.app_role()) is not null and id = (select auth.uid()))
+  or ((select private.app_role()) = 'patient' and id = (select auth.uid()))
 )
 with check (
   (select private.app_role()) = 'admin'
-  or ((select private.app_role()) is not null and id = (select auth.uid()))
+  or ((select private.app_role()) = 'patient' and id = (select auth.uid()))
 );
 
 create policy family_profiles_select on public.family_profiles
@@ -203,8 +229,11 @@ using (
 create policy family_profiles_insert on public.family_profiles
 for insert to authenticated
 with check (
-  ((select private.app_role()) = 'patient' and owner_user_id = (select auth.uid()) and relationship <> 'self')
-  or ((select private.app_role()) = 'receptionist' and owner_user_id is null)
+  relationship <> 'self'
+  and (
+    ((select private.app_role()) = 'patient' and owner_user_id = (select auth.uid()))
+    or ((select private.app_role()) = 'receptionist' and owner_user_id is null)
+  )
 );
 
 create policy family_profiles_update on public.family_profiles

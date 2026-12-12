@@ -1,11 +1,12 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(50);
+select plan(77);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"MALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
 ('22222222-2222-2222-2222-222222222222','b@test.local','{"full_name":"Nguoi Dung B","date_of_birth":"1991-01-01","gender":"FEMALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
 ('33333333-3333-3333-3333-333333333333','r@test.local','{}','{"app_role":"receptionist","full_name":"Le Tan R"}'),
+('44444444-4444-4444-4444-444444444444','doctor@test.local','{}','{"app_role":"doctor","full_name":"Bac Si D"}'),
 ('55555555-5555-5555-5555-555555555555','e@test.local','{}','{"app_role":"admin","full_name":"Quan Tri E"}');
 
 select set_config('test.a_self',(select id::text from public.family_profiles where owner_user_id='11111111-1111-1111-1111-111111111111'),true);
@@ -76,6 +77,13 @@ select is_empty($$select * from public.user_consents$$,'receptionist sees no con
 select is_empty($$select * from public.audit_logs$$,'receptionist sees no audit_logs');
 select is_empty($$select * from public.profile_devices$$,'receptionist sees no devices');
 reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated","user_role":"doctor"}';
+select is_empty($$select * from public.user_consents$$,'doctor sees no consents');
+select is_empty($$select * from public.audit_logs$$,'doctor sees no audit_logs');
+select is_empty($$select * from public.profile_devices$$,'doctor sees no devices');
+select throws_ok($$insert into public.user_consents (user_id,purpose,policy_version) values ('44444444-4444-4444-4444-444444444444','AI_PROCESSING','2026-12')$$,'42501',null,'doctor cannot add consent');
+reset role;
 select results_eq($$select device_name||'/'||is_active::text||'/'||(profile_id=current_setting('test.a_self')::uuid)::text from public.profile_devices$$, array['Pixel/true/true'],'device of A unchanged and no other device exists');
 
 reset role;
@@ -92,10 +100,65 @@ select ok((select withdrawn_at is null from public.user_consents where id=curren
 select is((select count(*)::int from public.audit_logs where entity='x'),0,'audit_logs unchanged');
 
 reset role;
+insert into public.profile_members (profile_id,user_id,status) values (current_setting('test.a_self')::uuid,'22222222-2222-2222-2222-222222222222','ACTIVE');
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated","user_role":"patient"}';
+select is_empty($$select * from public.profile_devices$$,'active member does not see device of owner');
+select is_empty($$update public.profile_devices set is_active=false returning 1$$,'active member updates no device of owner');
+select is_empty($$delete from public.profile_devices returning 1$$,'active member deletes no device of owner');
+select throws_ok($$insert into public.profile_devices (profile_id,device_name,expo_push_token,platform,registered_by) values (current_setting('test.a_self')::uuid,'X','ExponentPushToken[x]','IOS','11111111-1111-1111-1111-111111111111')$$,'42501',null,'member cannot register device in the name of owner');
+select results_eq($$insert into public.profile_devices (profile_id,device_name,expo_push_token,platform,registered_by) values (current_setting('test.a_self')::uuid,'May B','ExponentPushToken[b]','IOS','22222222-2222-2222-2222-222222222222') returning device_name$$, array['May B'],'active member registers own device');
+select throws_ok($$insert into public.profile_devices (profile_id,device_name,expo_push_token,platform,registered_by,id) values (current_setting('test.a_self')::uuid,'X','ExponentPushToken[x]','IOS','22222222-2222-2222-2222-222222222222','99999999-9999-9999-9999-999999999999')$$,'42501',null,'client cannot insert device id');
+select throws_ok($$update public.profile_devices set id='99999999-9999-9999-9999-999999999999'$$,'42501',null,'client cannot update device id');
+select throws_ok($$update public.profile_devices set updated_at='2000-01-01'$$,'42501',null,'client cannot update device updated_at');
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","user_role":"patient"}';
+select results_eq($$select device_name from public.profile_devices$$, array['Pixel'],'owner does not see device of member');
+select throws_ok($$update public.profile_devices set registered_by='22222222-2222-2222-2222-222222222222'$$,'42501',null,'owner cannot hand device to member');
+select results_eq($$update public.profile_devices set device_name='Pixel 2' returning 1$$, array[1],'owner update without where touches only own device');
+reset role;
+select results_eq($$select device_name||'/'||registered_by::text from public.profile_devices order by device_name$$, array['May B/22222222-2222-2222-2222-222222222222','Pixel 2/11111111-1111-1111-1111-111111111111'],'each device changed only by its registrant');
+
+insert into public.family_profiles (owner_user_id,full_name,date_of_birth,gender,relationship) values ('11111111-1111-1111-1111-111111111111','Con A','2018-05-05','FEMALE','child');
+select set_config('test.a_child',(select id::text from public.family_profiles where full_name='Con A'),true);
+insert into public.profile_members (profile_id,user_id,status) values (current_setting('test.a_child')::uuid,'22222222-2222-2222-2222-222222222222','ACTIVE');
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated","user_role":"patient"}';
+select is(private.can_view_profile(current_setting('test.a_child')::uuid),true,'member can view profile before soft delete');
+select lives_ok($$insert into public.profile_devices (profile_id,device_name,expo_push_token,platform,registered_by) values (current_setting('test.a_child')::uuid,'May B con','ExponentPushToken[b]','IOS','22222222-2222-2222-2222-222222222222')$$,'member registers device on child profile');
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","user_role":"patient"}';
+select lives_ok($$select public.soft_delete_profile(current_setting('test.a_child')::uuid)$$,'owner soft deletes child profile');
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated","user_role":"patient"}';
+select is(private.is_profile_member(current_setting('test.a_child')::uuid),false,'is_profile_member false for soft deleted profile');
+select is(private.can_view_profile(current_setting('test.a_child')::uuid),false,'can_view_profile false for member of soft deleted profile');
+select throws_ok($$insert into public.profile_devices (profile_id,device_name,expo_push_token,platform,registered_by) values (current_setting('test.a_child')::uuid,'X','ExponentPushToken[x]','IOS','22222222-2222-2222-2222-222222222222')$$,'42501',null,'member cannot register device on soft deleted profile');
+reset role;
+select results_eq($$select device_name||'/'||is_active::text from public.profile_devices order by device_name$$, array['May B/true','May B con/false','Pixel 2/true'],'soft delete deactivates devices of that profile only');
+
+insert into public.profile_devices (profile_id,device_name,expo_push_token,platform,registered_by,updated_at) values (current_setting('test.b_self')::uuid,'May B 2','ExponentPushToken[b2]','IOS','22222222-2222-2222-2222-222222222222','2000-01-01');
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated","user_role":"patient"}';
+select results_eq($$update public.profile_devices set is_active=false where device_name='May B 2' returning updated_at = now()$$, array[true],'device updated_at maintained by trigger');
+select results_eq($$with d as (delete from public.profile_devices returning 1) select count(*)::int from d$$, array[2],'member delete without where removes only own visible devices');
+reset role;
+select results_eq($$select device_name from public.profile_devices order by device_name$$, array['May B con','Pixel 2'],'device of owner survives member delete');
+insert into public.profile_devices (profile_id,device_name,expo_push_token,platform,registered_by) values (current_setting('test.a_self')::uuid,'May B','ExponentPushToken[b]','IOS','22222222-2222-2222-2222-222222222222');
+
+reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","user_role":"patient"}';
 select results_eq($$update public.profile_devices set is_active=false returning is_active$$, array[false],'owner updates device');
-select results_eq($$delete from public.profile_devices returning device_name$$, array['Pixel'],'owner deletes device');
+select results_eq($$delete from public.profile_devices returning device_name$$, array['Pixel 2'],'owner deletes device');
+reset role;
+select results_eq($$select device_name from public.profile_devices order by device_name$$, array['May B','May B con'],'devices of member survive owner delete');
 
 reset role;
 set local role anon;
