@@ -1,8 +1,10 @@
 # supabase/ (CSDL, phân quyền, nghiệp vụ lõi)
 
-> Trạng thái: **khung rỗng, chưa có mã**. Mã nguồn và cấu hình được tạo ở kế hoạch khởi tạo dự án, sau khi phân tích xong luồng nghiệp vụ. Kiến trúc: ADR-0001, ADR-0002 trong `docs/02-architecture/adr/`.
+> Trạng thái: **đã khởi tạo** (`config.jsonc`, migration `identity_core`). Kiến trúc: ADR-0001, ADR-0002 trong `docs/02-architecture/adr/`.
 
-Theo bố cục của Supabase CLI. Tệp cấu hình của CLI được tạo bằng `supabase init` ở kế hoạch khởi tạo.
+Theo bố cục của Supabase CLI. Tệp cấu hình `config.jsonc` do `supabase init` sinh ra.
+
+Migration hiện có: `identity_core` (enum, bảng `users`, `family_profiles`, `profile_members`, `user_consents`, `audit_logs`, `profile_devices`, trigger đăng ký, hàm ghi nhật ký).
 
 | Thư mục/tệp | Nội dung |
 |---|---|
