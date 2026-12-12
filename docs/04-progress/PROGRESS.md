@@ -13,7 +13,7 @@
 | Nơi đặt logic nghiệp vụ | Xong (2026-12-12) | n/a | `../02-architecture/adr/0002-business-logic-placement.md` |
 | Skill vercel-labs (4 skill) | Xong (2026-12-12), đã nằm trong `.claude/skills/` | n/a | `.claude/skills/SOURCES.md` |
 | Chỉnh cấu trúc thư mục | Xong (2026-12-12) | `../03-plans/2026-12-12-dieu-chinh-cau-truc-thu-muc.md` | `../02-architecture/repository-structure.md` |
-| Phase 1: khởi tạo mã nguồn | Xong trên nhánh `feat/phase-1-khoi-tao` (2026-12-12), chưa gộp vào `main`, chưa push | `../03-plans/2026-12-12-phase-1-khoi-tao-ma-nguon.md` | Việc kế tiếp: kế hoạch Phase 2 |
+| Phase 1: khởi tạo mã nguồn | Xong (2026-12-12), đã gộp vào `main`, chưa push | `../03-plans/2026-12-12-phase-1-khoi-tao-ma-nguon.md` | Việc kế tiếp: kế hoạch Phase 2 |
 | Phân tích luồng nghiệp vụ, thiết kế CSDL | **Xong**: luồng 1–5 và thiết kế CSDL đã chốt (2026-12-12) | | `../01-requirements/flows/`, `../02-architecture/database-design.md` |
 
 ## Nhật ký
@@ -37,8 +37,10 @@
 - **2026-12-12**: xong Phase 1 (khởi tạo mã nguồn) trên nhánh `feat/phase-1-khoi-tao`, chưa gộp vào `main`, chưa push. Có: npm workspaces; `apps/web` (Next.js, 4 route group, trang giữ chỗ); `apps/mobile` (Expo); `packages/shared` (kiểu dữ liệu sinh từ schema), `packages/config`; `supabase/` với `config.jsonc` (CLI 3.6.0) và 3 migration (`identity_core`, `auth_hook_and_rls`, `profile_members`) gồm trigger đăng ký, hook claim `user_role`, RLS, mời và thu hồi thành viên hồ sơ. Kiểm tra từ trạng thái sạch (`npm ci`, `lint`, `typecheck`, `build` web, `db:reset`, `db:test`, `expo-doctor`) đều đạt: pgTAP 7 tệp, 396 test (340 ở lần kiểm tra từ trạng thái sạch, 396 sau đợt sửa ghi ở dòng dưới), `expo-doctor` 20/20. Quét bí mật không có khóa thật. Các điểm lệch so với văn bản đã duyệt và việc cần người dùng quyết ghi ở `../90-decisions-pending.md` (mục 7 đến 13). Ghi nhận: `next build` chạy bình thường ở terminal của người dùng; riêng shell của tác tử trong ứng dụng Claude cần `NEXT_TELEMETRY_DISABLED=1` vì lỗi EXDEV khi Next ghi cấu hình telemetry dưới AppData.
 - **2026-12-12**: sửa theo rà soát toàn nhánh Phase 1. `app_role()` đối chiếu claim với `public.users`, nên tài khoản bị khóa hoặc bị hạ quyền mất quyền ngay dù JWT cũ còn hạn; `withdraw_consent` đóng mọi đồng ý còn mở trùng mục đích và hồ sơ; `soft_delete_profile` thu hồi lời mời và thành viên, có ghi nhật ký; ràng buộc họ tên không để trống và `date_of_birth` từ 1900-01-01; thu quyền trên sequence của `audit_logs`. Kiểm tra lại qua Auth API cục bộ: cùng một token đọc được 1 dòng `users` trước khi khóa và 0 dòng sau khi khóa.
 
+- **2026-12-12**: người dùng duyệt, gộp `feat/phase-1-khoi-tao` vào `main` trên máy, chưa push.
+
 ## Việc kế tiếp
-1. Người dùng xem nhánh `feat/phase-1-khoi-tao` và quyết định gộp vào `main`.
+1. Người dùng xác nhận hoặc quyết định mục 7 đến 13 ở `../90-decisions-pending.md`.
 2. Viết kế hoạch Phase 2 ở `../03-plans/` (danh mục, dị ứng, bệnh nền, chia sẻ hồ sơ, đăng nhập web), người dùng duyệt trước khi code.
 3. Các phase sau: viết kế hoạch riêng cho từng phase, duyệt trước khi code.
 4. Việc phụ: ponytail, context-mode, GitHub (xem `../90-decisions-pending.md`).
