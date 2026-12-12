@@ -1,10 +1,10 @@
 # supabase/ (CSDL, phân quyền, nghiệp vụ lõi)
 
-> Trạng thái: **đã khởi tạo** (`config.jsonc`, migration `identity_core`, `auth_hook_and_rls`). Kiến trúc: ADR-0001, ADR-0002 trong `docs/02-architecture/adr/`.
+> Trạng thái: **đã khởi tạo** (`config.jsonc`, migration `identity_core`, `auth_hook_and_rls`, `profile_members`). Kiến trúc: ADR-0001, ADR-0002 trong `docs/02-architecture/adr/`.
 
 Theo bố cục của Supabase CLI. Tệp cấu hình `config.jsonc` do `supabase init` sinh ra.
 
-Migration hiện có: `identity_core` (enum, bảng `users`, `family_profiles`, `profile_members`, `user_consents`, `audit_logs`, `profile_devices`, trigger đăng ký, hàm ghi nhật ký); `auth_hook_and_rls` (hook claim `user_role`, hàm trợ giúp phân quyền, trigger chặn sửa cột, hàm `withdraw_consent` và `soft_delete_profile`, quyền và chính sách RLS cho 5 bảng, trừ `profile_members`).
+Migration hiện có: `identity_core` (enum, bảng `users`, `family_profiles`, `profile_members`, `user_consents`, `audit_logs`, `profile_devices`, trigger đăng ký, hàm ghi nhật ký); `auth_hook_and_rls` (hook claim `user_role`, hàm trợ giúp phân quyền, trigger chặn sửa cột, hàm `withdraw_consent` và `soft_delete_profile`, quyền và chính sách RLS cho 5 bảng, trừ `profile_members`); `profile_members` (hàm mời, trả lời lời mời, thu hồi thành viên; quyền đọc và chính sách RLS cho `profile_members`).
 
 | Thư mục/tệp | Nội dung |
 |---|---|
