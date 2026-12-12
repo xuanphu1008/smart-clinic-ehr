@@ -12,7 +12,8 @@
   "dependencies": {
     "next": "16.5.1",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "@smart-clinic/shared": "*"
   },
   "devDependencies": {
     "@tailwindcss/turbopack": "4.3.3",
