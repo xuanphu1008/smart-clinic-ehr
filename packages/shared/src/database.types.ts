@@ -239,6 +239,32 @@ isOneToOne: false
       referencedColumns: ["id"]
     }
                   ]
+                },"profile_share_links": {
+                  Row: {
+                    "created_at": string,"created_by": string,"expires_at": string,"id": string,"last_viewed_at": string | null,"profile_id": string,"revoked_at": string | null,"token_hash": string,"view_count": number
+                  }
+                  ComputedFields: never
+                  Insert: {
+                    "created_at"?: string,"created_by": string,"expires_at": string,"id"?: string,"last_viewed_at"?: string | null,"profile_id": string,"revoked_at"?: string | null,"token_hash": string,"view_count"?: number
+                  }
+                  Update: {
+                    "created_at"?: string,"created_by"?: string,"expires_at"?: string,"id"?: string,"last_viewed_at"?: string | null,"profile_id"?: string,"revoked_at"?: string | null,"token_hash"?: string,"view_count"?: number
+                  }
+                  Relationships: [
+                    {
+      foreignKeyName: "profile_share_links_created_by_fkey"
+      columns: ["created_by"]
+isOneToOne: false
+      referencedRelation: "users"
+      referencedColumns: ["id"]
+    },{
+      foreignKeyName: "profile_share_links_profile_id_fkey"
+      columns: ["profile_id"]
+isOneToOne: false
+      referencedRelation: "family_profiles"
+      referencedColumns: ["id"]
+    }
+                  ]
                 },"user_consents": {
                   Row: {
                     "consented_at": string,"id": string,"policy_version": string,"profile_id": string | null,"purpose": Database["public"]['Enums']["consent_purpose"],"user_id": string,"withdrawn_at": string | null
@@ -285,7 +311,12 @@ isOneToOne: false
             [_ in never]: never
           }
           Functions: {
-            "custom_access_token_hook":
+            "create_share_link":
+{ Args: { "p_duration_minutes": number,"p_profile_id": string }; Returns: {
+              "expires_at": string,"id": string,"token": string
+            }[]
+                           },
+"custom_access_token_hook":
 { Args: { "event": Json }; Returns: Json
                            },
 "delete_profile_allergy":
@@ -306,6 +337,9 @@ isOneToOne: false
 "revoke_profile_member":
 { Args: { "p_member_id": string }; Returns: undefined
                            },
+"revoke_share_link":
+{ Args: { "p_link_id": string }; Returns: undefined
+                           },
 "save_profile_allergy":
 { Args: { "p_allergen_text"?: string,"p_id"?: string,"p_ingredient_id"?: string,"p_profile_id": string,"p_reaction"?: string,"p_severity"?: Database["public"]['Enums']["allergy_severity"] }; Returns: string
                            },
@@ -322,6 +356,9 @@ isOneToOne: false
                            },
 "soft_delete_profile":
 { Args: { "p_profile_id": string }; Returns: undefined
+                           },
+"view_shared_profile":
+{ Args: { "p_ip_hash": string,"p_token_hash": string }; Returns: Json
                            },
 "withdraw_consent":
 { Args: { "p_consent_id": string }; Returns: undefined
