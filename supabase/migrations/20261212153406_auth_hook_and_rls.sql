@@ -19,7 +19,8 @@ stable
 security definer
 set search_path = ''
 as $$
-  select nullif(auth.jwt() ->> 'user_role', '')::public.app_role;
+  select u.role from public.users u
+  where u.id = auth.uid() and u.is_active and u.role::text = auth.jwt() ->> 'user_role';
 $$;
 revoke execute on function private.app_role() from public;
 grant execute on function private.app_role() to authenticated;
@@ -142,12 +143,17 @@ security definer
 set search_path = ''
 as $$
 begin
-  update public.user_consents
+  update public.user_consents c
   set withdrawn_at = now()
-  where id = p_consent_id
-    and user_id = auth.uid()
-    and withdrawn_at is null
-    and private.app_role() = 'patient';
+  from public.user_consents chosen
+  where chosen.id = p_consent_id
+    and chosen.user_id = auth.uid()
+    and chosen.withdrawn_at is null
+    and private.app_role() = 'patient'
+    and c.user_id = chosen.user_id
+    and c.purpose = chosen.purpose
+    and c.profile_id is not distinct from chosen.profile_id
+    and c.withdrawn_at is null;
   if not found then
     raise exception 'CONSENT_NOT_FOUND' using errcode = 'P0001';
   end if;
@@ -161,6 +167,8 @@ language plpgsql
 security definer
 set search_path = ''
 as $$
+declare
+  v_member_id uuid;
 begin
   if not private.is_profile_owner(p_profile_id) then
     raise exception 'NOT_PROFILE_OWNER' using errcode = 'P0001';
@@ -174,6 +182,14 @@ begin
   update public.profile_devices
   set is_active = false
   where profile_id = p_profile_id and is_active;
+  for v_member_id in
+    update public.profile_members
+    set status = 'REVOKED', revoked_at = now()
+    where profile_id = p_profile_id and status in ('INVITED','ACTIVE')
+    returning id
+  loop
+    perform private.write_audit_log('MEMBER_CHANGE', 'profile_members', v_member_id::text, p_profile_id, jsonb_build_object('status', 'REVOKED'));
+  end loop;
 end;
 $$;
 revoke execute on function public.soft_delete_profile(uuid) from public, anon;

@@ -19,7 +19,8 @@ create table public.users (
   avatar_path text,
   is_active boolean not null default true,
   created_at timestamptz not null default now(),
-  updated_at timestamptz not null default now()
+  updated_at timestamptz not null default now(),
+  constraint users_full_name_not_blank check (btrim(full_name) <> '')
 );
 
 create table public.family_profiles (
@@ -36,7 +37,9 @@ create table public.family_profiles (
   deleted_at timestamptz,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now(),
-  constraint family_profiles_owner_or_phone check (owner_user_id is not null or phone is not null)
+  constraint family_profiles_owner_or_phone check (owner_user_id is not null or phone is not null),
+  constraint family_profiles_full_name_not_blank check (btrim(full_name) <> ''),
+  constraint family_profiles_date_of_birth_min check (date_of_birth >= date '1900-01-01')
 );
 create index family_profiles_owner_user_id_idx on public.family_profiles (owner_user_id);
 create unique index family_profiles_one_self_per_owner on public.family_profiles (owner_user_id) where relationship = 'self' and deleted_at is null;
@@ -100,6 +103,7 @@ alter table public.profile_devices enable row level security;
 
 revoke all on public.users, public.family_profiles, public.profile_members, public.user_consents, public.audit_logs, public.profile_devices from anon, authenticated;
 revoke insert, update, delete, truncate on public.audit_logs from service_role;
+revoke all on sequence public.audit_logs_id_seq from anon, authenticated;
 
 create function private.write_audit_log(
   p_action public.audit_action,

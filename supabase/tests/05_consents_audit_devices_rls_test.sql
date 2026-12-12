@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(77);
+select plan(84);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"MALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -130,15 +130,19 @@ set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","r
 select is(private.can_view_profile(current_setting('test.a_child')::uuid),true,'member can view profile before soft delete');
 select lives_ok($$insert into public.profile_devices (profile_id,device_name,expo_push_token,platform,registered_by) values (current_setting('test.a_child')::uuid,'May B con','ExponentPushToken[b]','IOS','22222222-2222-2222-2222-222222222222')$$,'member registers device on child profile');
 reset role;
-set local role authenticated;
-set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","user_role":"patient"}';
-select lives_ok($$select public.soft_delete_profile(current_setting('test.a_child')::uuid)$$,'owner soft deletes child profile');
+update public.family_profiles set deleted_at=now() where id=current_setting('test.a_child')::uuid;
 reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated","user_role":"patient"}';
 select is(private.is_profile_member(current_setting('test.a_child')::uuid),false,'is_profile_member false for soft deleted profile');
 select is(private.can_view_profile(current_setting('test.a_child')::uuid),false,'can_view_profile false for member of soft deleted profile');
 select throws_ok($$insert into public.profile_devices (profile_id,device_name,expo_push_token,platform,registered_by) values (current_setting('test.a_child')::uuid,'X','ExponentPushToken[x]','IOS','22222222-2222-2222-2222-222222222222')$$,'42501',null,'member cannot register device on soft deleted profile');
+reset role;
+update public.family_profiles set deleted_at=null where id=current_setting('test.a_child')::uuid;
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","user_role":"patient"}';
+select lives_ok($$select public.soft_delete_profile(current_setting('test.a_child')::uuid)$$,'owner soft deletes child profile');
 reset role;
 select results_eq($$select device_name||'/'||is_active::text from public.profile_devices order by device_name$$, array['May B/true','May B con/false','Pixel 2/true'],'soft delete deactivates devices of that profile only');
 
@@ -159,6 +163,36 @@ select results_eq($$update public.profile_devices set is_active=false returning 
 select results_eq($$delete from public.profile_devices returning device_name$$, array['Pixel 2'],'owner deletes device');
 reset role;
 select results_eq($$select device_name from public.profile_devices order by device_name$$, array['May B','May B con'],'devices of member survive owner delete');
+
+reset role;
+insert into public.user_consents (user_id,purpose,policy_version) values ('22222222-2222-2222-2222-222222222222','AI_PROCESSING','2026-12');
+insert into public.user_consents (user_id,purpose,policy_version,withdrawn_at) values ('11111111-1111-1111-1111-111111111111','AI_PROCESSING','2025-01','2000-01-01');
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","user_role":"patient"}';
+insert into public.user_consents (user_id,profile_id,purpose,policy_version) values
+('11111111-1111-1111-1111-111111111111',null,'AI_PROCESSING','2026-12'),
+('11111111-1111-1111-1111-111111111111',null,'AI_PROCESSING','2026-12'),
+('11111111-1111-1111-1111-111111111111',current_setting('test.a_self')::uuid,'AI_PROCESSING','2026-12'),
+('11111111-1111-1111-1111-111111111111',null,'HEALTH_DATA_PROCESSING','2026-12');
+reset role;
+select results_eq($$select (user_id='11111111-1111-1111-1111-111111111111')::text||'/'||purpose::text||'/'||(profile_id is not null)::text||'/'||count(*)::text from public.user_consents where withdrawn_at is null group by user_id, purpose, profile_id is not null order by 1$$, array['false/AI_PROCESSING/false/1','false/HEALTH_DATA_PROCESSING/false/1','true/AI_PROCESSING/false/2','true/AI_PROCESSING/true/2','true/HEALTH_DATA_PROCESSING/false/1'],'duplicate open consents before withdrawal');
+select set_config('test.a_ai',(select string_agg(id::text,',') from public.user_consents where user_id='11111111-1111-1111-1111-111111111111' and purpose='AI_PROCESSING' and profile_id is null and withdrawn_at is null),true);
+select set_config('test.a_ai_self',(select min(id::text) from public.user_consents where user_id='11111111-1111-1111-1111-111111111111' and purpose='AI_PROCESSING' and profile_id is not null and withdrawn_at is null),true);
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","user_role":"patient"}';
+select lives_ok($$select public.withdraw_consent(split_part(current_setting('test.a_ai'),',',1)::uuid)$$,'patient withdraws one of two duplicate consents');
+select throws_ok($$select public.withdraw_consent(split_part(current_setting('test.a_ai'),',',2)::uuid)$$,'P0001','CONSENT_NOT_FOUND','the duplicate is already withdrawn');
+reset role;
+select results_eq($$select (user_id='11111111-1111-1111-1111-111111111111')::text||'/'||purpose::text||'/'||(profile_id is not null)::text||'/'||count(*)::text from public.user_consents where withdrawn_at is null group by user_id, purpose, profile_id is not null order by 1$$, array['false/AI_PROCESSING/false/1','false/HEALTH_DATA_PROCESSING/false/1','true/AI_PROCESSING/true/2','true/HEALTH_DATA_PROCESSING/false/1'],'withdrawal closes every duplicate and keeps other purpose, other profile and other user');
+select is((select withdrawn_at from public.user_consents where policy_version='2025-01'),'2000-01-01'::timestamptz,'withdrawal keeps the time of earlier withdrawals');
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","user_role":"patient"}';
+select lives_ok($$select public.withdraw_consent(current_setting('test.a_ai_self')::uuid)$$,'patient withdraws duplicate consent of a profile');
+reset role;
+select results_eq($$select (user_id='11111111-1111-1111-1111-111111111111')::text||'/'||purpose::text||'/'||(profile_id is not null)::text||'/'||count(*)::text from public.user_consents where withdrawn_at is null group by user_id, purpose, profile_id is not null order by 1$$, array['false/AI_PROCESSING/false/1','false/HEALTH_DATA_PROCESSING/false/1','true/HEALTH_DATA_PROCESSING/false/1'],'withdrawal for a profile closes every duplicate of that profile');
 
 reset role;
 set local role anon;

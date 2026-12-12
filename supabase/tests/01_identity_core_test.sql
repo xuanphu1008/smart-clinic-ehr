@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(43);
+select plan(49);
 
 select has_table('public','users','users exists');
 select has_table('public','family_profiles','family_profiles exists');
@@ -66,6 +66,13 @@ select throws_ok($$insert into auth.users (id,email,raw_user_meta_data,raw_app_m
 select throws_ok($$insert into auth.users (id,email,raw_user_meta_data,raw_app_meta_data) values ('55555555-5555-5555-5555-555555555555','e@test.local','{"full_name":"E","gender":"MALE","consent_health_data":true,"policy_version":"2026-12"}','{}')$$,'23502',null,'missing dob');
 select throws_ok($$insert into auth.users (id,email,raw_user_meta_data,raw_app_meta_data) values ('55555555-5555-5555-5555-555555555555','e@test.local','{"full_name":"E","date_of_birth":"1990-01-01","gender":"X","consent_health_data":true,"policy_version":"2026-12"}','{}')$$,'22P02',null,'bad gender');
 select has_index('public','family_profiles','family_profiles_owner_user_id_idx','owner_user_id index exists');
+
+select throws_ok($$update public.users set full_name='  ' where id='11111111-1111-1111-1111-111111111111'$$,'23514','new row for relation "users" violates check constraint "users_full_name_not_blank"','blank user name rejected');
+select throws_ok($$insert into public.family_profiles (owner_user_id,full_name,date_of_birth,gender,relationship) values ('11111111-1111-1111-1111-111111111111','  ','2018-05-05','FEMALE','child')$$,'23514','new row for relation "family_profiles" violates check constraint "family_profiles_full_name_not_blank"','blank profile name rejected');
+select throws_ok($$insert into public.family_profiles (owner_user_id,full_name,date_of_birth,gender,relationship) values ('11111111-1111-1111-1111-111111111111','Cu','1899-12-31','FEMALE','parent')$$,'23514','new row for relation "family_profiles" violates check constraint "family_profiles_date_of_birth_min"','date of birth before 1900 rejected');
+select throws_ok($$insert into public.family_profiles (owner_user_id,full_name,date_of_birth,gender,relationship) values ('11111111-1111-1111-1111-111111111111','Cu','-infinity','FEMALE','parent')$$,'23514','new row for relation "family_profiles" violates check constraint "family_profiles_date_of_birth_min"','date of birth -infinity rejected');
+select lives_ok($$insert into public.family_profiles (owner_user_id,full_name,date_of_birth,gender,relationship) values ('11111111-1111-1111-1111-111111111111','Cu','1900-01-01','FEMALE','parent')$$,'date of birth 1900-01-01 accepted');
+select is((select bool_or(has_sequence_privilege(r,'public.audit_logs_id_seq',p)) from unnest(array['anon','authenticated']) r, unnest(array['usage','select','update']) p),false,'clients hold no privilege on the audit_logs sequence');
 
 select * from finish();
 rollback;

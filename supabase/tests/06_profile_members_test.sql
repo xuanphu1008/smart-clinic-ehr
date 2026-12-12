@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(103);
+select plan(109);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"FEMALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -276,6 +276,24 @@ set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","r
 select lives_ok($$select public.invite_profile_member(current_setting('test.a_child')::uuid,'n.hoa@test.local')$$,'stored mixed-case address is matched');
 reset role;
 select results_eq($$select user_id::text from public.profile_members where profile_id=current_setting('test.a_child')::uuid and status='INVITED' order by 1$$, array['77777777-7777-7777-7777-777777777777'],'mixed-case address links its account');
+
+select set_config('test.inv_n',(select id::text from public.profile_members where profile_id=current_setting('test.a_child')::uuid and user_id='77777777-7777-7777-7777-777777777777' and status='INVITED'),true);
+select set_config('test.audit_before',(select max(id)::text from public.audit_logs),true);
+
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","user_role":"patient"}';
+select lives_ok($$select public.soft_delete_profile(current_setting('test.a_child')::uuid)$$,'owner soft deletes profile with open member rows');
+
+reset role;
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"77777777-7777-7777-7777-777777777777","role":"authenticated","user_role":"patient"}';
+select throws_ok($$select public.respond_profile_invitation(current_setting('test.inv_n')::uuid, true)$$,'P0001','INVITATION_NOT_FOUND','invitation to a deleted profile cannot be accepted');
+reset role;
+select results_eq($$select status::text||'/'||(user_id='22222222-2222-2222-2222-222222222222')::text||'/'||(accepted_at is not null)::text||'/'||(revoked_at = now())::text from public.profile_members where id in (current_setting('test.inv_n')::uuid,current_setting('test.inv_b2')::uuid) order by 1$$, array['REVOKED/false/false/true','REVOKED/true/true/true'],'soft delete revokes invited and active members');
+select results_eq($$select status::text||'/'||coalesce((revoked_at at time zone 'UTC')::date::text,'none') from public.profile_members where id in (current_setting('test.inv')::uuid,current_setting('test.inv_b')::uuid) order by 1$$, array['DECLINED/none','REVOKED/'||('2000-01-01'::timestamptz at time zone 'UTC')::date::text],'soft delete leaves closed member rows as they were');
+select is((select count(*)::int from public.profile_members where status in ('INVITED','ACTIVE') and profile_id<>current_setting('test.a_child')::uuid),3,'soft delete leaves members of other profiles open');
+select results_eq($$select entity_id||'/'||actor_user_id::text||'/'||actor_role||'/'||entity||'/'||(profile_id=current_setting('test.a_child')::uuid)::text||'/'||metadata::text from public.audit_logs where action='MEMBER_CHANGE' and id>current_setting('test.audit_before')::bigint order by 1$$, (select array_agg(i||'/11111111-1111-1111-1111-111111111111/patient/profile_members/true/{"status": "REVOKED"}' order by i) from unnest(array[current_setting('test.inv_n'),current_setting('test.inv_b2')]) i),'soft delete audits one MEMBER_CHANGE row per revoked member');
 
 select * from finish();
 rollback;
