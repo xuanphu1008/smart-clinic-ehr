@@ -15,8 +15,11 @@ Hệ thống đặt khám thông minh và quản lý hồ sơ sức khỏe đi�
 - Mọi thiết kế dữ liệu y tế phải nêu cách phân quyền, mã hóa và nhật ký truy cập (xem `docs/06-compliance/`).
 
 ## Cấu trúc thư mục
-- `docs/00-overview` tổng quan, `01-requirements` đặc tả, `02-architecture` kiến trúc và ADR, `03-plans` kế hoạch, `04-progress` tiến độ, `05-testing` kiểm thử, `06-compliance` pháp lý và dữ liệu nhạy cảm, `sources` tài liệu gốc đã chuyển sang `.md`.
-- `src/` **chưa tạo**: chờ chốt tech stack.
+- `apps/` (patient-web, patient-mobile, staff-portal, admin-console), `backend/` (gateway, shared, `modules/`: identity-access, patient, provider-directory, scheduling, ehr, notification, audit), `packages/`, `contracts/`, `db/`, `ai/`, `infra/`, `scripts/`, `tests/`. Hiện chỉ là khung rỗng kèm README, **chưa có mã**: chờ chốt tech stack.
+- Quy tắc phụ thuộc, đặt tên, cách thêm thành phần: `docs/02-architecture/repository-structure.md`. Đọc trước khi tạo hay di chuyển thư mục.
+- Mỗi module backend có `api/ domain/ application/ infrastructure/ tests/`. Module không đọc bảng hay import nội bộ của module khác.
+- `docs/`: `00-overview` tổng quan, `01-requirements` đặc tả, `02-architecture` kiến trúc và ADR, `03-plans` kế hoạch, `04-progress` tiến độ, `05-testing` kiểm thử, `06-compliance` pháp lý và dữ liệu nhạy cảm, `sources/originals/` tệp gốc docx/pdf do người dùng bỏ vào, `sources/` bản `.md` đã chuyển.
+- Không tạo thư mục hay module ngoài cấu trúc trên khi chưa có kế hoạch được duyệt.
 
 ## Skill cấp dự án (`.claude/skills/`, nguồn và license ở `.claude/skills/SOURCES.md`)
 

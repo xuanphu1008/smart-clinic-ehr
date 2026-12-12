@@ -11,5 +11,7 @@
 | `04-progress/PROGRESS.md` | Tiến độ, việc kế tiếp, vướng mắc |
 | `05-testing/` | Chiến lược và kết quả kiểm thử |
 | `06-compliance/` | Dữ liệu nhạy cảm, phân quyền, pháp lý |
-| `sources/` | Tài liệu gốc đã chuyển sang `.md` |
+| `sources/` | Tài liệu đặc tả đã chuyển sang `.md`; tệp gốc docx/pdf bỏ vào `sources/originals/` |
+
+Cấu trúc mã nguồn của cả kho: `02-architecture/repository-structure.md`.
 | `90-decisions-pending.md` | Việc chưa chốt |
