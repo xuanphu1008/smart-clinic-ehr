@@ -25,7 +25,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","user_role":"patient"}';
 select throws_ok($$select public.invite_profile_member(current_setting('test.a_self')::uuid,'none@test.local')$$,'P0001','MEMBER_EMAIL_NOT_FOUND','unknown email');
 select throws_ok($$select public.invite_profile_member(current_setting('test.a_self')::uuid,null)$$,'P0001','MEMBER_EMAIL_NOT_FOUND','null email');
-select throws_ok($$select public.invite_profile_member(current_setting('test.a_self')::uuid,'doctor@test.local')$$,'P0001','MEMBER_NOT_PATIENT','staff cannot be member');
+select throws_ok($$select public.invite_profile_member(current_setting('test.a_self')::uuid,'doctor@test.local')$$,'P0001','MEMBER_EMAIL_NOT_FOUND','staff email gives the same error as unknown email');
 select throws_ok($$select public.invite_profile_member(current_setting('test.a_self')::uuid,'a@test.local')$$,'P0001','MEMBER_IS_OWNER','cannot invite owner');
 reset role;
 select is_empty($$select * from public.profile_members$$,'rejected invitations leave no row');
