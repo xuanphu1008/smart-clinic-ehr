@@ -71,10 +71,16 @@ Markdown cục bộ trong `docs/03-plans/` (mỗi hạng mục một kế hoạc
 Single-context: `GLOSSARY.md` ở gốc dự án, ADR ở `docs/02-architecture/adr/`. Xem `docs/agents/domain.md`.
 
 ## Trạng thái đặc tả và stack
-- Đã có SRS v1.0 (`docs/sources/tai-lieu-dac-ta-yeu-cau-he-thong.md`) và đề cương (`docs/sources/de-cuong-kltn.md`). **SRS chưa chốt**; các điểm cần sửa ở `docs/01-requirements/srs-review-notes.md`.
-- **Tech stack đã chốt (2026-12-12, ADR-0001)**: Next.js (web nhân viên, quản trị), React Native + Expo (app bệnh nhân), Supabase, Python + FastAPI (AI). Tất cả TypeScript trừ dịch vụ AI. Khảo sát ở `docs/02-architecture/tech-stack-review.md`.
+- **SRS đã chốt ở bản 2.0 (2026-12-12)** (`docs/sources/tai-lieu-dac-ta-yeu-cau-he-thong.md`, giữ nguyên vị trí), đề cương ở `docs/sources/de-cuong-kltn.md`. Mọi điểm rà soát trong `docs/01-requirements/srs-review-notes.md` đã giải quyết. Sửa SRS sau này phải qua kế hoạch được duyệt và ghi lịch sử phiên bản.
+- **Tech stack đã chốt (2026-12-12, ADR-0001)**: Next.js (một app web cho 4 vai trò), React Native + Expo (app bệnh nhân), Supabase, Python + FastAPI (AI). Tất cả TypeScript trừ dịch vụ AI. Khảo sát ở `docs/02-architecture/tech-stack-review.md`.
 - **Nơi đặt logic nghiệp vụ đã chốt (ADR-0002)**: nghiệp vụ lõi trên dữ liệu nằm trong hàm PostgreSQL (RPC) + ràng buộc toàn vẹn + RLS; tác vụ gọi ra ngoài (push, PDF, AI) ở tầng ứng dụng hoặc Edge Functions; không xử lý HTTP trong PL/pgSQL.
-- Cấu trúc thư mục đã tái cấu trúc theo kế hoạch `docs/03-plans/2026-12-12-dieu-chinh-cau-truc-thu-muc.md` (xong 2026-12-12). SRS đang ở bản 1.2.
+- Cấu trúc thư mục đã tái cấu trúc theo kế hoạch `docs/03-plans/2026-12-12-dieu-chinh-cau-truc-thu-muc.md` (xong 2026-12-12). 
+- **AI (ADR-0003)**: Gemini API, `gemini-3.8-flash` (OCR, RAG), `gemini-3.5-flash-lite` (chuẩn hóa tên thuốc khi `pg_trgm` dưới ngưỡng, lý do phân luồng AI-02, diễn giải cảnh báo AI-04), embedding `gemini-embedding-001` 768 chiều (`RETRIEVAL_DOCUMENT`/`RETRIEVAL_QUERY`, chuẩn hóa độ dài 1). Phát triển và demo chỉ dùng Free Tier với dữ liệu giả lập; triển khai thật dùng gói trả phí.
+- Luồng nghiệp vụ ở `docs/01-requirements/flows/`: luồng 1 (tài khoản, hồ sơ gia đình), luồng 2 (đặt lịch, hàng đợi), luồng 3 (khám, kê đơn), luồng 4 (OCR, nhắc thuốc), luồng 5 (kho tri thức, trợ lý RAG, phân luồng triệu chứng, thống kê) **đã chốt**. Thiết kế CSDL và RLS **đã chốt**: `docs/02-architecture/database-design.md` (17 bảng SRS + 12 bảng bổ sung).
+- **Giai đoạn thiết kế tài liệu đã đóng (2026-12-12).** Bước kế tiếp: thực thi kế hoạch khởi tạo mã nguồn ở `docs/03-plans/` (Phase 1). Bắt đầu viết mã chỉ theo kế hoạch đã duyệt.
+- Danh mục: ICD-10 theo phụ lục Thông tư 06/2026/TT-BYT (cờ `allow_primary_diagnosis`); thuốc tự xây khoảng 100 thuốc; tương tác từ DDInter (CC BY-NC-SA 4.0).
+- Thông báo đẩy: `notification_outbox` + `pg_cron` + `pg_net`, xác thực bằng `cron_secret` riêng trong Vault qua header `x-cron-secret`, không dùng khóa quản trị (ADR-0002 phần bổ sung).
+- Căn cứ pháp lý: Luật KBCB 2023 Điều 69, Thông tư 13/2025/TT-BYT, Luật 91/2025/QH15, Nghị định 356/2025/NĐ-CP (không dùng Nghị định 13/2023 đã hết hiệu lực). Xem `docs/06-compliance/`.
 
 ## Nhắc người dùng (dành cho Claude)
 **Khi tech stack được chốt, hãy nhắc người dùng**: xem `docs/90-decisions-pending.md` để cài các skill đang chờ, chỉnh cấu trúc thư mục theo stack, ghi ADR, rồi cập nhật SRS.

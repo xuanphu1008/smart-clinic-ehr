@@ -4,12 +4,17 @@ Cập nhật lần cuối: 2026-12-12.
 
 | # | Quyết định | Trạng thái | Việc phải làm khi chốt |
 |---|---|---|---|
-| 2 | **Chốt SRS** | Chờ chốt stack và sửa các điểm trong `01-requirements/srs-review-notes.md` | Cập nhật SRS, tăng phiên bản, chuyển bản chốt vào `01-requirements/` |
-| 3 | **Phân tích luồng nghiệp vụ** | Chưa bắt đầu | Mô tả từng luồng (bước, vai trò, trạng thái, lỗi) trong `01-requirements/` trước khi thiết kế chi tiết |
 | 5 | Cài ponytail và context-mode (plugin có hook, người dùng tự chạy lệnh) | Người dùng đã chọn cài. Chờ người dùng chạy lệnh và báo lại | ponytail (Node trong PATH; gửi **hai prompt riêng**): `/plugin marketplace add DietrichGebert/ponytail` rồi `/plugin install ponytail@ponytail`. context-mode (Node ≥ 24.15; Windows cần Git Bash; license ELv2): `claude plugin marketplace add mksglu/context-mode` rồi `claude plugin install context-mode@context-mode`; kiểm tra bằng `/ctx-doctor`. Cả hai chạy hook trên máy người dùng. Cân nhắc ponytail (ưu tiên ít code) với yêu cầu test dày của code y tế. |
 | 6 | Đẩy repo lên GitHub (git cục bộ đã có, nhánh `main`) | Chưa quyết | Hỏi người dùng trước khi tạo repo hoặc push. Issue tracker đã cấu hình tạm là Markdown trong `docs/03-plans/`; khi có GitHub thì chạy `/setup-matt-pocock-skills` để chuyển sang GitHub Issues. |
 
 ## Đã chốt
+- 2026-12-12: **SRS 2.0 đã chốt**, giữ nguyên vị trí `sources/tai-lieu-dac-ta-yeu-cau-he-thong.md` (không chuyển thư mục để khỏi gãy liên kết). **Luồng 5 đã chốt** theo mặc định 12 câu: gộp AI-02; không lưu hội thoại trợ lý; hạn mức 30/20 mỗi ngày; bảng `triage_red_flag_rules`; `gemini-3.5-flash-lite` cho AI-02 và diễn giải AI-04 (ADR-0003); `appointments.cancelled_by`; `AI_REQUEST`; bỏ OCR thẻ BHYT/CCCD. Đóng giai đoạn thiết kế tài liệu.
+- 2026-12-12: **luồng 4 đã chốt** theo mặc định 12 câu, kèm: chuẩn hóa tên thuốc bằng `pg_trgm` trong PostgreSQL trước, chỉ gọi `gemini-3.5-flash-lite` khi điểm dưới ngưỡng; `confirm_medication` lũy đẳng (chỉ đổi dòng `PENDING`, ngoại lệ `MISSED` → `TAKEN` trong 12 giờ); SRS 1.7.
+- 2026-12-12: **luồng 3 đã chốt** theo mặc định 12 câu, kèm: bác sĩ hủy chỉ định chờ (`CANCELLED`, lý do bắt buộc); ICD-10 nạp đầy đủ kèm cờ cột 24 (`allow_primary_diagnosis`) hoặc khoảng 300 mã có cả mã cấm làm bệnh chính; bảng `drug_condition_rules`; SRS 1.6.
+- 2026-12-12: **luồng 2 đã chốt** theo mặc định 10 câu; thông báo đẩy qua `notification_outbox` + `pg_cron` + `pg_net` với `cron_secret` riêng (ADR-0002 phần bổ sung); SRS 1.5.
+- 2026-12-12: SRS 1.4: Gemini Free Tier chỉ với dữ liệu giả lập, triển khai thật dùng gói trả phí (ADR-0003); căn cứ Luật 91/2025/QH15, Nghị định 356/2025/NĐ-CP (Điều 10), Quyết định 586/QĐ-BYT làm bối cảnh.
+- 2026-12-12: **luồng 1 đã chốt**: liên kết người thân qua `profile_members`; hồ sơ vãng lai; bác sĩ xem EHR khi lịch ở `CONFIRMED`..`TESTING` hoặc 24 giờ sau `COMPLETED`; admin không xem dữ liệu lâm sàng; email + mật khẩu; mỗi tài khoản một vai trò; lễ tân không thấy `symptoms_note`; 9 bảng bổ sung.
+- 2026-12-12: SRS 1.3: mô hình AI và embedding 768 chiều (ADR-0003), bác sĩ nhập sinh hiệu, điều dưỡng ở hướng phát triển, `expo_push_token` + `platform`, căn cứ Luật KBCB 2023 Điều 69 và Thông tư 13/2025/TT-BYT, giới hạn CA và BHYT.
 - 2026-12-12: **cấu trúc thư mục** theo kế hoạch đã duyệt: một app `apps/web` với route group `(patient)`, `(reception)`, `(doctor)`, `(admin)`; `apps/mobile`; `packages/shared`, `packages/config`; `supabase/`; `services/ai`; `tests/e2e`. Đã xóa khung cũ.
 - 2026-12-12: bệnh nhân dùng cả app di động và web (route group `(patient)` trong `apps/web`).
 - 2026-12-12: SRS 1.2 đồng bộ với ADR-0002: RPC kiểm tra cứng an toàn đơn thuốc; dịch vụ AI chuẩn hóa tên thuốc tự do và diễn giải cảnh báo.

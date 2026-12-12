@@ -1,0 +1,271 @@
+# Thiết kế cơ sở dữ liệu và chính sách RLS
+
+- **Ngày**: 2026-12-12
+- **Trạng thái**: **đã chốt** (luồng 1–5, 2026-12-12). Thay đổi sau này phải qua kế hoạch được duyệt và migration mới
+- **Căn cứ**: SRS 2.0 mục 5, ADR-0002 (kể cả phần bổ sung), ADR-0003, `../01-requirements/flows/01-tai-khoan-ho-so-gia-dinh.md`, `../01-requirements/flows/02-dat-lich-hang-doi.md`, `../01-requirements/flows/03-kham-benh-ke-don.md`, `../01-requirements/flows/04-ocr-nhac-thuoc.md`, `../01-requirements/flows/05-tro-ly-rag-thong-ke.md`
+
+## 1. Quy ước chung
+- Khóa chính `uuid` sinh bằng `gen_random_uuid()` (trừ `audit_logs` dùng `bigint` tự tăng, `icd10_codes` dùng mã làm khóa); thời gian `timestamptz` mặc định `now()`; tiền `numeric(12,0)` (VNĐ); múi giờ nghiệp vụ `Asia/Ho_Chi_Minh`.
+- Enum Postgres: `app_role`, `gender`, `relationship`, `blood_type`, `member_status`, `record_source`, `allergy_severity`, `appointment_status`, `lab_status`, `lab_source`, `severity`, `prescription_source`, `meal_relation`, `medication_status`, `knowledge_category`, `device_platform`, `audit_action`, `consent_purpose`, `notification_kind`.
+- Mọi bảng bật RLS; không có chính sách nghĩa là không ai truy cập được.
+- Ghi dữ liệu nghiệp vụ lõi qua hàm RPC (ADR-0002). Hàm `security definer` đặt `search_path = ''` và tự kiểm tra quyền.
+- Trong chính sách dùng `(select auth.uid())` để Postgres chỉ tính một lần mỗi câu lệnh.
+- Tệp lưu dạng đường dẫn Storage (`*_path`); bucket riêng tư `medical-files`, đường dẫn bắt đầu bằng `profile_id`; Signed URL hết hạn sau 15 phút.
+- Xóa mềm bằng `deleted_at` cho hồ sơ và mục tự khai.
+
+## 2. Hàm trợ giúp phân quyền (`security definer`, `stable`)
+| Hàm | Đúng khi |
+|---|---|
+| `app_role()` | trả vai trò từ claim `user_role` |
+| `current_doctor_id()` | trả `doctors.id` của người đang đăng nhập hoặc null |
+| `is_profile_owner(p)` | người dùng là `owner_user_id` của hồ sơ chưa xóa mềm |
+| `is_profile_member(p)` | người dùng có dòng `profile_members` trạng thái `ACTIVE` với hồ sơ |
+| `can_view_profile(p)` | `is_profile_owner(p)` hoặc `is_profile_member(p)` |
+| `is_treating_doctor(p)` | bác sĩ đang đăng nhập có lịch với hồ sơ ở `CONFIRMED`, `CHECKED_IN`, `IN_CONSULTATION`, `TESTING`, hoặc `COMPLETED` chưa quá 24 giờ |
+
+## 3. Bảng của SRS (17)
+
+### 3.1 `users`
+`id` (PK, FK `auth.users`, xóa theo), `email` (not null), `phone`, `full_name` (not null), `role` (`app_role`, not null, mặc định `patient`), `avatar_path`, `is_active` (mặc định true), `created_at`, `updated_at`. Tạo bằng trigger khi đăng ký; trigger chặn sửa `role`, `is_active` trừ `admin`.
+
+### 3.2 `family_profiles`
+| Cột | Kiểu | Ràng buộc |
+|---|---|---|
+| `id` | uuid | PK |
+| `owner_user_id` | uuid | FK `users`; trống với hồ sơ vãng lai |
+| `full_name` | text | not null |
+| `date_of_birth` | date | not null, không ở tương lai |
+| `gender` | `gender` | not null |
+| `relationship` | `relationship` | not null |
+| `blood_type` | `blood_type` | mặc định `UNKNOWN` |
+| `insurance_number` | text | |
+| `phone` | text | |
+| `created_by` | uuid | FK `users` |
+| `deleted_at` | timestamptz | xóa mềm |
+| `created_at`, `updated_at` | timestamptz | |
+
+Check: `owner_user_id` hoặc `phone` phải có. Chỉ mục duy nhất một phần: mỗi `owner_user_id` một hồ sơ `self` khi `deleted_at` trống. Cột `allergies`, `chronic_conditions` của SRS chuyển sang `profile_allergies`, `profile_conditions`.
+
+### 3.3 `profile_devices`
+`id`, `profile_id` (FK), `device_name`, `expo_push_token`, `platform` (`device_platform`), `is_active`, `registered_by` (FK `users`), `updated_at`. Unique (`profile_id`, `expo_push_token`) để một máy nhận thông báo của nhiều hồ sơ. `registered_by` quyết định máy nào nhắc từng liều (luồng 4 mục 4): hồ sơ có thành viên liên kết `ACTIVE` thì máy do thành viên đăng ký nhắc liều, máy do chủ hồ sơ đăng ký nhận cảnh báo quên uống; hồ sơ không có thành viên thì máy của chủ hồ sơ nhắc liều. Hàm `get_reminder_schedule(expo_push_token, from, to)` trả các liều máy gọi phải nhắc.
+
+### 3.4 `specialties`
+`id`, `code` (unique), `name` (not null), `description`, `is_active`.
+
+### 3.5 `doctors`
+`id`, `user_id` (FK, unique), `specialty_id` (FK), `degree`, `license_number` (unique), `experience_years` (≥ 0), `room_number`, `consultation_fee` (≥ 0), `bio`, `is_active`.
+
+### 3.6 `doctor_schedules`
+`id`, `doctor_id`, `day_of_week` (0–6), `start_time`, `end_time` (> `start_time`, và `end_time − start_time` chia hết cho `slot_duration_minutes`), `slot_duration_minutes` (15, 20, 30), `max_patients_per_slot` (≥ 1), `is_active`, `updated_at`. Ca của cùng bác sĩ cùng thứ không được chồng giờ (kiểm tra trong hàm quản trị). Sửa ca không được làm lịch `CONFIRMED` trong tương lai rơi ra ngoài ca, không giảm `max_patients_per_slot` dưới số đã đặt.
+
+### 3.7 `appointments`
+| Cột | Kiểu | Ràng buộc |
+|---|---|---|
+| `id` | uuid | PK |
+| `booking_code` | text | unique, ngẫu nhiên, không chứa thông tin cá nhân |
+| `profile_id`, `doctor_id` | uuid | FK, not null |
+| `appointment_date` | date | not null |
+| `slot_start_time`, `slot_end_time` | time | not null, end > start |
+| `symptoms_note` | text | lễ tân không thấy |
+| `queue_number` | int | cấp khi check-in; unique (`doctor_id`, `appointment_date`, `queue_number`) |
+| `status` | `appointment_status` | `PENDING` (dự phòng), `CONFIRMED`, `CHECKED_IN`, `IN_CONSULTATION`, `TESTING`, `COMPLETED`, `CANCELLED`, `NO_SHOW` |
+| `booked_by` | uuid | FK `users` |
+| `checked_in_at`, `called_at`, `completed_at`, `cancelled_at` | timestamptz | mốc thời gian theo trạng thái |
+| `cancel_reason` | text | bắt buộc khi `CANCELLED` |
+| `cancelled_by` | uuid | FK `users`; ghi trong `cancel_appointment` và khi hủy hàng loạt do nghỉ đột xuất; bắt buộc khi `CANCELLED` (thống kê hủy theo vai trò) |
+| `created_at`, `updated_at` | timestamptz | |
+
+Chỉ mục: (`doctor_id`, `appointment_date`, `slot_start_time`) cho lịch hiệu lực; (`profile_id`, `appointment_date`). "Hiệu lực" là mọi trạng thái trừ `CANCELLED`, `NO_SHOW`.
+
+Hàm: `get_available_slots`, `book_appointment` (khóa tư vấn theo slot), `cancel_appointment`, `check_in` (khóa tư vấn theo bác sĩ và ngày), `call_patient`, `send_to_testing`, `complete_appointment`, `mark_no_shows` (việc `pg_cron` cuối ngày). Mọi chuyển trạng thái đi qua một hàm kiểm tra bảng chuyển hợp lệ (luồng 2 mục 4). Hằng số nghiệp vụ: hủy trước 2 giờ, đặt trước tối đa 30 ngày.
+
+View `appointments_for_reception`: mọi cột trừ `symptoms_note`, kèm họ tên hồ sơ và bác sĩ; dùng cho lễ tân và quản trị viên.
+
+Realtime: trigger phát Broadcast rút gọn lên kênh riêng tư `appointment:<id>` và `queue:<doctor_id>:<ngày>` (không tên, không `symptoms_note`); chính sách trên `realtime.messages` cho phép kênh `appointment:` với người xem được hồ sơ, kênh `queue:` với lễ tân và bác sĩ đó.
+
+### 3.8 `medical_records`
+| Cột | Kiểu | Ràng buộc |
+|---|---|---|
+| `id` | uuid | PK |
+| `appointment_id` | uuid | FK, unique |
+| `profile_id`, `doctor_id` | uuid | FK, not null |
+| `vital_signs` | jsonb | khóa cố định `pulse`, `systolic`, `diastolic`, `temperature`, `respiratory_rate`, `spo2`, `weight_kg`, `height_cm`; kiểm tra ngưỡng hợp lệ trong `save_vital_signs` |
+| `subjective_symptoms` | text | triệu chứng cơ năng (thay `clinical_notes` của SRS) |
+| `objective_findings` | text | triệu chứng thực thể |
+| `icd10_code` | text | FK `icd10_codes`; khi ký phải có và `allow_primary_diagnosis = true` |
+| `secondary_icd10_codes` | text[] | mỗi phần tử phải tồn tại trong `icd10_codes` (kiểm tra trong hàm) |
+| `diagnosis_text`, `doctor_advice` | text | |
+| `re_exam_date` | date | không trước ngày khám |
+| `signed_at` | timestamptz | trống là nháp; có giá trị thì trigger chặn mọi UPDATE, DELETE |
+| `created_at`, `updated_at` | timestamptz | |
+
+BMI tính khi đọc (cân nặng / chiều cao²), không lưu. Hàm: `save_vital_signs`, `save_diagnosis`, `get_patient_ehr` (ghi `READ`), `sign_encounter`.
+
+### 3.9 `lab_orders_and_results`
+SRS và: `medical_record_id` cho phép trống (kết quả bệnh nhân tự tải lên), `attachment_path` thay `attachment_url`, `ordered_by`, `performed_at`, `lab_test_id` (FK `lab_test_catalog`, trống với nguồn OCR), `cancelled_reason`, `source_files` (text[], đường dẫn ảnh gốc của phiếu OCR), `ocr_metadata` (jsonb: mô hình, độ tin cậy trung bình, số trường người dùng sửa, thời gian xử lý; không lưu văn bản thô của mô hình). Phiếu OCR tạo qua `confirm_ocr_lab_result`. `status` (`lab_status`): `ORDERED`, `COMPLETED`, `CANCELLED` (thêm `CANCELLED` so với SRS; lý do bắt buộc). `metrics`: mảng phần tử `{code, name, value, unit, ref_low, ref_high, ref_text, flag}`; `flag` tính tự động khi `value` là số và có khoảng tham chiếu. Hàm: `order_lab_tests`, `record_lab_result`, `cancel_lab_order`. Bệnh nhân chỉ thấy kết quả gắn với bệnh án đã ký.
+
+### 3.10–3.13 Danh mục thuốc
+- `active_ingredients`: `id`, `name` (unique, INN), `atc_code`, `description`.
+- `drugs`: `id`, `brand_name`, `dosage_form`, `strength`, `unit`, `route` (đường dùng), `default_usage_instruction`, `registration_number`, `is_active`. Nguồn: tự xây khoảng 100 thuốc thông dụng từ danh mục số đăng ký Cục Quản lý Dược công bố. Chỉ mục GiST `gist_trgm_ops` trên biểu thức chữ thường, bỏ dấu của `brand_name || ' ' || strength` (bọc `unaccent` trong một hàm `immutable` để dùng được trong chỉ mục). Hàm `match_drug_candidates(raw, limit)` trả tối đa `limit` ứng viên kèm điểm `similarity`, xếp theo `<->`; ngưỡng chấp nhận nằm ở dịch vụ AI (luồng 4 A2 bước 9).
+- `drug_ingredients`: PK (`drug_id`, `ingredient_id`), `strength_amount`.
+- `drug_interactions`: `id`, `ingredient_a_id`, `ingredient_b_id` (check a < b, unique cặp), `severity`, `mechanism`, `clinical_management`, `source` (DDInter, giấy phép CC BY-NC-SA 4.0, ghi nguồn).
+
+### 3.14 `prescriptions`
+SRS và: `prescription_code` (unique, in trên phiếu), `verify_token_hash` (QR tra cứu), `status` (`DRAFT`, `ACTIVE`, `COMPLETED`, `CANCELLED`), `signed_at`, `end_date` (= `start_date` + số ngày dùng dài nhất − 1), `safety_check_result` (jsonb, ảnh chụp kết quả kiểm tra lúc ký), `max_warning_severity`, `override_warning_reason` (bắt buộc khi có `HIGH`), `cancelled_reason`, `replaces_prescription_id` (FK chính bảng, đơn thay thế trong 24 giờ), `created_by`, `source_files` (text[], ảnh gốc đơn OCR), `ocr_metadata` (jsonb, như mục 3.9). "Đơn còn hiệu lực" = `status = 'ACTIVE'` và `end_date` ≥ hôm nay. Hàm: `check_prescription_safety` (chỉ đọc), `save_prescription_draft`, `sign_encounter`, `cancel_prescription`, `confirm_ocr_prescription` (đơn `OCR_EXTERNAL`, trạng thái `ACTIVE`, tham số bật nhắc và ngày bắt đầu).
+
+### 3.15 `prescription_items`
+SRS và: `dose_quantity` (numeric > 0), `dose_unit` (text), `time_slots` kiểu `time[]` (số phần tử = `frequency_per_day`), `frequency_per_day` > 0, `duration_days` > 0, `total_quantity` (tính sẵn, sửa được). `drug_id` bắt buộc với đơn `E_PRESCRIPTION`; `dosage_per_time` (chữ) giữ cho đơn OCR.
+
+### 3.16 `medication_logs`
+| Cột | Kiểu | Ràng buộc |
+|---|---|---|
+| `id` | uuid | PK |
+| `prescription_item_id` | uuid | FK, not null |
+| `profile_id` | uuid | FK, not null |
+| `scheduled_at` | timestamptz | not null; unique (`prescription_item_id`, `scheduled_at`) |
+| `status` | `medication_status` | `PENDING`, `TAKEN`, `SKIPPED`, `MISSED`, `CANCELLED` (thêm `MISSED`, `CANCELLED` so với SRS) |
+| `taken_at` | timestamptz | có khi `TAKEN` |
+| `confirmed_by` | uuid | FK `users`, người bấm xác nhận |
+| `status_changed_at` | timestamptz | |
+
+Chỉ mục (`profile_id`, `scheduled_at`) và chỉ mục một phần trên `scheduled_at` với `status = 'PENDING'` cho việc định kỳ.
+
+Hàm:
+- `generate_medication_logs(prescription_id)`: gọi trong `sign_encounter` và `confirm_ocr_prescription`; mỗi dòng thuốc × mỗi ngày × mỗi giờ trong `time_slots` một dòng, theo giờ `Asia/Ho_Chi_Minh`, bỏ mốc đã qua của ngày đầu.
+- `cancel_prescription`: các dòng `PENDING` có `scheduled_at` sau hiện tại chuyển `CANCELLED`, ghi `notification_outbox` loại `PRESCRIPTION_CHANGED`.
+- `confirm_medication(log_ids, status)`: **lũy đẳng**. Một câu `UPDATE ... WHERE` chỉ đổi dòng `PENDING` → `TAKEN`/`SKIPPED`, hoặc `MISSED` → `TAKEN` khi chưa quá 12 giờ sau `scheduled_at`; dòng khác giữ nguyên. Trả trạng thái hiện tại của mọi dòng được hỏi, không báo lỗi khi gọi lặp. Người gọi phải `can_view_profile`.
+- `mark_missed_doses()`: `pg_cron` mỗi 15 phút; `PENDING` quá 60 phút sau `scheduled_at` → `MISSED`; mỗi cặp (hồ sơ, `scheduled_at`) vừa chuyển ghi một dòng `notification_outbox` loại `MEDICATION_MISSED` cho chủ hồ sơ khi hồ sơ có thành viên liên kết.
+- `get_adherence(profile_id, from, to, bucket)`: `TAKEN / (TAKEN + SKIPPED + MISSED)` theo tuần hoặc tháng, không tính `CANCELLED` và liều chưa tới; người gọi là `can_view_profile` hoặc `is_treating_doctor`.
+
+Trạng thái mới phát Broadcast trên kênh riêng tư `profile:<profile_id>` (chỉ người `can_view_profile` đăng ký được); payload chỉ gồm `id`, `status`, `scheduled_at`.
+
+### 3.17 `knowledge_embeddings`
+| Cột | Kiểu | Ràng buộc |
+|---|---|---|
+| `id` | uuid | PK |
+| `category` | `knowledge_category` | `SPECIALTY_GUIDE`, `LAB_REFERENCE`, `NUTRITION_CARE` |
+| `document_key` | text | not null; mã tài liệu nguồn |
+| `chunk_index` | int | not null; unique (`document_key`, `chunk_index`) |
+| `title` | text | tiêu đề tài liệu và đề mục cha |
+| `content` | text | not null |
+| `metadata` | jsonb | `specialty_code` (khớp `specialties.code`), `lab_codes` (mảng, khớp `code` trong `metrics`) |
+| `source` | text | not null; tên văn bản, cơ quan, năm, đường dẫn, giấy phép |
+| `content_hash` | text | băm nội dung đoạn, bỏ qua nhúng lại khi không đổi |
+| `embedding` | `vector(768)` | `gemini-embedding-001`, `RETRIEVAL_DOCUMENT`, đã chuẩn hóa độ dài 1 |
+| `is_active` | boolean | mặc định true |
+| `created_at`, `updated_at` | timestamptz | |
+
+Chỉ mục HNSW `vector_cosine_ops` trên `embedding`; chỉ mục GIN trên `metadata`. Không chứa dữ liệu bệnh nhân.
+
+Hàm:
+- `upsert_knowledge_document(document_key, category, title, source, metadata, chunks)`: chỉ quản trị viên; trong một giao dịch xóa đoạn cũ của `document_key` rồi chèn đoạn mới.
+- `set_knowledge_document_active(document_key, is_active)`: chỉ quản trị viên.
+- `match_knowledge(query_embedding, categories, metadata_filter, match_count, min_similarity)`: `security definer`, chỉ đọc đoạn `is_active`, trả `id`, `document_key`, `title`, `content`, `source`, `similarity`. Người dùng đăng nhập gọi được.
+
+## 4. Bảng bổ sung (12, đã duyệt 2026-12-12)
+
+### 4.1 `profile_members`
+| Cột | Kiểu | Ràng buộc |
+|---|---|---|
+| `id` | uuid | PK |
+| `profile_id` | uuid | FK `family_profiles`, not null |
+| `user_id` | uuid | FK `users`, not null, phải là `patient` |
+| `status` | `member_status` (`INVITED`, `ACTIVE`, `REVOKED`, `DECLINED`) | not null |
+| `invited_by` | uuid | FK `users` (chủ hồ sơ) |
+| `invited_at`, `accepted_at`, `revoked_at` | timestamptz | |
+
+Duy nhất một phần (`profile_id`, `user_id`) khi `status` là `INVITED` hoặc `ACTIVE`. Không mời chính chủ hồ sơ. Mời, chấp nhận, từ chối, thu hồi qua hàm.
+
+### 4.2 `profile_allergies`
+`id`, `profile_id`, `ingredient_id` (FK `active_ingredients`, có thể trống), `allergen_text` (not null), `reaction`, `severity` (`allergy_severity`: `MILD`, `MODERATE`, `SEVERE`), `source` (`record_source`: `SELF_REPORTED`, `DOCTOR`), `recorded_by`, `created_at`, `deleted_at`. Kiểm tra cứng của AI-04 chỉ dùng được dòng có `ingredient_id`; dòng chỉ có mô tả được hiển thị kèm cảnh báo "chưa đối chiếu được".
+
+### 4.3 `profile_conditions`
+`id`, `profile_id`, `icd10_code` (FK `icd10_codes`, có thể trống), `condition_text` (not null), `onset_date`, `source`, `recorded_by`, `created_at`, `deleted_at`.
+
+### 4.4 `profile_share_links`
+`id`, `profile_id`, `token_hash` (unique), `expires_at` (không quá 24 giờ sau `created_at`), `created_by`, `created_at`, `revoked_at`, `view_count`, `last_viewed_at`. Mã gốc không lưu.
+
+### 4.5 `audit_logs`
+`id` (bigint tự tăng), `occurred_at`, `actor_user_id` (trống khi người xem qua liên kết chia sẻ), `actor_role`, `action` (`audit_action`: `READ`, `CREATE`, `UPDATE`, `DELETE`, `SIGN`, `STATUS_CHANGE`, `SHARE_CREATE`, `SHARE_VIEW`, `SHARE_REVOKE`, `MEMBER_CHANGE`, `EXPORT`, `AI_REQUEST`), `entity`, `entity_id`, `profile_id`, `metadata` (jsonb, không chứa nội dung lâm sàng). Chỉ ghi qua hàm và trigger; không ai sửa hoặc xóa. Dữ liệu lâm sàng được đọc qua hàm để ghi `READ` (Postgres không có trigger cho lệnh đọc). `AI_REQUEST` ghi qua hàm `log_ai_request` do `services/ai` gọi bằng JWT người dùng sau mỗi lượt gọi mô hình; `metadata` gồm tính năng (`OCR`, `NORMALIZE`, `COPILOT`, `TRIAGE`, `EXPLAIN_WARNINGS`), mô hình, thời gian xử lý, số token, lỗi, guardrail có kích hoạt không; không chứa câu hỏi, câu trả lời hay văn bản OCR. Hạn mức mỗi ngày đếm từ các dòng này (chỉ mục (`actor_user_id`, `action`, `occurred_at`)).
+
+### 4.6 `user_consents`
+`id`, `user_id`, `profile_id` (trống khi đồng ý cho chính mình; có giá trị khi chủ tài khoản đồng ý thay cho hồ sơ con nhỏ), `purpose` (`consent_purpose`: `HEALTH_DATA_PROCESSING`, `AI_PROCESSING`), `policy_version`, `consented_at`, `withdrawn_at`. Rút lại đồng ý `AI_PROCESSING` thì tính năng AI tắt với hồ sơ đó.
+
+### 4.7 `doctor_schedule_exceptions`
+`id`, `doctor_id`, `exception_date`, `start_time`, `end_time` (cả hai trống là nghỉ cả ngày; nếu có thì end > start), `reason` (not null), `created_by`, `created_at`. Thêm qua hàm: nếu còn lịch `CONFIRMED` trong khoảng nghỉ thì từ chối, trừ khi quản trị viên truyền xác nhận hủy hàng loạt; khi đó các lịch chuyển `CANCELLED` kèm lý do và ghi `notification_outbox`.
+
+### 4.8 `icd10_codes`
+`code` (PK), `name_vi`, `name_en`, `chapter`, `allow_primary_diagnosis` (boolean, theo cột 24), `is_active`. Nguồn: phụ lục Thông tư 06/2026/TT-BYT. Nạp đầy đủ nếu trích được bảng có cấu trúc; nếu không, khoảng 300 mã ngoại trú phổ biến, có cả một số mã `allow_primary_diagnosis = false` để kiểm thử. Chỉ mục tìm kiếm gần đúng trên `name_vi` không dấu (`unaccent`, `pg_trgm`) và theo tiền tố `code`.
+
+### 4.9 `lab_test_catalog`
+`id`, `code` (unique), `name`, `specimen`, `unit`, `reference_range`, `price`, `is_active`. Chi tiết ở luồng 3 và 5.
+
+### 4.10 `notification_outbox` (thêm theo luồng 2, ADR-0002 phần bổ sung)
+| Cột | Kiểu | Ràng buộc |
+|---|---|---|
+| `id` | uuid | PK |
+| `profile_id` | uuid | FK `family_profiles` |
+| `kind` | `notification_kind` | ví dụ `APPOINTMENT_STATUS`, `APPOINTMENT_CANCELLED_BY_CLINIC`, `QUEUE_CALLED`, `MEDICATION_MISSED`, `PRESCRIPTION_CHANGED` |
+| `payload` | jsonb | chỉ mã lịch, trạng thái, số thứ tự, giờ, mã hồ sơ; không nội dung lâm sàng (thông báo quên uống không ghi tên thuốc) |
+| `created_at` | timestamptz | |
+| `sent_at` | timestamptz | trống là chưa gửi |
+| `attempts` | int | mặc định 0 |
+| `last_error` | text | |
+
+Chỉ ghi bằng trigger; chỉ Edge Function `process-notification-outbox` (khóa bí mật trong môi trường function) đọc và cập nhật. Không người dùng nào truy cập trực tiếp. Dòng gửi lỗi quá 5 lần thì ngừng thử và giữ lại để quản trị viên xem.
+
+### 4.11 `drug_condition_rules` (thêm theo luồng 3)
+| Cột | Kiểu | Ràng buộc |
+|---|---|---|
+| `id` | uuid | PK |
+| `ingredient_id` | uuid | FK `active_ingredients`, có thể trống |
+| `atc_prefix` | text | có thể trống; đúng một trong `ingredient_id`, `atc_prefix` có giá trị |
+| `icd10_prefix` | text | not null (ví dụ `K25` cho loét dạ dày) |
+| `severity` | `severity` | not null |
+| `note` | text | cơ chế, khuyến nghị |
+| `source` | text | ví dụ DDInter (tương tác thuốc với bệnh) |
+
+Khớp khi hoạt chất trùng `ingredient_id` hoặc `atc_code` của hoạt chất bắt đầu bằng `atc_prefix`, và mã bệnh nền bắt đầu bằng `icd10_prefix`. Đọc: mọi người dùng đăng nhập; ghi: quản trị viên.
+
+### 4.12 `triage_red_flag_rules` (thêm theo luồng 5)
+| Cột | Kiểu | Ràng buộc |
+|---|---|---|
+| `id` | uuid | PK |
+| `keyword_groups` | jsonb | mảng các nhóm; mỗi nhóm là mảng từ khóa đã bỏ dấu, chữ thường; quy tắc khớp khi mọi nhóm có ít nhất một từ xuất hiện |
+| `message` | text | not null; thông điệp hiện cho người dùng (gọi 115) |
+| `level` | text | `EMERGENCY` |
+| `source` | text | not null |
+| `is_active` | boolean | mặc định true |
+| `created_at`, `updated_at` | timestamptz | |
+
+Hàm `check_red_flags(text)`: `security definer`, `stable`; chuẩn hóa văn bản (chữ thường, bỏ dấu, gộp khoảng trắng), trả các quy tắc khớp. Không gọi ra ngoài, nên chạy được khi dịch vụ AI lỗi. Khởi đầu khoảng 15 quy tắc trong `seed.sql`.
+
+## 5. Ma trận RLS
+Ký hiệu: R đọc, C tạo, U sửa, D xóa; "qua hàm" là chỉ ghi bằng RPC. "Hồ sơ xem được" là `can_view_profile`.
+
+| Bảng | patient (chủ hoặc thành viên) | receptionist | doctor | admin |
+|---|---|---|---|---|
+| `users` | R/U dòng của mình (trừ `role`, `is_active`) | R họ tên người đặt lịch | R dòng của mình | R/U tất cả |
+| `family_profiles` | R hồ sơ xem được; chủ: C/U hành chính, D mềm | R/C/U hành chính (hồ sơ vãng lai); không thấy dữ liệu sức khỏe vì nằm ở bảng khác | R hồ sơ `is_treating_doctor` | R hành chính (không có dữ liệu sức khỏe) |
+| `profile_members` | chủ: R/C/U qua hàm; thành viên: R dòng của mình, chấp nhận/từ chối qua hàm | không | không | không |
+| `profile_allergies`, `profile_conditions` | R hồ sơ xem được; chủ: C/U/D mềm mục `SELF_REPORTED` | không | R/C `is_treating_doctor`, nguồn `DOCTOR` | không |
+| `profile_devices` | R/C/U/D thiết bị do mình đăng ký, cho hồ sơ xem được | không | không | không |
+| `profile_share_links` | chủ: R/C/thu hồi qua hàm | không | không | không |
+| `specialties`, `doctors`, `doctor_schedules`, `doctor_schedule_exceptions` | R | R | R; U `bio` của mình | R/C/U/D |
+| `appointments` | R của hồ sơ xem được; chủ hồ sơ đặt, hủy (trước 2 giờ) qua hàm | R tất cả trừ `symptoms_note` (qua view); đổi trạng thái qua hàm | R lịch của mình; đổi trạng thái qua hàm | R (không có `symptoms_note`) |
+| `medical_records` | R đã ký, của hồ sơ xem được | không | R `is_treating_doctor` hoặc do mình lập; C/U qua hàm, khóa sau `signed_at` | không |
+| `lab_orders_and_results` | R hồ sơ xem được; chủ: C nguồn `OCR_UPLOAD` qua hàm | không | R `is_treating_doctor`; C/U qua hàm | không |
+| `prescriptions`, `prescription_items` | R hồ sơ xem được; chủ: C `OCR_EXTERNAL` qua hàm | không | R `is_treating_doctor`; C qua hàm lưu đơn | không |
+| `medication_logs` | R hồ sơ xem được; đổi trạng thái qua `confirm_medication` (chủ và thành viên) | không | R `is_treating_doctor` | không |
+| `active_ingredients`, `drugs`, `drug_ingredients`, `drug_interactions`, `drug_condition_rules`, `icd10_codes`, `lab_test_catalog` | R | R | R | R/C/U/D |
+| `knowledge_embeddings` | chỉ qua `match_knowledge` | không | chỉ qua `match_knowledge` | R; ghi qua `upsert_knowledge_document`, `set_knowledge_document_active` |
+| `triage_red_flag_rules` | chỉ qua `check_red_flags` | chỉ qua `check_red_flags` | chỉ qua `check_red_flags` | R/C/U/D |
+| `audit_logs` | không | không | không | R |
+| `notification_outbox` | không | không | không | R (theo dõi lỗi gửi) |
+| `user_consents` | R/C dòng của mình; rút lại qua hàm | không | không | R |
+
+Storage `medical-files`: đọc khi `can_view_profile` hoặc `is_treating_doctor` với `profile_id` ở đầu đường dẫn; ghi qua hàm hoặc Edge Function.
+
+## 6. Hàm cho trợ lý và thống kê (luồng 5)
+- `get_copilot_context(profile_id, context_type, context_id)`: `security definer`; kiểm `can_view_profile` và đồng ý `AI_PROCESSING`; `LAB_RESULT` chỉ nhận kết quả gắn bệnh án đã ký hoặc phiếu OCR; trả ngữ cảnh tối thiểu không định danh (tuổi, giới, chỉ số, mã và tên ICD-10, hoạt chất đơn còn hiệu lực, dị ứng, bệnh nền); ghi `audit_logs` `READ` với `metadata.feature = COPILOT`.
+- `admin_stats_bookings`, `admin_stats_cancellations`, `admin_stats_specialty_distribution`, `admin_stats_drug_warnings`, `admin_stats_ai_usage`, cùng tham số (`from`, `to`, `bucket` ngày hoặc tuần): `security definer`, kiểm `app_role() = 'admin'`, khoảng tối đa 366 ngày, gộp theo giờ `Asia/Ho_Chi_Minh`, chỉ trả số đếm đã gộp. Cách tính: luồng 5 mục 5.

@@ -4,4 +4,24 @@ Hồ sơ sức khỏe là dữ liệu nhạy cảm. Mục này ghi: phân loại
 
 Các skill `healthcare-phi-compliance` và `hipaa-compliance` là mẫu tham khảo theo luật Mỹ. Quy định áp dụng tại Việt Nam cần được người dùng xác định (và xác minh với nguồn chính thức) trước khi ghi vào đây.
 
-_Chưa có nội dung._
+## Căn cứ pháp lý đã chốt (2026-12-12)
+- Luật Khám bệnh, chữa bệnh 2023 (15/2023/QH15), Điều 69: hồ sơ bệnh án.
+- Thông tư 13/2025/TT-BYT: hướng dẫn triển khai hồ sơ bệnh án điện tử, thay Thông tư 46/2018/TT-BYT.
+
+- Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP (hiệu lực 01/01/2026, thay Nghị định 13/2023/NĐ-CP): tình trạng sức khỏe là dữ liệu nhạy cảm; sự đồng ý phải lưu trữ và kiểm chứng được; Điều 10 về bảo vệ dữ liệu cá nhân trong hệ thống trí tuệ nhân tạo.
+- Quyết định 586/QĐ-BYT (09/3/2026): kế hoạch triển khai bệnh án điện tử toàn quốc năm 2026; chỉ dùng làm bối cảnh.
+
+## AI và dữ liệu
+- Phát triển và demo: Gemini API Free Tier, chỉ dữ liệu giả lập. Triển khai thật: gói trả phí (ADR-0003).
+- Ẩn danh hóa trước khi gửi mô hình bên ngoài; tính năng AI chỉ mang tính tham khảo.
+- OCR: PaddleOCR chạy cục bộ che vùng định danh trên ảnh và văn bản trước khi gửi Gemini; không số hóa thẻ BHYT/CCCD.
+- Trợ lý RAG: ngữ cảnh tối thiểu không định danh lấy qua hàm CSDL có kiểm quyền và ghi nhật ký; không lưu nội dung hỏi đáp ở máy chủ; khuyến cáo gắn cố định.
+- Phân luồng triệu chứng: dấu hiệu cấp cứu kiểm trong CSDL, không gửi ra ngoài; không lưu mô tả triệu chứng ở dịch vụ AI.
+- Mọi tính năng AI cần đồng ý `AI_PROCESSING` của hồ sơ; mọi lượt gọi mô hình ghi `audit_logs` (`AI_REQUEST`) không kèm nội dung.
+- Thống kê quản trị chỉ trả số đếm đã gộp; quản trị viên không đọc dữ liệu lâm sàng từng người.
+
+## Giới hạn phạm vi
+Không tích hợp chữ ký số CA, không kết nối cổng giám định BHYT, chỉ dùng dữ liệu giả lập (SRS mục 9).
+
+## Biện pháp kỹ thuật
+RLS trên mọi bảng có dữ liệu bệnh nhân; Storage riêng tư truy cập qua Signed URL dưới 15 phút; ẩn danh hóa trước khi gửi mô hình bên ngoài; nhật ký truy cập dữ liệu y tế (`audit_logs`), lưu sự đồng ý (`user_consents`); thiết kế ở `../02-architecture/database-design.md`.

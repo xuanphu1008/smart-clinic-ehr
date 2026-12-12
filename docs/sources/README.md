@@ -18,3 +18,9 @@ Ghi mỗi lần chuyển đổi: tệp gốc, ngày, ghi chú chất lượng.
 |---|---|---|
 | `tai-lieu-dac-ta-yeu-cau-he-thong.md` | 2026-12-12 | Lên phiên bản 1.1 theo yêu cầu người dùng: mục 2.2 và mục 7 theo ADR-0001, ADR-0002; sửa các chỗ nhắc công nghệ di động cũ. Bản này không còn trùng tệp gốc trong `originals/` |
 | `tai-lieu-dac-ta-yeu-cau-he-thong.md` | 2026-12-12 | Lên 1.2 theo yêu cầu người dùng: mục 2, mục 3, AI-04, API 6.3, đường dẫn ở mục 5 và mục 8 đồng bộ với ADR-0002 và cấu trúc thư mục đã duyệt |
+| `tai-lieu-dac-ta-yeu-cau-he-thong.md` | 2026-12-12 | Lên 1.3 theo quyết định của người dùng cho các điểm rà soát 3, 4, 8, 9, 11 (ADR-0003); hai phần còn chờ xác nhận được ghi rõ trong tài liệu |
+| `tai-lieu-dac-ta-yeu-cau-he-thong.md` | 2026-12-12 | Lên 1.4: chốt gói dịch vụ Gemini, căn cứ bảo vệ dữ liệu cá nhân, liên kết tài khoản người thân, 9 bảng bổ sung |
+| `tai-lieu-dac-ta-yeu-cau-he-thong.md` | 2026-12-12 | Lên 1.5: quyết định luồng 2 (trạng thái `NO_SHOW`, quy tắc đặt, hủy, số thứ tự), sửa `WAITING`, thêm `notification_outbox` |
+| `tai-lieu-dac-ta-yeu-cau-he-thong.md` | 2026-12-12 | Lên 1.6: quyết định luồng 3 (FR-03.2 đến FR-03.5, bảng `drug_condition_rules`, giới hạn phạm vi) |
+| `tai-lieu-dac-ta-yeu-cau-he-thong.md` | 2026-12-12 | Lên 1.7: quyết định luồng 4 (FR-04, AI-01, trạng thái `medication_logs`, API 6.1, 6.3.1, giới hạn múi giờ) |
+| `tai-lieu-dac-ta-yeu-cau-he-thong.md` | 2026-12-12 | Lên **2.0, đã chốt**: quyết định luồng 5 (FR-05.3, FR-05.4, AI-01 đến AI-03, API 6.2, 6.4, 6.5, bảng `triage_red_flag_rules`, giới hạn phạm vi) |
