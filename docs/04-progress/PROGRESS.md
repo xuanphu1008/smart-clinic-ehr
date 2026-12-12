@@ -14,7 +14,7 @@
 | Skill vercel-labs (4 skill) | Xong (2026-12-12), đã nằm trong `.claude/skills/` | n/a | `.claude/skills/SOURCES.md` |
 | Chỉnh cấu trúc thư mục | Xong (2026-12-12) | `../03-plans/2026-12-12-dieu-chinh-cau-truc-thu-muc.md` | `../02-architecture/repository-structure.md` |
 | Phase 1: khởi tạo mã nguồn | Xong (2026-12-12), đã gộp vào `main`, chưa push | `../03-plans/2026-12-12-phase-1-khoi-tao-ma-nguon.md` | |
-| Phase 2: dữ liệu sức khỏe, chia sẻ hồ sơ, đăng nhập web | Đã viết xong mã và tài liệu (2026-12-13) trên nhánh `feat/phase-2-suc-khoe-dang-nhap`, **chưa gộp, chưa push**. Còn kiểm tra cuối phase và rà soát toàn nhánh | `../03-plans/2026-12-12-phase-2-suc-khoe-chia-se-dang-nhap.md` | Task 8 (nạp ICD-10) bỏ qua vì chưa có tệp, xem `../90-decisions-pending.md` mục 14 |
+| Phase 2: dữ liệu sức khỏe, chia sẻ hồ sơ, đăng nhập web | Đã viết xong mã và tài liệu (2026-12-13) trên nhánh `feat/phase-2-suc-khoe-dang-nhap`, **chưa gộp, chưa push**. Đã qua kiểm tra cuối phase và rà soát toàn nhánh | `../03-plans/2026-12-12-phase-2-suc-khoe-chia-se-dang-nhap.md` | Task 8 (nạp ICD-10) bỏ qua vì chưa có tệp, xem `../90-decisions-pending.md` mục 14 |
 | Phân tích luồng nghiệp vụ, thiết kế CSDL | **Xong**: luồng 1–5 và thiết kế CSDL đã chốt (2026-12-12) | | `../01-requirements/flows/`, `../02-architecture/database-design.md` |
 
 ## Nhật ký
@@ -49,9 +49,10 @@
   - Khác kế hoạch: `search_icd10_codes` là `security definer` (`../02-architecture/database-design.md` mục 4.8); function lấy địa chỉ cuối của `x-forwarded-for` (ghi chú ở Task 7 của kế hoạch); Task 8 bỏ qua.
 - **2026-12-13**: cập nhật tài liệu theo mã Phase 2: `database-design.md`, SRS 2.1, luồng 1, `repository-structure.md`, `docs/05-testing/`, `docs/06-compliance/`, các README. Mục 10, 11, 12 ở `../90-decisions-pending.md` chuyển sang "Đã chốt"; thêm mục 14 đến 18. **Chưa chạy**: kiểm tra từ trạng thái sạch, quét bí mật, rà soát toàn nhánh.
 - **2026-12-13**: sửa theo rà soát toàn nhánh Phase 2: `save_profile_health_info` kiểm nhóm máu, chiều cao, cân nặng trước khi ghi để giá trị không vào log Postgres; `view_shared_profile` so hạn với giờ thật sau khi chờ khóa; lỗi tạm thời của Auth không còn hiện thành "Tài khoản đã bị khóa"; tắt log tham số Server Function khi chạy dev; họ tên tối đa 200 ký tự; thông báo đăng ký thành công được trình đọc màn hình đọc. Thêm mục 19, 20 và bổ sung mục 15, 18.1 ở `../90-decisions-pending.md`.
+- **2026-12-13**: kiểm tra cuối Phase 2 từ trạng thái sạch, tất cả đạt: `npm ci`, lint, typecheck, `check:functions`, build web, pgTAP 683/683, Playwright 31/31, expo-doctor 20/20. Quét bí mật trong tệp git theo dõi và `apps/web/.next/static`: không có khóa thật. Rà soát toàn nhánh không còn điểm nào cản việc gộp.
 
 ## Việc kế tiếp
-1. Phase 2: kiểm tra từ trạng thái sạch, quét bí mật (Task 9 bước 2, 3 của kế hoạch) và rà soát toàn nhánh. Sau đó người dùng quyết định gộp vào `main` và push.
+1. Phase 2: người dùng quyết định gộp `feat/phase-2-suc-khoe-dang-nhap` vào `main` và push.
 2. Người dùng xem `../90-decisions-pending.md`: mục 15 (đăng ký bằng email của người khác) phải chốt trước khi có màn hình dữ liệu sức khỏe; mục 17 (nội dung `/privacy`) cần duyệt; mục 14 cần tệp ICD-10; mục 19 (thành viên khi chủ hồ sơ bị khóa) chốt trước màn hình dữ liệu sức khỏe của Phase 3; mục 20 (quyền bác sĩ với mục tự khai) chốt trước phase đặt lịch; còn lại mục 7, 13, 16, 18.
 3. Phase 3: viết kế hoạch và duyệt trước khi code. Kế hoạch Phase 2 đã để lại cho phase này giao diện quản lý hồ sơ, dị ứng, bệnh nền, thành viên, chia sẻ, cùng shadcn/ui và TanStack Query.
 4. Việc phụ: ponytail, context-mode, GitHub (xem `../90-decisions-pending.md`).

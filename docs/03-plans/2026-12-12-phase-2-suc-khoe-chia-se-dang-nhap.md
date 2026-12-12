@@ -3,7 +3,7 @@
 > **Dành cho agent thực thi:** BẮT BUỘC dùng skill superpowers:subagent-driven-development hoặc superpowers:executing-plans để làm theo từng task. Các bước dùng ô đánh dấu (`- [ ]`) để theo dõi.
 
 - **Ngày**: 2026-12-12
-- **Trạng thái**: đã duyệt (2026-12-13), đang làm
+- **Trạng thái**: xong (2026-12-13), trừ Task 8 vì chưa có tệp ICD-10; chưa gộp vào `main`
 
 **Mục tiêu:** Bệnh nhân đăng ký, xác nhận email và đăng nhập web được; nhân viên đăng nhập vào đúng cổng của mình. CSDL có danh mục hoạt chất và ICD-10, dị ứng, bệnh nền, nhóm máu, liên kết chia sẻ hồ sơ, đều có kiểm quyền, nhật ký và pgTAP.
 
