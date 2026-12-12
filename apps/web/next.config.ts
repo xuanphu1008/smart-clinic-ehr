@@ -4,7 +4,10 @@ const nextConfig: NextConfig = {
   transpilePackages: ["@smart-clinic/shared"],
   cacheComponents: true,
   partialPrefetching: true,
-  logging: { incomingRequests: { ignore: [/^\/auth\/confirm/] } },
+  logging: {
+    incomingRequests: { ignore: [/^\/auth\/confirm/] },
+    serverFunctions: false,
+  },
   turbopack: {
     rules: {
       "*.css": {

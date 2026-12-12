@@ -15,7 +15,13 @@ async function confirmEmail(searchParams: URLSearchParams) {
   });
   if (error) return "/login?error=confirm";
 
-  const user = await fetchCurrentUser(supabase);
+  let user;
+  try {
+    user = await fetchCurrentUser(supabase);
+  } catch (error) {
+    console.error(error);
+    return "/login?error=unavailable";
+  }
   if (!user) {
     await supabase.auth.signOut({ scope: "local" });
     return "/login?error=locked";

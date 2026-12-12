@@ -19,6 +19,8 @@ const LOGIN_ERRORS: Partial<Record<string, string>> = {
     "Email chưa được xác nhận. Vui lòng kiểm tra hộp thư.",
 };
 
+const LOGIN_UNAVAILABLE = "Không đăng nhập được lúc này. Vui lòng thử lại sau.";
+
 export type RegisterState = {
   sent: boolean;
   message: string;
@@ -51,13 +53,18 @@ export async function login(
   if (error) {
     return {
       email,
-      message:
-        LOGIN_ERRORS[error.code ?? ""] ??
-        "Không đăng nhập được lúc này. Vui lòng thử lại sau.",
+      message: LOGIN_ERRORS[error.code ?? ""] ?? LOGIN_UNAVAILABLE,
     };
   }
 
-  const user = await fetchCurrentUser(supabase);
+  let user;
+  try {
+    user = await fetchCurrentUser(supabase);
+  } catch (error) {
+    console.error(error);
+    await supabase.auth.signOut({ scope: "local" });
+    return { email, message: LOGIN_UNAVAILABLE };
+  }
   if (!user) {
     await supabase.auth.signOut({ scope: "local" });
     return {

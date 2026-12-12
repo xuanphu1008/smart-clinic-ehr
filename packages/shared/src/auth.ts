@@ -32,7 +32,7 @@ function todayInVietnam() {
 }
 
 export const registerSchema: z.ZodType<RegisterInput> = z.object({
-  fullName: z.string().trim().min(1, 'Vui lòng nhập họ và tên.'),
+  fullName: z.string().trim().min(1, 'Vui lòng nhập họ và tên.').max(200, 'Họ và tên quá dài.'),
   email: z.email('Email không hợp lệ.'),
   password: z
     .string()
@@ -55,7 +55,8 @@ export const registerSchema: z.ZodType<RegisterInput> = z.object({
 export type CurrentUser = { id: string; fullName: string; role: AppRole };
 
 export async function fetchCurrentUser(client: SupabaseClient<Database>): Promise<CurrentUser | null> {
-  const { data } = await client.auth.getClaims();
+  const { data, error: claimsError } = await client.auth.getClaims();
+  if (claimsError) throw claimsError;
   if (!data) return null;
 
   const { data: user, error } = await client

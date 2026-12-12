@@ -38,9 +38,8 @@ export default function Page() {
   return (
     <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-6 py-16">
       <h1 className="text-2xl font-semibold">Đăng ký</h1>
-      {state.sent ? (
-        <p role="status">{state.message}</p>
-      ) : (
+      <div role="status">{state.sent && state.message}</div>
+      {!state.sent && (
         <form action={formAction} noValidate className="flex flex-col gap-4">
           <div role="alert" className="text-red-700 dark:text-red-400">
             {state.message}

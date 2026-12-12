@@ -32,6 +32,7 @@ const submit = (page: Page) => page.getByRole('button', { name: 'Đăng ký' }).
 
 async function register(page: Page, account: Account) {
   await fillForm(page, account);
+  await expect(page.getByRole('status')).toHaveText('');
   await submit(page);
   await expect(page.getByRole('status')).toHaveText(CHECK_INBOX);
 }
@@ -184,6 +185,22 @@ test('mật khẩu quá 72 byte thì báo lỗi ở ô mật khẩu, đúng 72 b
   expect((await findAccount(longest.email)).users).toHaveLength(1);
 });
 
+test('họ tên quá 200 ký tự thì báo lỗi ở ô họ tên, đúng 200 ký tự thì đăng ký được', async ({ page }) => {
+  const account = newAccount();
+  await fillForm(page, account);
+  await page.getByLabel('Họ và tên').fill('ế'.repeat(201));
+  await submit(page);
+  await expect(page.getByLabel('Họ và tên')).toHaveAccessibleDescription('Họ và tên quá dài.');
+  await expect(page.locator('[aria-invalid="true"]')).toHaveCount(1);
+  expect((await findAccount(account.email)).users).toEqual([]);
+
+  await page.getByLabel('Họ và tên').fill(`  ${'ế'.repeat(200)}  `);
+  await page.getByLabel('Mật khẩu').fill(account.password);
+  await submit(page);
+  await expect(page.getByRole('status')).toHaveText(CHECK_INBOX);
+  expect((await findAccount(account.email)).profiles[0].full_name).toBe('ế'.repeat(200));
+});
+
 test('đăng ký lại ngay email chưa xác nhận thì trả lời giống hệt lần đầu', async ({ browser }) => {
   const { email } = newAccount();
   const pages = await Promise.all(
@@ -199,7 +216,8 @@ test('đăng ký lại ngay email chưa xác nhận thì trả lời giống h�
     const response = page.waitForResponse((candidate) => candidate.request().method() === 'POST');
     await submit(page);
     replies.push(await response);
-    await expect(page.locator('form').getByRole('alert').or(page.getByRole('status'))).not.toHaveText('');
+    const replyText = page.locator('form').getByRole('alert').or(page.getByRole('status')).filter({ hasText: /\S/ });
+    await expect(replyText).toHaveCount(1);
   }
   expect(await emailsTo(email), 'lần hai phải bị giới hạn tần suất nên chỉ có một thư').toHaveLength(1);
 

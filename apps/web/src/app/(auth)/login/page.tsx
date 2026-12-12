@@ -8,6 +8,7 @@ import { login } from "../actions";
 const URL_ERRORS: Partial<Record<string, string>> = {
   locked: "Tài khoản đã bị khóa. Vui lòng liên hệ phòng khám.",
   confirm: "Liên kết xác nhận không hợp lệ hoặc đã hết hạn.",
+  unavailable: "Chưa mở được tài khoản lúc này. Vui lòng đăng nhập lại sau.",
 };
 
 function UrlError() {
