@@ -15,7 +15,7 @@ smart-clinic-ehr/
 │   ├── migrations/       bảng, ràng buộc, hàm nghiệp vụ (RPC), RLS
 │   ├── functions/        Edge Functions: push, cron, webhook
 │   ├── tests/            pgTAP cho hàm CSDL và RLS
-│   └── seed.sql          dữ liệu giả lập (tạo khi khởi tạo)
+│   └── seed.sql          dữ liệu giả lập (chưa tạo, thuộc phase sau)
 ├── services/
 │   └── ai/               Python + FastAPI: prompts/, guardrails/, evals/
 ├── tests/e2e/            kiểm thử đầu-cuối
@@ -43,7 +43,8 @@ smart-clinic-ehr/
 3. Cập nhật sơ đồ ở tệp này và mục Cấu trúc thư mục trong `CLAUDE.md`.
 4. Quyết định kiến trúc thì ghi ADR. Cập nhật `docs/04-progress/PROGRESS.md`.
 
-## Chưa làm
-Đã xong ở Phase 1 (2026-12-12): dự án Next.js, Expo, `supabase init`, `package.json` gốc và workspace. Trình quản lý gói chốt là **npm workspaces** (K1): `apps/*` và `packages/*`.
+## Đã khởi tạo
+Phase 1 (2026-12-12): dự án Next.js, Expo, `supabase init`, `package.json` gốc và workspace. Trình quản lý gói chốt là **npm workspaces** (K1): `apps/*` và `packages/*`.
 
-Còn lại: dự án Python (`services/ai`), `supabase/seed.sql`, Edge Functions (`supabase/functions/`).
+## Chưa làm
+Dự án Python (`services/ai`), `supabase/seed.sql`, Edge Functions (`supabase/functions/`).

@@ -31,7 +31,7 @@ Hệ thống đặt khám thông minh và quản lý hồ sơ sức khỏe đi�
 - `apps/web`: Next.js, một app cho 4 vai trò qua route group `(patient)`, `(reception)`, `(doctor)`, `(admin)`.
 - `apps/mobile`: React Native + Expo, app bệnh nhân.
 - `packages/shared`: kiểu dữ liệu từ schema Supabase, schema kiểm tra dữ liệu, lớp truy cập dữ liệu gọi RPC. `packages/config`: cấu hình TS, lint.
-- `supabase/`: `migrations/` (bảng, ràng buộc, hàm RPC, RLS), `functions/` (Edge Functions), `tests/` (pgTAP), `seed.sql` (giả lập, tạo khi khởi tạo).
+- `supabase/`: `migrations/` (bảng, ràng buộc, hàm RPC, RLS), `functions/` (Edge Functions), `tests/` (pgTAP), `seed.sql` (giả lập, chưa tạo, thuộc phase sau).
 - `services/ai`: FastAPI (`prompts/`, `guardrails/`, `evals/`).
 - `tests/e2e`, `scripts/`, `docs/`.
 - Quy tắc phụ thuộc, đặt tên, cách thêm thành phần: `docs/02-architecture/repository-structure.md`. Đọc trước khi tạo hay di chuyển thư mục.
