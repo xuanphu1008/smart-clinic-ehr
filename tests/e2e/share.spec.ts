@@ -1,6 +1,6 @@
-import { createHmac, randomBytes } from 'node:crypto';
+import { randomBytes } from 'node:crypto';
 import { expect, test, type APIRequestContext } from '@playwright/test';
-import { createPatient, localStack, PATIENT_NAME, readDatabase } from './support/local-stack';
+import { createPatient, expireShareDenials, localStack, PATIENT_NAME, readDatabase } from './support/local-stack';
 
 const INVALID = { error: 'SHARE_LINK_INVALID' };
 const RATE_LIMITED = { error: 'SHARE_RATE_LIMITED' };
@@ -13,20 +13,21 @@ const randomAddress = () => `2001:db8:${randomBytes(12).toString('hex').match(/.
 async function view(
   request: APIRequestContext,
   data: string | Buffer | object,
-  { address = randomAddress(), headers = {} }: { address?: string; headers?: Record<string, string> } = {},
+  headers: Record<string, string> = {},
 ) {
   const response = await request.post(functionUrl(), {
     headers: {
       apikey: localStack().publishableKey,
       'content-type': 'application/json',
       origin: 'https://example.com',
-      'x-forwarded-for': address,
+      'x-forwarded-for': randomAddress(),
       ...headers,
     },
     data,
   });
   expect(response.headers()['cache-control']).toBe('no-store');
   expect(response.headers()['access-control-allow-origin']).toBe('*');
+  expect(response.headers()['access-control-allow-methods']).toBe('POST');
   expect(response.headers()['access-control-allow-credentials']).toBeUndefined();
   return response;
 }
@@ -67,20 +68,22 @@ async function shareProfile(request: APIRequestContext) {
   return { ...patient, link: link as { id: string; token: string; expires_at: string } };
 }
 
-function countViews(filter = 'true'): number {
-  return readDatabase(`select count(*)::int as n from public.audit_logs where action = 'SHARE_VIEW' and ${filter}`)[0].n;
+function viewsFrom(filter: string): { ip_hash: string }[] {
+  return readDatabase(
+    `select metadata ->> 'ip_hash' as ip_hash from public.audit_logs where action = 'SHARE_VIEW' and ${filter}`,
+  );
 }
 
-function countViewsFrom(address: string, result: 'OK' | 'DENIED') {
-  const ipHash = createHmac('sha256', localStack().secretKey).update(address).digest('hex');
-  return countViews(`metadata = '${JSON.stringify({ result, ip_hash: ipHash })}'::jsonb`);
-}
+const recentDenials = () =>
+  viewsFrom(`metadata ->> 'result' = 'DENIED' and occurred_at > now() - interval '15 minutes'`);
+
+test.describe.configure({ mode: 'default' });
+test.beforeEach(expireShareDenials);
 
 test('mã đúng trả bản tóm tắt, thu hồi thì hết hiệu lực', async ({ request }) => {
   const { rpc, select, link } = await shareProfile(request);
-  const address = randomAddress();
 
-  const response = await view(request, { token: link.token }, { address });
+  const response = await view(request, { token: link.token });
   expect(response.status()).toBe(200);
   const body = await response.json();
   expect(body).toEqual({
@@ -96,13 +99,14 @@ test('mã đúng trả bản tóm tắt, thu hồi thì hết hiệu lực', asy
     },
   });
   expect(Date.parse(body.expires_at)).toBe(Date.parse(link.expires_at));
-  expect(countViewsFrom(address, 'OK')).toBe(1);
+  const views = viewsFrom(`metadata ->> 'result' = 'OK' and entity_id = '${link.id}'`);
+  expect(views).toEqual([{ ip_hash: expect.stringMatching(/^[0-9a-f]{64}$/) }]);
 
   await rpc('revoke_share_link', { p_link_id: link.id });
-  const revoked = await view(request, { token: link.token }, { address });
+  const revoked = await view(request, { token: link.token });
   expect(revoked.status()).toBe(404);
   expect(await revoked.json()).toEqual(INVALID);
-  expect(countViewsFrom(address, 'DENIED')).toBe(1);
+  expect(recentDenials()).toEqual(views);
   expect(await select(`profile_share_links?select=view_count&id=eq.${link.id}`)).toEqual([{ view_count: 1 }]);
 });
 
@@ -113,7 +117,6 @@ test('mã ngẫu nhiên bị từ chối', async ({ request }) => {
 });
 
 test('body sai dạng bị từ chối và không chạm cơ sở dữ liệu', async ({ request }) => {
-  const before = countViews();
   const token = randomToken();
   for (const body of [
     '',
@@ -135,19 +138,18 @@ test('body sai dạng bị từ chối và không chạm cơ sở dữ liệu', 
     expect(response.status(), body.slice(0, 60)).toBe(400);
     expect(await response.json()).toEqual(INVALID_REQUEST);
   }
-  expect(countViews()).toBe(before);
+  expect(recentDenials()).toEqual([]);
 });
 
 test('thiếu hoặc sai khóa publishable thì không xét body', async ({ request }) => {
-  const before = countViews();
   for (const apikey of ['', 'sb_publishable_sai']) {
     for (const data of [{ token: randomToken() }, {}]) {
-      const response = await view(request, data, { headers: { apikey } });
+      const response = await view(request, data, { apikey });
       expect(response.status()).toBe(401);
       expect(await response.json()).toEqual({ error: 'UNAUTHORIZED' });
     }
   }
-  expect(countViews()).toBe(before);
+  expect(recentDenials()).toEqual([]);
 });
 
 test('phương thức khác POST bị từ chối trước khi xét khóa', async ({ request }) => {
@@ -178,19 +180,21 @@ test('trình duyệt được phép gọi POST kèm apikey và content-type', as
   expect(allowed).toEqual(expect.arrayContaining(['apikey', 'content-type']));
 });
 
-test('quá 10 lần sai từ một địa chỉ thì bị chặn, địa chỉ khác vẫn xem được', async ({ request }) => {
+test('quá 10 lần sai thì bị chặn dù đổi địa chỉ giả, hết 15 phút thì xem được', async ({ request }) => {
   const { link } = await shareProfile(request);
-  const address = randomAddress();
   for (let attempt = 1; attempt <= 10; attempt++) {
-    const response = await view(request, { token: randomToken() }, { address });
+    const response = await view(request, { token: randomToken() });
     expect(response.status(), `lần ${attempt}`).toBe(404);
   }
   for (const token of [randomToken(), link.token]) {
-    const response = await view(request, { token }, { address });
+    const response = await view(request, { token });
     expect(response.status()).toBe(429);
     expect(await response.json()).toEqual(RATE_LIMITED);
   }
-  expect(countViewsFrom(address, 'DENIED')).toBe(10);
+  const denials = recentDenials();
+  expect(denials).toHaveLength(10);
+  expect(new Set(denials.map(({ ip_hash }) => ip_hash)).size).toBe(1);
 
+  expireShareDenials();
   expect((await view(request, { token: link.token })).status()).toBe(200);
 });

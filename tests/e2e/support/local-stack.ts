@@ -92,6 +92,15 @@ export async function createPatient(): Promise<Account & { id: string }> {
   return { email, password, id };
 }
 
+function runFixture(name: string) {
+  localStack();
+  supabase('db', 'query', '--file', path.join(REPO_ROOT, 'tests/e2e/fixtures', name));
+}
+
+export function expireShareDenials() {
+  runFixture('expire-share-denials.sql');
+}
+
 export function readDatabase(sql: string) {
   localStack();
   const output = JSON.parse(supabase('db', 'query', '--read-only', '-o', 'json', sql));
@@ -102,8 +111,7 @@ let staffLoaded = false;
 
 export async function staff(role: StaffRole): Promise<Account> {
   if (!staffLoaded) {
-    localStack();
-    supabase('db', 'query', '--file', path.join(REPO_ROOT, 'tests/e2e/fixtures/staff.sql'));
+    runFixture('staff.sql');
     staffLoaded = true;
   }
   const password = randomPassword();

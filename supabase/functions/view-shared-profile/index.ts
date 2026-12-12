@@ -42,7 +42,7 @@ const viewSharedProfile = withSupabase({ auth: 'publishable', cors: 'disabled' }
   const secretKey = resolveEnv().data?.secretKeys.default;
   if (!secretKey) return internalError('SECRET_KEY_MISSING');
 
-  const address = request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || 'unknown';
+  const address = request.headers.get('x-forwarded-for')?.split(',').at(-1)?.trim() || 'unknown';
   const { data, error } = await ctx.supabaseAdmin.rpc('view_shared_profile', {
     p_token_hash: createHash('sha256').update(token).digest('hex'),
     p_ip_hash: createHmac('sha256', secretKey).update(address).digest('hex'),

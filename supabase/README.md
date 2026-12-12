@@ -30,8 +30,9 @@ Người có liên kết chia sẻ xem bản tóm tắt hồ sơ (UC-08). `POST 
 | 500 | `{"error":"INTERNAL_ERROR"}` |
 
 - CSDL chỉ nhận SHA-256 của mã và HMAC-SHA256 của địa chỉ IP, khóa HMAC là khóa `default` trong `SUPABASE_SECRET_KEYS` (Supabase tự cấp, cả trên máy). Thiếu khóa thì trả 500. Đổi khóa bí mật thì bộ đếm số lần sai bắt đầu lại.
-- Địa chỉ lấy ở vị trí đầu của `x-forwarded-for`, người gọi giả được, nên giới hạn 10 lần sai chỉ là lớp phụ; lớp chính là mã 32 byte ngẫu nhiên.
+- Địa chỉ lấy ở vị trí **cuối** của `x-forwarded-for`, là phần cổng cục bộ tự thêm; các phần trước do người gọi gửi nên giả được.
+- **Trước khi triển khai**, gọi function từ hai mạng khác nhau, mỗi mạng một lần có và một lần không kèm `x-forwarded-for` giả, rồi so `ip_hash` trong `audit_logs`: thêm header giả thì `ip_hash` không được đổi, đổi mạng thì phải đổi. Nếu nền tảng tự thêm một chặng của nó vào cuối thì mọi người xem dùng chung một bộ đếm, 10 lần sai của một người sẽ chặn tất cả.
 - Mọi origin được gọi (`Access-Control-Allow-Origin: *`): function không dùng cookie, ai có mã thì xem được. Mọi phản hồi có `Cache-Control: no-store`.
 - Log chỉ có mã lỗi, không có mã chia sẻ, địa chỉ hay nội dung hồ sơ.
 - Thêm function hoặc sửa mục `functions` trong `config.jsonc` thì chạy lại `npm run db:stop && npm run db:start`.
-- `npm run typecheck` không xét mã Deno. Kiểm kiểu riêng: `npx deno@2.1.4 check --no-lock --config supabase/functions/view-shared-profile/deno.json supabase/functions/view-shared-profile/index.ts`.
+- `npm run typecheck` không xét mã Deno. Kiểm kiểu riêng bằng `npm run check:functions` (Deno 2.1.4, đúng bản edge runtime cục bộ dùng).
