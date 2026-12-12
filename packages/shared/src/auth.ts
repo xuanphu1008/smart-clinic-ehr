@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
+import { Constants } from './database.types';
 import type { AppRole, Database } from './index';
 
 export const HOME_PATH_BY_ROLE: Record<AppRole, string> = {
@@ -12,6 +13,37 @@ export const HOME_PATH_BY_ROLE: Record<AppRole, string> = {
 export const loginSchema: z.ZodType<{ email: string; password: string }> = z.object({
   email: z.email(),
   password: z.string().min(1),
+});
+
+export const POLICY_VERSION = '2026-12';
+
+export type RegisterInput = {
+  fullName: string;
+  email: string;
+  password: string;
+  dateOfBirth: string;
+  gender: 'MALE' | 'FEMALE' | 'OTHER';
+  phone?: string;
+  consent: true;
+};
+
+function todayInVietnam() {
+  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+}
+
+export const registerSchema: z.ZodType<RegisterInput> = z.object({
+  fullName: z.string().trim().min(1, 'Vui lòng nhập họ và tên.'),
+  email: z.email('Email không hợp lệ.'),
+  password: z.string().min(8, 'Mật khẩu cần ít nhất 8 ký tự.'),
+  dateOfBirth: z.iso
+    .date('Vui lòng nhập ngày sinh hợp lệ.')
+    .refine((value) => value >= '1900-01-01' && value <= todayInVietnam(), 'Ngày sinh phải từ 01/01/1900 đến hôm nay.'),
+  gender: z.enum(Constants.public.Enums.gender, 'Vui lòng chọn giới tính.'),
+  phone: z
+    .string()
+    .regex(/^$|^(0|\+84)\d{9,10}$/, 'Số điện thoại không hợp lệ.')
+    .optional(),
+  consent: z.literal(true, 'Bạn cần đồng ý với chính sách xử lý dữ liệu.'),
 });
 
 export type CurrentUser = { id: string; fullName: string; role: AppRole };

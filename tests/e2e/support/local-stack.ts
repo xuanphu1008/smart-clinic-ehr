@@ -37,14 +37,14 @@ function readStack() {
   const values = Object.fromEntries(
     [...supabase('status', '-o', 'env').matchAll(/^(\w+)="?(.*?)"?\r?$/gm)].map(([, key, value]) => [key, value]),
   );
-  const { API_URL, PUBLISHABLE_KEY, SECRET_KEY } = values;
-  if (!API_URL || !PUBLISHABLE_KEY || !SECRET_KEY) {
+  const { API_URL, PUBLISHABLE_KEY, SECRET_KEY, MAILPIT_URL } = values;
+  if (!API_URL || !PUBLISHABLE_KEY || !SECRET_KEY || !MAILPIT_URL) {
     throw new Error('Supabase cục bộ chưa chạy. Chạy "npm run db:start" trước.');
   }
   if (!['127.0.0.1', 'localhost'].includes(new URL(API_URL).hostname)) {
     throw new Error('Kiểm thử đầu-cuối chỉ chạy trên Supabase cục bộ.');
   }
-  return { apiUrl: API_URL, publishableKey: PUBLISHABLE_KEY, secretKey: SECRET_KEY };
+  return { apiUrl: API_URL, publishableKey: PUBLISHABLE_KEY, secretKey: SECRET_KEY, mailpitUrl: MAILPIT_URL };
 }
 
 let stack: ReturnType<typeof readStack> | undefined;
@@ -53,7 +53,7 @@ export function localStack() {
   return (stack ??= readStack());
 }
 
-async function adminRequest(method: string, pathname: string, body: object) {
+async function adminRequest(method: string, pathname: string, body?: object) {
   const { apiUrl, secretKey } = localStack();
   const response = await fetch(`${apiUrl}${pathname}`, {
     method,
@@ -66,12 +66,16 @@ async function adminRequest(method: string, pathname: string, body: object) {
   return response.json();
 }
 
-function randomPassword() {
+export function randomEmail() {
+  return `patient-${randomBytes(8).toString('hex')}@test.local`;
+}
+
+export function randomPassword() {
   return randomBytes(18).toString('base64url');
 }
 
 export async function createPatient(): Promise<Account & { id: string }> {
-  const email = `patient-${randomBytes(8).toString('hex')}@test.local`;
+  const email = randomEmail();
   const password = randomPassword();
   const { id } = await adminRequest('POST', '/auth/v1/admin/users', {
     email,
@@ -106,4 +110,33 @@ export async function setActive(id: string, isActive: boolean) {
   if (rows.length !== 1) {
     throw new Error(`setActive: ${rows.length} dòng thay đổi`);
   }
+}
+
+export async function findAccount(email: string) {
+  const users = await adminRequest('GET', `/rest/v1/users?select=id,phone&email=eq.${email}`);
+  const ids = users.map(({ id }: { id: string }) => id).join(',');
+  return {
+    users,
+    profiles: await adminRequest(
+      'GET',
+      `/rest/v1/family_profiles?select=full_name,date_of_birth,gender,relationship,phone&owner_user_id=in.(${ids})`,
+    ),
+    consents: await adminRequest('GET', `/rest/v1/user_consents?select=purpose,policy_version&user_id=in.(${ids})`),
+  };
+}
+
+async function mailpit(pathname: string) {
+  const response = await fetch(`${localStack().mailpitUrl}${pathname}`);
+  if (!response.ok) {
+    throw new Error(`Mailpit: HTTP ${response.status}`);
+  }
+  return response.json();
+}
+
+export async function emailsTo(email: string): Promise<{ ID: string; Subject: string }[]> {
+  return (await mailpit(`/api/v1/search?query=${encodeURIComponent(`to:${email}`)}`)).messages;
+}
+
+export async function emailHtml(id: string): Promise<string> {
+  return (await mailpit(`/api/v1/message/${id}`)).HTML;
 }

@@ -5,11 +5,13 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useActionState } from "react";
 import { login } from "../actions";
 
+const URL_ERRORS: Partial<Record<string, string>> = {
+  locked: "Tài khoản đã bị khóa. Vui lòng liên hệ phòng khám.",
+  confirm: "Liên kết xác nhận không hợp lệ hoặc đã hết hạn.",
+};
+
 function UrlError() {
-  return (
-    useSearchParams().get("error") === "locked" &&
-    "Tài khoản đã bị khóa. Vui lòng liên hệ phòng khám."
-  );
+  return URL_ERRORS[useSearchParams().get("error") ?? ""];
 }
 
 export default function Page() {

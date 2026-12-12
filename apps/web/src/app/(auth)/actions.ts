@@ -4,11 +4,34 @@ import {
   fetchCurrentUser,
   HOME_PATH_BY_ROLE,
   loginSchema,
+  POLICY_VERSION,
+  type RegisterInput,
+  registerSchema,
 } from "@smart-clinic/shared";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 export type LoginState = { email: string; message: string };
+
+const LOGIN_ERRORS: Partial<Record<string, string>> = {
+  invalid_credentials: "Email hoặc mật khẩu không đúng.",
+  email_not_confirmed:
+    "Email chưa được xác nhận. Vui lòng kiểm tra hộp thư.",
+};
+
+export type RegisterState = {
+  sent: boolean;
+  message: string;
+  errors: Partial<Record<keyof RegisterInput, string>>;
+  values: {
+    fullName: string;
+    email: string;
+    dateOfBirth: string;
+    gender: string;
+    phone: string;
+    consent: boolean;
+  };
+};
 
 export async function login(
   _previous: LoginState,
@@ -29,9 +52,8 @@ export async function login(
     return {
       email,
       message:
-        error.code === "invalid_credentials"
-          ? "Email hoặc mật khẩu không đúng."
-          : "Không đăng nhập được lúc này. Vui lòng thử lại sau.",
+        LOGIN_ERRORS[error.code ?? ""] ??
+        "Không đăng nhập được lúc này. Vui lòng thử lại sau.",
     };
   }
 
@@ -45,6 +67,82 @@ export async function login(
   }
 
   redirect(HOME_PATH_BY_ROLE[user.role]);
+}
+
+export async function register(
+  _previous: RegisterState,
+  formData: FormData,
+): Promise<RegisterState> {
+  const text = (name: string) => String(formData.get(name) ?? "");
+  const values = {
+    fullName: text("fullName"),
+    email: text("email"),
+    dateOfBirth: text("dateOfBirth"),
+    gender: text("gender"),
+    phone: text("phone"),
+    consent: formData.get("consent") === "on",
+  };
+
+  const input = registerSchema.safeParse({
+    ...values,
+    password: text("password"),
+  });
+  if (!input.success) {
+    const errors: RegisterState["errors"] = {};
+    for (const { path, message } of input.error.issues) {
+      errors[path[0] as keyof RegisterInput] ??= message;
+    }
+    return {
+      sent: false,
+      message: "Vui lòng kiểm tra lại các ô được báo lỗi.",
+      errors,
+      values,
+    };
+  }
+
+  const { fullName, email, password, dateOfBirth, gender, phone, consent } =
+    input.data;
+  const supabase = await createClient();
+  const { error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: {
+        full_name: fullName,
+        date_of_birth: dateOfBirth,
+        gender,
+        phone,
+        consent_health_data: consent,
+        policy_version: POLICY_VERSION,
+      },
+    },
+  });
+  if (
+    error &&
+    error.code !== "user_already_exists" &&
+    error.code !== "email_exists"
+  ) {
+    return {
+      sent: false,
+      message: "Không đăng ký được lúc này. Vui lòng thử lại sau.",
+      errors: {},
+      values,
+    };
+  }
+
+  return {
+    sent: true,
+    message: "Kiểm tra hộp thư để xác nhận email.",
+    errors: {},
+    values: {
+      fullName: "",
+      email: "",
+      dateOfBirth: "",
+      gender: "",
+      phone: "",
+      consent: false,
+    },
+  };
 }
 
 export async function logout() {
