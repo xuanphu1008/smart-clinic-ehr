@@ -14,6 +14,7 @@ Ngày lấy: 2026-12-12. Mỗi skill được chép nguyên từ repo gốc (đ�
 | markitdown | Tự soạn SKILL.md; công cụ gốc microsoft/markitdown | MIT (công cụ gốc) | Cần `pip install "markitdown[all]"` trên máy. |
 | graphify | Graphify-Labs/graphify @ 464e551a0dea (`graphify/skill-windows.md` và `graphify/skills/windows/references`) | Apache-2.0 (phần cũ MIT) | Thêm 2026-12-12, nguyên bản (bản Windows). Cần Python 3.11.5 đến 3.14 và `pip install graphifyy` (đã cài 0.9.129 vào Python 3.12 ngày 2026-12-12); skill tự cài gói này nếu thiếu. Code được phân tích cục bộ; tài liệu và ảnh do mô hình đọc (dùng subagent, tốn token), và gửi sang Gemini nếu máy có `GEMINI_API_KEY`/`GOOGLE_API_KEY`. Không chạy trên dữ liệu bệnh nhân thật. Chưa bật git hook và chưa chạy `graphify claude install`. |
 | caveman, ultracave, megacave | JuliusBrussee/caveman @ c5fea1e0b4f1 (`skills/`) | Apache-2.0 (phần cũ MIT) | Thêm 2026-12-12, nguyên bản. Chỉ lấy 3 file SKILL.md (hai skill sau là chế độ mà `/caveman ultra` và `/caveman wenyan` gọi sang). Không cài plugin, hook hay proxy. |
+| react-best-practices, composition-patterns, web-design-guidelines, react-native-skills | vercel-labs/agent-skills @ 18e8440f8e9e (commit 2026-12-11, `skills/`) | MIT (README kho gốc; frontmatter 3 skill ghi MIT, `web-design-guidelines` không ghi) | Thêm 2026-12-12 sau khi chốt stack (ADR-0001), nguyên bản. Chỉ là tài liệu Markdown và `metadata.json`, không có script hay hook. `web-design-guidelines` dùng bản quy tắc đóng gói sẵn (`references/command.md`, SHA-256 khớp với SKILL.md) và dặn không tải từ mạng. Ví dụ mã trong skill có comment; dự án vẫn theo quy tắc không comment code trong `CLAUDE.md`. |
 
 Bản sao license: `_licenses/`.
 
@@ -21,5 +22,5 @@ Bản sao license: `_licenses/`.
 - playwright-cli (microsoft/playwright-cli): đã có ở cấp người dùng (`~/.claude/skills/playwright-cli`, CLI `@playwright/cli` 0.1.21), không cài trùng.
 - superpowers: đã bật ở cấp tài khoản, không cài trùng.
 - ponytail, context-mode: là plugin có hook, người dùng tự cài bằng lệnh `/plugin` (xem `docs/90-decisions-pending.md`). Không nằm trong thư mục này.
-- vercel-labs/agent-skills (React, composition, web-design): chờ chốt tech stack.
+- vercel-labs/agent-skills: các skill khác trong kho (`deploy-to-vercel`, `vercel-cli-with-tokens`, `vercel-optimize`, `react-view-transitions`, `writing-guidelines`) chưa cài vì chưa chốt nơi triển khai và chưa cần.
 - sickn33/agentic-awesome-skills: không cài (11.000+ skill, trùng với mattpocock/ECC).

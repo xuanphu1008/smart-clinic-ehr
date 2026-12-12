@@ -37,6 +37,7 @@ Hệ thống đặt khám thông minh và quản lý hồ sơ sức khỏe đi�
 | Viết prompt cho tính năng AI | `prompt-master` |
 | Hỏi đáp, vẽ đồ thị tri thức từ codebase/tài liệu | `graphify` (cần `graphifyy` qua pip; không chạy trên dữ liệu bệnh nhân thật) |
 | Trả lời thật ngắn gọn | `caveman` (gọi `/caveman`, tắt bằng "stop caveman") |
+| React/Next.js (hiệu năng, cấu trúc component), React Native + Expo, rà giao diện web | `react-best-practices`, `composition-patterns`, `react-native-skills`, `web-design-guidelines` |
 | Tìm skill mới | `find-skills` (mỗi skill tải về phải được người dùng duyệt) |
 
 Skill cấp tài khoản vẫn áp dụng: `superpowers`, `supabase`, `engineering`, `design`, `figma`, Playwright, Context7.
