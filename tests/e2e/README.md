@@ -1,6 +1,6 @@
 # e2e
 
-> Trạng thái: 3 tệp, 30 test (Phase 2), chạy bằng `npm run test:e2e`. Điều kiện chạy: `docs/05-testing/README.md`. Kiến trúc: ADR-0001, ADR-0002 trong `docs/02-architecture/adr/`.
+> Trạng thái: 3 tệp, 31 test (Phase 2), chạy bằng `npm run test:e2e`. Điều kiện chạy: `docs/05-testing/README.md`. Kiến trúc: ADR-0001, ADR-0002 trong `docs/02-architecture/adr/`.
 
 **Vai trò:** Kiểm thử đầu-cuối.
 

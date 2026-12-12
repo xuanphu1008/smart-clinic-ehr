@@ -1,6 +1,6 @@
 # supabase/ (CSDL, phân quyền, nghiệp vụ lõi)
 
-> Trạng thái (Phase 2): `config.jsonc`, 7 migration, Edge Function `view-shared-profile`, mẫu thư xác nhận email, 11 tệp pgTAP (673 test) chạy bằng `npm run db:test`. Cách chạy kiểm thử: `docs/05-testing/README.md`. Kiến trúc: ADR-0001, ADR-0002 trong `docs/02-architecture/adr/`.
+> Trạng thái (Phase 2): `config.jsonc`, 7 migration, Edge Function `view-shared-profile`, mẫu thư xác nhận email, 11 tệp pgTAP (683 test) chạy bằng `npm run db:test`. Cách chạy kiểm thử: `docs/05-testing/README.md`. Kiến trúc: ADR-0001, ADR-0002 trong `docs/02-architecture/adr/`.
 
 Theo bố cục của Supabase CLI. Tệp cấu hình `config.jsonc` do `supabase init` sinh ra.
 

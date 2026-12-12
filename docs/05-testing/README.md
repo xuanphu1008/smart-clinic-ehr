@@ -5,8 +5,8 @@ Cập nhật 2026-12-13 (Phase 2). Trang này chỉ ghi những gì đã có tro
 ## Có gì
 | Loại | Nơi | Số lượng | Lệnh |
 |---|---|---|---|
-| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 11 tệp, 673 test | `npm run db:test` |
-| Đầu-cuối (Playwright) | `tests/e2e/` | 3 tệp, 30 test | `npm run test:e2e` |
+| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 11 tệp, 683 test | `npm run db:test` |
+| Đầu-cuối (Playwright) | `tests/e2e/` | 3 tệp, 31 test | `npm run test:e2e` |
 | Kiểm kiểu Edge Function (Deno) | `supabase/functions/` | 1 function | `npm run check:functions` |
 | Kiểm kiểu và lint TypeScript | toàn kho | | `npm run typecheck`, `npm run lint` |
 
@@ -49,7 +49,7 @@ npm run test:e2e -- share.spec.ts
 | Tệp | Test | Phạm vi |
 |---|---|---|
 | `auth.spec.ts` | 11 | Mỗi vai trò vào đúng cổng, sai mật khẩu, tài khoản bị khóa trước và giữa phiên, đăng xuất |
-| `register.spec.ts` | 12 | Đăng ký, đồng ý chính sách, xác nhận email, email trùng, giới hạn mật khẩu |
+| `register.spec.ts` | 13 | Đăng ký, đồng ý chính sách, xác nhận email, email trùng, giới hạn mật khẩu và họ tên |
 | `share.spec.ts` | 7 | Edge Function `view-shared-profile`: xem, thu hồi, body sai, CORS, giới hạn số lần thử |
 
 ## Edge Function

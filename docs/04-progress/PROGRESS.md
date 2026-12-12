@@ -45,13 +45,14 @@
   - CSDL: 4 migration `catalog` (34 hoạt chất, bảng ICD-10 còn rỗng, tìm không dấu), `access_audit` (nhật ký đổi vai trò và khóa tài khoản, gộp lỗi lời mời), `profile_health` (nhóm máu, chiều cao, cân nặng, dị ứng, bệnh nền đọc ghi qua hàm có nhật ký), `profile_share_links` (liên kết có hạn, thu hồi, giới hạn thử).
   - Edge Function `view-shared-profile`.
   - Web: trang đầu, đăng ký, xác nhận email, đăng nhập, đăng xuất, `/privacy`, chặn sai cổng theo vai trò.
-  - Kiểm thử trong kho: pgTAP 11 tệp, 673 test; Playwright 3 tệp, 30 test.
+  - Kiểm thử trong kho: pgTAP 11 tệp, 683 test; Playwright 3 tệp, 31 test.
   - Khác kế hoạch: `search_icd10_codes` là `security definer` (`../02-architecture/database-design.md` mục 4.8); function lấy địa chỉ cuối của `x-forwarded-for` (ghi chú ở Task 7 của kế hoạch); Task 8 bỏ qua.
 - **2026-12-13**: cập nhật tài liệu theo mã Phase 2: `database-design.md`, SRS 2.1, luồng 1, `repository-structure.md`, `docs/05-testing/`, `docs/06-compliance/`, các README. Mục 10, 11, 12 ở `../90-decisions-pending.md` chuyển sang "Đã chốt"; thêm mục 14 đến 18. **Chưa chạy**: kiểm tra từ trạng thái sạch, quét bí mật, rà soát toàn nhánh.
+- **2026-12-13**: sửa theo rà soát toàn nhánh Phase 2: `save_profile_health_info` kiểm nhóm máu, chiều cao, cân nặng trước khi ghi để giá trị không vào log Postgres; `view_shared_profile` so hạn với giờ thật sau khi chờ khóa; lỗi tạm thời của Auth không còn hiện thành "Tài khoản đã bị khóa"; tắt log tham số Server Function khi chạy dev; họ tên tối đa 200 ký tự; thông báo đăng ký thành công được trình đọc màn hình đọc. Thêm mục 19, 20 và bổ sung mục 15, 18.1 ở `../90-decisions-pending.md`.
 
 ## Việc kế tiếp
 1. Phase 2: kiểm tra từ trạng thái sạch, quét bí mật (Task 9 bước 2, 3 của kế hoạch) và rà soát toàn nhánh. Sau đó người dùng quyết định gộp vào `main` và push.
-2. Người dùng xem `../90-decisions-pending.md`: mục 15 (đăng ký bằng email của người khác) phải chốt trước khi có màn hình dữ liệu sức khỏe; mục 17 (nội dung `/privacy`) cần duyệt; mục 14 cần tệp ICD-10; còn lại mục 7, 13, 16, 18.
+2. Người dùng xem `../90-decisions-pending.md`: mục 15 (đăng ký bằng email của người khác) phải chốt trước khi có màn hình dữ liệu sức khỏe; mục 17 (nội dung `/privacy`) cần duyệt; mục 14 cần tệp ICD-10; mục 19 (thành viên khi chủ hồ sơ bị khóa) chốt trước màn hình dữ liệu sức khỏe của Phase 3; mục 20 (quyền bác sĩ với mục tự khai) chốt trước phase đặt lịch; còn lại mục 7, 13, 16, 18.
 3. Phase 3: viết kế hoạch và duyệt trước khi code. Kế hoạch Phase 2 đã để lại cho phase này giao diện quản lý hồ sơ, dị ứng, bệnh nền, thành viên, chia sẻ, cùng shadcn/ui và TanStack Query.
 4. Việc phụ: ponytail, context-mode, GitHub (xem `../90-decisions-pending.md`).
 
