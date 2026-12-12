@@ -11,11 +11,19 @@ async function login(page: Page, { email, password }: Account) {
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
 }
 
-async function sessionCookies(page: Page) {
-  return (await page.context().cookies()).filter(({ name }) => name.startsWith('sb-'));
+async function sessionCookieNames(page: Page) {
+  return (await page.context().cookies()).map(({ name }) => name).filter((name) => name.startsWith('sb-'));
 }
 
 const alert = (page: Page) => page.locator('form').getByRole('alert');
+
+async function expectCleanLogin(page: Page) {
+  await expect(page.getByText(PATIENT_NAME)).toHaveCount(0);
+  await expect(page.getByText('Cổng bệnh nhân')).toHaveCount(0);
+  await expect(page.getByLabel('Email')).toHaveValue('');
+  await expect(page.getByLabel('Mật khẩu')).toHaveValue('');
+  await expect(alert(page)).toHaveText('');
+}
 
 test.describe('mỗi vai trò vào đúng cổng', () => {
   test('bệnh nhân', async ({ page }) => {
@@ -55,7 +63,7 @@ test('sai mật khẩu và email lạ cho cùng thông báo, giữ email', async
     await expect(page.getByLabel('Email')).toHaveValue(address);
     await expect(page).toHaveURL('/login');
   }
-  expect(await sessionCookies(page)).toEqual([]);
+  expect(await sessionCookieNames(page)).toEqual([]);
 });
 
 test('tài khoản bị khóa trước khi đăng nhập', async ({ page }) => {
@@ -63,7 +71,7 @@ test('tài khoản bị khóa trước khi đăng nhập', async ({ page }) => {
   await setActive(patient.id, false);
   await login(page, patient);
   await expect(alert(page)).toHaveText(LOCKED);
-  expect(await sessionCookies(page)).toEqual([]);
+  expect(await sessionCookieNames(page)).toEqual([]);
 });
 
 test('tài khoản bị khóa giữa phiên', async ({ page }) => {
@@ -82,16 +90,41 @@ test('tài khoản bị khóa giữa phiên', async ({ page }) => {
   await page.waitForTimeout(1000);
   await expect(page).toHaveURL('/login?error=locked');
   expect(documents).toEqual(['/patient', '/login']);
+  expect(await sessionCookieNames(page)).toEqual([]);
+
+  await setActive(patient.id, true);
+  await page.goto('/patient');
+  await expect(page).toHaveURL('/login');
+});
+
+test('liên kết báo khóa không đăng xuất người dùng hợp lệ', async ({ page }) => {
+  await login(page, await createPatient());
+  await expect(page).toHaveURL('/patient');
+  await page.goto('/login?error=locked');
+  await expect(page.getByRole('button', { name: 'Đăng nhập' })).toBeVisible();
+  await page.goto('/patient');
+  await expect(page).toHaveURL('/patient');
+  await expect(page.getByText(PATIENT_NAME)).toBeVisible();
 });
 
 test('đăng xuất', async ({ page }) => {
-  await login(page, await createPatient());
+  const patient = await createPatient();
+  await login(page, { email: `unknown-${patient.email}`, password: 'sai-mat-khau' });
+  await expect(alert(page)).toHaveText(WRONG_CREDENTIALS);
+  await page.getByLabel('Email').fill(patient.email);
+  await page.getByLabel('Mật khẩu').fill(patient.password);
+  await page.getByRole('button', { name: 'Đăng nhập' }).click();
+  await expect(page).toHaveURL('/patient');
+
   await page.getByRole('button', { name: 'Đăng xuất' }).click();
   await expect(page).toHaveURL('/login');
-  await expect(page.getByLabel('Email')).toHaveValue('');
-  await expect(page.getByLabel('Mật khẩu')).toHaveValue('');
-  await expect(page.getByText(PATIENT_NAME)).toBeHidden();
-  expect(await sessionCookies(page)).toEqual([]);
+  await expectCleanLogin(page);
+  expect(await sessionCookieNames(page)).toEqual([]);
+
+  await page.goBack();
+  await expect(page).toHaveURL('/login');
+  await expectCleanLogin(page);
+
   await page.goto('/patient');
   await expect(page).toHaveURL('/login');
 });

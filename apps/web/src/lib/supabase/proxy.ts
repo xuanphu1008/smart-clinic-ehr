@@ -1,4 +1,4 @@
-import type { Database } from "@smart-clinic/shared";
+import { type Database, fetchCurrentUser } from "@smart-clinic/shared";
 import { createServerClient } from "@supabase/ssr";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -29,7 +29,18 @@ export async function updateSession(request: NextRequest) {
     },
   );
 
-  await supabase.auth.getClaims();
+  const { data } = await supabase.auth.getClaims();
+
+  const { pathname, searchParams } = request.nextUrl;
+  if (data && pathname === "/login" && searchParams.get("error") === "locked") {
+    try {
+      if (!(await fetchCurrentUser(supabase))) {
+        await supabase.auth.signOut({ scope: "local" });
+      }
+    } catch (error) {
+      console.error(error);
+    }
+  }
 
   return response;
 }

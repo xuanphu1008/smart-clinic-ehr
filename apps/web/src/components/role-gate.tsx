@@ -1,5 +1,5 @@
 import type { AppRole } from "@smart-clinic/shared";
-import { logout } from "@/app/(auth)/actions";
+import { LogoutButton } from "@/components/logout-button";
 import { requireRole } from "@/lib/auth";
 
 export async function RoleGate({
@@ -15,11 +15,7 @@ export async function RoleGate({
     <>
       <header className="flex items-center justify-between gap-4 border-b px-6 py-3">
         <span>{user.fullName}</span>
-        <form action={logout}>
-          <button type="submit" className="rounded border px-3 py-1.5">
-            Đăng xuất
-          </button>
-        </form>
+        <LogoutButton />
       </header>
       <main className="p-6">{children}</main>
     </>
