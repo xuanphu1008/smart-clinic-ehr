@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(63);
+select plan(68);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"FEMALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -40,6 +40,7 @@ set local request.jwt.claims = '{"sub":"55555555-5555-5555-5555-555555555555","r
 select set_config('test.sched_d1_1',(select public.save_doctor_schedule('77777777-7777-7777-7777-777777777777',current_setting('test.dow1')::smallint,'08:00','12:00',30::smallint,1::smallint))::text,true);
 select set_config('test.sched_d1_2',(select public.save_doctor_schedule('77777777-7777-7777-7777-777777777777',current_setting('test.dow2')::smallint,'08:00','12:00',30::smallint,1::smallint))::text,true);
 select set_config('test.sched_d2_1',(select public.save_doctor_schedule('88888888-8888-8888-8888-888888888888',current_setting('test.dow1')::smallint,'08:00','12:00',30::smallint,5::smallint))::text,true);
+select is((select count(*)::int from public.audit_logs where action='CREATE' and entity='doctor_schedules' and entity_id in (current_setting('test.sched_d1_1'),current_setting('test.sched_d1_2'),current_setting('test.sched_d2_1'))),3,'save_doctor_schedule_insert: creating a schedule writes a CREATE audit row');
 reset role;
 
 set local role authenticated;
@@ -103,6 +104,7 @@ reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"55555555-5555-5555-5555-555555555555","role":"authenticated","user_role":"admin"}';
 select set_config('test.exc_leave',(select public.add_schedule_exception('77777777-7777-7777-7777-777777777777',current_setting('test.date2')::date,'Nghi phep ca ngay')::text),true);
+select is((select count(*)::int from public.audit_logs where action='CREATE' and entity='doctor_schedule_exceptions' and entity_id=current_setting('test.exc_leave')),1,'add_schedule_exception: creating an exception writes a CREATE audit row');
 reset role;
 
 set local role authenticated;
@@ -228,6 +230,7 @@ select lives_ok(
   format('select public.save_doctor_schedule(''77777777-7777-7777-7777-777777777777'',%s::smallint,''09:00'',''12:00'',30::smallint,1::smallint,%L)', current_setting('test.dow2'), current_setting('test.sched_d1_2')),
   'schedule_day_of_week_scoped: narrowing a different day shift ignores another day''s future booking'
 );
+select is((select count(*)::int from public.audit_logs where action='UPDATE' and entity='doctor_schedules' and entity_id=current_setting('test.sched_d1_2')),1,'schedule_day_of_week_scoped: updating a schedule writes an UPDATE audit row');
 reset role;
 
 insert into public.appointments (booking_code, profile_id, doctor_id, appointment_date, slot_start_time, slot_end_time, status) values
@@ -245,6 +248,7 @@ select lives_ok(
   format('select public.add_schedule_exception(''77777777-7777-7777-7777-777777777777'',%L,''Nghi dot xuat'',''08:00'',''09:00'',true)', current_setting('test.date3')),
   'exception_conflict_then_force: forced exception succeeds'
 );
+select is((select count(*)::int from public.audit_logs where action='CREATE' and entity='doctor_schedule_exceptions'),2,'exception_conflict_then_force: forced exception creation also writes a CREATE audit row');
 reset role;
 select is((select status::text from public.appointments where id=current_setting('test.appt_exc')::uuid),'CANCELLED','exception_conflict_then_force: conflicting appointment is CANCELLED');
 select is((select count(*)::int from public.notification_outbox where payload->>'appointment_id' = current_setting('test.appt_exc') and kind='APPOINTMENT_CANCELLED_BY_CLINIC'),1,'exception_conflict_then_force: a clinic-cancel notification row was written');
@@ -303,6 +307,7 @@ select lives_ok(
   format('select public.delete_schedule_exception(%L)', current_setting('test.exc_leave')),
   'admin_only_schedule_rpc: admin deletes the exception'
 );
+select is((select count(*)::int from public.audit_logs where action='DELETE' and entity='doctor_schedule_exceptions' and entity_id=current_setting('test.exc_leave')),1,'admin_only_schedule_rpc: deleting an exception writes a DELETE audit row');
 select throws_ok(
   format('select public.delete_schedule_exception(%L)', current_setting('test.exc_leave')),
   'P0001','EXCEPTION_NOT_FOUND','admin_only_schedule_rpc: deleting again reports not found'

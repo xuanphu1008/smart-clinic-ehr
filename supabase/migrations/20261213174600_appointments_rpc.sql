@@ -465,6 +465,7 @@ begin
     insert into public.doctor_schedules (doctor_id, day_of_week, start_time, end_time, slot_duration_minutes, max_patients_per_slot)
     values (p_doctor_id, p_day_of_week, p_start_time, p_end_time, p_slot_duration_minutes, p_max_patients_per_slot)
     returning id into v_id;
+    perform private.write_audit_log('CREATE', 'doctor_schedules', v_id::text, null);
   else
     update public.doctor_schedules
     set day_of_week = p_day_of_week,
@@ -475,6 +476,7 @@ begin
         updated_at = now()
     where id = p_id
     returning id into v_id;
+    perform private.write_audit_log('UPDATE', 'doctor_schedules', v_id::text, null);
   end if;
 
   return v_id;
@@ -517,6 +519,7 @@ begin
   insert into public.doctor_schedule_exceptions (doctor_id, exception_date, start_time, end_time, reason, created_by)
   values (p_doctor_id, p_exception_date, p_start_time, p_end_time, p_reason, auth.uid())
   returning id into v_id;
+  perform private.write_audit_log('CREATE', 'doctor_schedule_exceptions', v_id::text, null);
 
   if p_cancel_confirmed then
     for v_appt_id in
@@ -552,6 +555,7 @@ begin
   if not found then
     raise exception 'EXCEPTION_NOT_FOUND' using errcode = 'P0001';
   end if;
+  perform private.write_audit_log('DELETE', 'doctor_schedule_exceptions', p_id::text, null);
 end;
 $$;
 
