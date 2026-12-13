@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(37);
+select plan(38);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"FEMALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -146,12 +146,13 @@ update public.appointments set status='CHECKED_IN' where id='a5555555-5555-5555-
 select is((select count(*)::int from public.notification_outbox),1,'notify_on_status_change: one notification row after CONFIRMED to CHECKED_IN');
 select set_config('test.notif1',(select id::text from public.notification_outbox limit 1),true);
 select is((select kind from public.notification_outbox where id=current_setting('test.notif1')::uuid),'QUEUE_CALLED'::public.notification_kind,'notify_on_status_change: kind is QUEUE_CALLED');
-select ok(not ((select payload from public.notification_outbox where id=current_setting('test.notif1')::uuid) ? 'symptoms_note'),'notify_on_status_change: payload has no symptoms_note key');
+select is((select payload - 'appointment_id' - 'booking_code' - 'status' - 'queue_number' - 'slot_start_time' from public.notification_outbox where id=current_setting('test.notif1')::uuid),'{}'::jsonb,'notify_on_status_change: QUEUE_CALLED payload has exactly the 5 allowed keys, no more');
 
 set local request.jwt.claims = '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated","user_role":"receptionist"}';
 update public.appointments set status='CANCELLED', cancel_reason='Lich tam dung', cancelled_by='33333333-3333-3333-3333-333333333333' where id='a5555555-5555-5555-5555-555555555555';
 select is((select count(*)::int from public.notification_outbox),2,'notify_on_status_change: a second notification row after CHECKED_IN to CANCELLED');
 select is((select kind from public.notification_outbox where id<>current_setting('test.notif1')::uuid),'APPOINTMENT_CANCELLED_BY_CLINIC'::public.notification_kind,'notify_on_status_change: kind is APPOINTMENT_CANCELLED_BY_CLINIC when clinic staff cancels');
+select is((select payload - 'appointment_id' - 'booking_code' - 'status' - 'queue_number' - 'slot_start_time' from public.notification_outbox where id<>current_setting('test.notif1')::uuid),'{}'::jsonb,'notify_on_status_change: APPOINTMENT_CANCELLED_BY_CLINIC payload has exactly the 5 allowed keys, no more');
 set local request.jwt.claims = '';
 
 select throws_ok($$insert into public.appointments (booking_code, profile_id, doctor_id, appointment_date, slot_start_time, slot_end_time, queue_number) values ('BK-X003',current_setting('test.a_self')::uuid,'77777777-7777-7777-7777-777777777777',current_date,'15:00','15:30',1)$$,'23505',null,'queue_number_unique: duplicate doctor/date/queue_number rejected');
