@@ -128,3 +128,28 @@ test('đăng xuất', async ({ page }) => {
   await page.goto('/patient');
   await expect(page).toHaveURL('/login');
 });
+
+test('trang không tồn tại', async ({ page }) => {
+  const response = await page.goto('/khong-co');
+  expect(response?.status()).toBe(404);
+  await expect(page.getByRole('heading', { level: 1, name: 'Không tìm thấy trang' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Về trang chính' })).toHaveAttribute('href', '/');
+});
+
+test('không có thanh cuộn ngang ở điện thoại', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const expectNoHorizontalScroll = async (path: string) => {
+    await page.goto(path);
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const { scrollWidth, clientWidth } = await page.evaluate(() => ({
+      scrollWidth: document.documentElement.scrollWidth,
+      clientWidth: document.documentElement.clientWidth,
+    }));
+    expect(scrollWidth, path).toBeLessThanOrEqual(clientWidth);
+  };
+  await expectNoHorizontalScroll('/login');
+  await expectNoHorizontalScroll('/register');
+  await login(page, await createPatient());
+  await expect(page).toHaveURL('/patient');
+  await expectNoHorizontalScroll('/patient');
+});

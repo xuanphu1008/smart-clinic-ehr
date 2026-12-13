@@ -3,6 +3,10 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useActionState } from "react";
+import { SubmitButton } from "@/components/submit-button";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { login } from "../actions";
 
 const URL_ERRORS: Partial<Record<string, string>> = {
@@ -16,7 +20,7 @@ function UrlError() {
 }
 
 export default function Page() {
-  const [state, formAction, pending] = useActionState(login, {
+  const [state, formAction] = useActionState(login, {
     email: "",
     message: "",
   });
@@ -25,41 +29,35 @@ export default function Page() {
     <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-6 py-16">
       <h1 className="text-2xl font-semibold">Đăng nhập</h1>
       <form action={formAction} className="flex flex-col gap-4">
-        <div role="alert" className="text-red-700 dark:text-red-400">
+        <div role="alert" className="text-destructive">
           {state.message || (
             <Suspense>
               <UrlError />
             </Suspense>
           )}
         </div>
-        <label className="flex flex-col gap-1">
-          Email
-          <input
+        <Field>
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
             name="email"
             type="email"
             autoComplete="username"
             required
             defaultValue={state.email}
-            className="rounded border px-3 py-2"
           />
-        </label>
-        <label className="flex flex-col gap-1">
-          Mật khẩu
-          <input
+        </Field>
+        <Field>
+          <Label htmlFor="password">Mật khẩu</Label>
+          <Input
+            id="password"
             name="password"
             type="password"
             autoComplete="current-password"
             required
-            className="rounded border px-3 py-2"
           />
-        </label>
-        <button
-          type="submit"
-          disabled={pending}
-          className="rounded bg-foreground px-4 py-2 text-background disabled:opacity-50"
-        >
-          Đăng nhập
-        </button>
+        </Field>
+        <SubmitButton size="lg">Đăng nhập</SubmitButton>
       </form>
       <p>
         Chưa có tài khoản?{" "}

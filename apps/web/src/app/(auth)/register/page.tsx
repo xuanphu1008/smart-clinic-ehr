@@ -1,21 +1,26 @@
 "use client";
 
-import type { RegisterInput } from "@smart-clinic/shared";
 import Link from "next/link";
 import { useActionState } from "react";
-import { register } from "../actions";
-
-const INPUT_CLASS = "rounded border px-3 py-2";
-const ERROR_CLASS = "text-sm text-red-700 dark:text-red-400";
+import { SubmitButton } from "@/components/submit-button";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  NativeSelect,
+  NativeSelectOption,
+} from "@/components/ui/native-select";
+import { register, type RegisterValues } from "../actions";
 
 export default function Page() {
-  const [state, formAction, pending] = useActionState(register, {
+  const [state, formAction] = useActionState(register, {
     sent: false,
     message: "",
     errors: {},
     values: {
       fullName: "",
       email: "",
+      password: "",
       dateOfBirth: "",
       gender: "",
       phone: "",
@@ -24,13 +29,13 @@ export default function Page() {
   });
   const { errors, values } = state;
 
-  const errorProps = (name: keyof RegisterInput) => ({
+  const errorProps = (name: keyof RegisterValues) => ({
     "aria-invalid": name in errors,
     "aria-describedby": name in errors ? `${name}-error` : undefined,
   });
-  const errorText = (name: keyof RegisterInput) =>
+  const errorText = (name: keyof RegisterValues) =>
     errors[name] && (
-      <p id={`${name}-error`} className={ERROR_CLASS}>
+      <p id={`${name}-error`} className="text-sm text-destructive">
         {errors[name]}
       </p>
     );
@@ -41,102 +46,97 @@ export default function Page() {
       <div role="status">{state.sent && state.message}</div>
       {!state.sent && (
         <form action={formAction} noValidate className="flex flex-col gap-4">
-          <div role="alert" className="text-red-700 dark:text-red-400">
+          <div role="alert" className="text-destructive">
             {state.message}
           </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="fullName">Họ và tên</label>
-            <input
+          <Field>
+            <Label htmlFor="fullName">Họ và tên</Label>
+            <Input
               id="fullName"
               name="fullName"
               autoComplete="name"
               required
               defaultValue={values.fullName}
-              className={INPUT_CLASS}
               {...errorProps("fullName")}
             />
             {errorText("fullName")}
-          </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="email">Email</label>
-            <input
+          </Field>
+          <Field>
+            <Label htmlFor="email">Email</Label>
+            <Input
               id="email"
               name="email"
               type="email"
               autoComplete="username"
               required
               defaultValue={values.email}
-              className={INPUT_CLASS}
               {...errorProps("email")}
             />
             {errorText("email")}
-          </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="password">Mật khẩu (ít nhất 8 ký tự)</label>
-            <input
+          </Field>
+          <Field>
+            <Label htmlFor="password">Mật khẩu (ít nhất 8 ký tự)</Label>
+            <Input
               id="password"
               name="password"
               type="password"
               autoComplete="new-password"
               required
-              className={INPUT_CLASS}
               {...errorProps("password")}
             />
             {errorText("password")}
-          </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="dateOfBirth">Ngày sinh</label>
-            <input
+          </Field>
+          <Field>
+            <Label htmlFor="dateOfBirth">Ngày sinh</Label>
+            <Input
               id="dateOfBirth"
               name="dateOfBirth"
               type="date"
               autoComplete="bday"
               required
               defaultValue={values.dateOfBirth}
-              className={INPUT_CLASS}
               {...errorProps("dateOfBirth")}
             />
             {errorText("dateOfBirth")}
-          </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="gender">Giới tính</label>
-            <select
+          </Field>
+          <Field>
+            <Label htmlFor="gender">Giới tính</Label>
+            <NativeSelect
               key={values.gender}
               id="gender"
               name="gender"
               required
               defaultValue={values.gender}
-              className={INPUT_CLASS}
+              className="w-full"
               {...errorProps("gender")}
             >
-              <option value="">Chọn giới tính</option>
-              <option value="FEMALE">Nữ</option>
-              <option value="MALE">Nam</option>
-              <option value="OTHER">Khác</option>
-            </select>
+              <NativeSelectOption value="">Chọn giới tính</NativeSelectOption>
+              <NativeSelectOption value="FEMALE">Nữ</NativeSelectOption>
+              <NativeSelectOption value="MALE">Nam</NativeSelectOption>
+              <NativeSelectOption value="OTHER">Khác</NativeSelectOption>
+            </NativeSelect>
             {errorText("gender")}
-          </div>
-          <div className="flex flex-col gap-1">
-            <label htmlFor="phone">Số điện thoại (không bắt buộc)</label>
-            <input
+          </Field>
+          <Field>
+            <Label htmlFor="phone">Số điện thoại (không bắt buộc)</Label>
+            <Input
               id="phone"
               name="phone"
               type="tel"
               autoComplete="tel"
               defaultValue={values.phone}
-              className={INPUT_CLASS}
               {...errorProps("phone")}
             />
             {errorText("phone")}
-          </div>
-          <div className="flex flex-col gap-1">
+          </Field>
+          <Field>
             <label className="flex items-start gap-2">
               <input
                 name="consent"
                 type="checkbox"
                 required
                 defaultChecked={values.consent}
-                className="mt-1"
+                className="mt-1 size-4 accent-primary"
                 {...errorProps("consent")}
               />
               <span>
@@ -148,14 +148,8 @@ export default function Page() {
               </span>
             </label>
             {errorText("consent")}
-          </div>
-          <button
-            type="submit"
-            disabled={pending}
-            className="rounded bg-foreground px-4 py-2 text-background disabled:opacity-50"
-          >
-            Đăng ký
-          </button>
+          </Field>
+          <SubmitButton size="lg">Đăng ký</SubmitButton>
         </form>
       )}
       <p>

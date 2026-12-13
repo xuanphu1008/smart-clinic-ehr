@@ -5,10 +5,10 @@ import {
   HOME_PATH_BY_ROLE,
   loginSchema,
   POLICY_VERSION,
-  type RegisterInput,
   registerSchema,
 } from "@smart-clinic/shared";
 import { redirect } from "next/navigation";
+import { fieldErrors, type FormState } from "@/lib/form";
 import { createClient, createCookielessClient } from "@/lib/supabase/server";
 
 export type LoginState = { email: string; message: string };
@@ -21,18 +21,26 @@ const LOGIN_ERRORS: Partial<Record<string, string>> = {
 
 const LOGIN_UNAVAILABLE = "Không đăng nhập được lúc này. Vui lòng thử lại sau.";
 
-export type RegisterState = {
-  sent: boolean;
-  message: string;
-  errors: Partial<Record<keyof RegisterInput, string>>;
-  values: {
-    fullName: string;
-    email: string;
-    dateOfBirth: string;
-    gender: string;
-    phone: string;
-    consent: boolean;
-  };
+export type RegisterValues = {
+  fullName: string;
+  email: string;
+  password: string;
+  dateOfBirth: string;
+  gender: string;
+  phone: string;
+  consent: boolean;
+};
+
+export type RegisterState = FormState<RegisterValues> & { sent: boolean };
+
+const EMPTY_REGISTER_VALUES: RegisterValues = {
+  fullName: "",
+  email: "",
+  password: "",
+  dateOfBirth: "",
+  gender: "",
+  phone: "",
+  consent: false,
 };
 
 export async function login(
@@ -81,9 +89,10 @@ export async function register(
   formData: FormData,
 ): Promise<RegisterState> {
   const text = (name: string) => String(formData.get(name) ?? "");
-  const values = {
+  const values: RegisterValues = {
     fullName: text("fullName"),
     email: text("email"),
+    password: "",
     dateOfBirth: text("dateOfBirth"),
     gender: text("gender"),
     phone: text("phone"),
@@ -95,14 +104,10 @@ export async function register(
     password: text("password"),
   });
   if (!input.success) {
-    const errors: RegisterState["errors"] = {};
-    for (const { path, message } of input.error.issues) {
-      errors[path[0] as keyof RegisterInput] ??= message;
-    }
     return {
       sent: false,
       message: "Vui lòng kiểm tra lại các ô được báo lỗi.",
-      errors,
+      errors: fieldErrors<RegisterValues>(input.error.issues),
       values,
     };
   }
@@ -142,14 +147,7 @@ export async function register(
     sent: true,
     message: "Kiểm tra hộp thư để xác nhận email.",
     errors: {},
-    values: {
-      fullName: "",
-      email: "",
-      dateOfBirth: "",
-      gender: "",
-      phone: "",
-      consent: false,
-    },
+    values: EMPTY_REGISTER_VALUES,
   };
 }
 

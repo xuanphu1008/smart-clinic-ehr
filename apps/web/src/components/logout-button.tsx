@@ -1,6 +1,7 @@
 "use client";
 
 import { logout } from "@/app/(auth)/actions";
+import { SubmitButton } from "@/components/submit-button";
 
 async function logoutAndReload() {
   await logout();
@@ -10,9 +11,7 @@ async function logoutAndReload() {
 export function LogoutButton() {
   return (
     <form action={logoutAndReload}>
-      <button type="submit" className="rounded border px-3 py-1.5">
-        Đăng xuất
-      </button>
+      <SubmitButton variant="outline">Đăng xuất</SubmitButton>
     </form>
   );
 }
