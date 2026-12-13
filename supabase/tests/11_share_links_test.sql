@@ -12,14 +12,15 @@ insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 insert into public.family_profiles (owner_user_id,full_name,date_of_birth,gender,relationship,insurance_number,phone) values
 ('11111111-1111-1111-1111-111111111111','Con A','2015-05-05','MALE','child','BH123','0900000002');
 insert into public.icd10_codes (code,name_vi) values ('J45','Hen phế quản') on conflict (code) do nothing;
+insert into public.active_ingredients (id,name) values ('aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','Ibuprofen thử');
 select set_config('test.a_self',(select id::text from public.family_profiles where owner_user_id='11111111-1111-1111-1111-111111111111' and relationship='self'),true);
 select set_config('test.a_child',(select id::text from public.family_profiles where full_name='Con A'),true);
 insert into public.profile_members (profile_id,user_id,status) values (current_setting('test.a_child')::uuid,'66666666-6666-6666-6666-666666666666','ACTIVE');
 insert into public.profile_health_info (profile_id,blood_type,height_cm,weight_kg) values (current_setting('test.a_child')::uuid,'O_POS',120,25);
-insert into public.profile_allergies (profile_id,allergen_text,reaction,severity,source,recorded_by,created_at,deleted_at) values
-(current_setting('test.a_child')::uuid,'ibuprofen','Nổi mẩn','SEVERE','DOCTOR','44444444-4444-4444-4444-444444444444','2020-01-02',null),
-(current_setting('test.a_child')::uuid,'Phấn hoa',null,null,'SELF_REPORTED','11111111-1111-1111-1111-111111111111','2020-01-01',null),
-(current_setting('test.a_child')::uuid,'Đã xóa',null,null,'SELF_REPORTED','11111111-1111-1111-1111-111111111111','2020-01-03',now());
+insert into public.profile_allergies (profile_id,ingredient_id,allergen_text,reaction,severity,source,recorded_by,created_at,deleted_at) values
+(current_setting('test.a_child')::uuid,'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa','ibuprofen','Nổi mẩn','SEVERE','DOCTOR','44444444-4444-4444-4444-444444444444','2020-01-02',null),
+(current_setting('test.a_child')::uuid,null,'Phấn hoa',null,null,'SELF_REPORTED','11111111-1111-1111-1111-111111111111','2020-01-01',null),
+(current_setting('test.a_child')::uuid,null,'Đã xóa',null,null,'SELF_REPORTED','11111111-1111-1111-1111-111111111111','2020-01-03',now());
 insert into public.profile_conditions (profile_id,condition_text,icd10_code,onset_date,source,recorded_by,created_at,deleted_at) values
 (current_setting('test.a_child')::uuid,'Hen','J45','2019-01-01','DOCTOR','44444444-4444-4444-4444-444444444444','2020-01-02',null),
 (current_setting('test.a_child')::uuid,'Cận thị',null,null,'SELF_REPORTED','11111111-1111-1111-1111-111111111111','2020-01-01',null),
@@ -92,7 +93,7 @@ set local role service_role;
 set local request.jwt.claims = '{"role":"service_role"}';
 select is(public.view_shared_profile(current_setting('test.t1'),'h1'),
 jsonb_build_object('status','OK','expires_at',(current_setting('test.l1')::jsonb->>'expires_at')::timestamptz,'profile',jsonb_build_object('full_name','Con A','birth_year',2015,'blood_type','O_POS',
-'allergies',jsonb_build_array(jsonb_build_object('allergen_text','Phấn hoa','reaction',null,'severity',null,'source','SELF_REPORTED'),jsonb_build_object('allergen_text','ibuprofen','reaction','Nổi mẩn','severity','SEVERE','source','DOCTOR')),
+'allergies',jsonb_build_array(jsonb_build_object('allergen_text','Phấn hoa','reaction',null,'severity',null,'source','SELF_REPORTED','ingredient_name',null),jsonb_build_object('allergen_text','ibuprofen','reaction','Nổi mẩn','severity','SEVERE','source','DOCTOR','ingredient_name','Ibuprofen thử')),
 'conditions',jsonb_build_array(jsonb_build_object('condition_text','Cận thị','icd10_code',null,'source','SELF_REPORTED'),jsonb_build_object('condition_text','Hen','icd10_code','J45','source','DOCTOR')))),'view_exact_shape: full profile, deleted rows left out');
 reset role;
 select is((select count(*)::int from pg_locks where locktype='advisory' and pid=pg_backend_pid()),1,'view holds one advisory lock until the transaction ends');

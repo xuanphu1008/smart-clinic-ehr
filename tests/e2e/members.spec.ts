@@ -159,6 +159,23 @@ test('mời, chấp nhận, xem, thu hồi', async ({ browser }) => {
   await m.context.close();
 });
 
+test('dòng đã gửi lời mời biến mất khi lời mời bị thu hồi', async ({ browser }) => {
+  const owner = await createPatient();
+  const member = await createPatient();
+  const profileId = await childProfile(owner.id);
+  const a = await session(browser, owner);
+
+  await a.page.goto(sharingUrl(profileId));
+  await invite(a.page, member.email);
+  const sent = a.page.getByRole('status').filter({ hasText: `Đã gửi lời mời tới ${member.email}.` });
+  await expect(sent).toBeVisible();
+  await a.page.getByRole('button', { name: `Thu hồi ${member.email}` }).click();
+  await a.page.getByRole('alertdialog').getByRole('button', { name: 'Thu hồi', exact: true }).click();
+  await expect(a.page.getByText('Chưa mời ai.')).toBeVisible();
+  await expect(sent).toHaveCount(0);
+  await a.context.close();
+});
+
 test('từ chối rồi mời lại', async ({ browser }) => {
   const owner = await createPatient();
   const member = await createPatient();

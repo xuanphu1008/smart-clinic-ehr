@@ -1,0 +1,194 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { z } from 'zod';
+import { Constants, type Database } from './database.types';
+
+export type ShareLink = {
+  id: string;
+  expiresAt: string;
+  createdAt: string;
+  viewCount: number;
+  lastViewedAt: string | null;
+};
+
+export type SharedProfile = {
+  fullName: string;
+  birthYear: number;
+  bloodType: Database['public']['Enums']['blood_type'];
+  allergies: {
+    allergenText: string;
+    reaction: string | null;
+    severity: Database['public']['Enums']['allergy_severity'] | null;
+    source: Database['public']['Enums']['record_source'];
+    ingredientName: string | null;
+  }[];
+  conditions: {
+    conditionText: string;
+    icd10Code: string | null;
+    source: Database['public']['Enums']['record_source'];
+  }[];
+};
+
+export type SharedProfileResult =
+  | { status: 'OK'; expiresAt: string; profile: SharedProfile }
+  | { status: 'INVALID' | 'RATE_LIMITED' | 'UNAVAILABLE' };
+
+const TOKEN_FORMAT = /^[A-Za-z0-9_-]{43}$/;
+const REQUEST_TIMEOUT_MS = 15_000;
+
+export const isShareToken = (value: unknown): value is string => typeof value === 'string' && TOKEN_FORMAT.test(value);
+
+const linkRows = z.array(
+  z.object({
+    id: z.guid(),
+    expires_at: z.string(),
+    created_at: z.string(),
+    view_count: z.number().int(),
+    last_viewed_at: z.string().nullable(),
+  }),
+);
+
+const createdRows = z.tuple([z.object({ id: z.guid(), token: z.string().regex(TOKEN_FORMAT), expires_at: z.string() })]);
+
+const sharedShape = z.object({
+  expires_at: z.string(),
+  profile: z.object({
+    full_name: z.string(),
+    birth_year: z.number().int(),
+    blood_type: z.enum(Constants.public.Enums.blood_type),
+    allergies: z.array(
+      z.object({
+        allergen_text: z.string(),
+        reaction: z.string().nullable(),
+        severity: z.enum(Constants.public.Enums.allergy_severity).nullable(),
+        source: z.enum(Constants.public.Enums.record_source),
+        ingredient_name: z.string().nullable(),
+      }),
+    ),
+    conditions: z.array(
+      z.object({
+        condition_text: z.string(),
+        icd10_code: z.string().nullable(),
+        source: z.enum(Constants.public.Enums.record_source),
+      }),
+    ),
+  }),
+});
+
+const vietnamTime = new Intl.DateTimeFormat('vi-VN', {
+  timeZone: 'Asia/Ho_Chi_Minh',
+  hour: '2-digit',
+  minute: '2-digit',
+  day: '2-digit',
+  month: '2-digit',
+  year: 'numeric',
+  hourCycle: 'h23',
+});
+
+export const formatVietnamTime = (iso: string) => vietnamTime.format(new Date(iso));
+
+export async function fetchShareLinks(client: SupabaseClient<Database>, profileId: string): Promise<ShareLink[]> {
+  const { data, error } = await client
+    .from('profile_share_links')
+    .select('id, expires_at, created_at, view_count, last_viewed_at')
+    .eq('profile_id', profileId)
+    .is('revoked_at', null)
+    .gt('expires_at', new Date().toISOString())
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+
+  const parsed = linkRows.safeParse(data);
+  if (!parsed.success) throw new Error('SHARE_LINKS_SHAPE');
+  return parsed.data.map((row) => ({
+    id: row.id,
+    expiresAt: row.expires_at,
+    createdAt: row.created_at,
+    viewCount: row.view_count,
+    lastViewedAt: row.last_viewed_at,
+  }));
+}
+
+export async function createShareLink(
+  client: SupabaseClient<Database>,
+  profileId: string,
+  minutes: 30 | 1440,
+): Promise<{ token: string; expiresAt: string }> {
+  const { data, error } = await client.rpc('create_share_link', {
+    p_profile_id: profileId,
+    p_duration_minutes: minutes,
+  });
+  if (error) throw error;
+
+  const parsed = createdRows.safeParse(data);
+  if (!parsed.success) throw new Error('SHARE_LINK_SHAPE');
+  return { token: parsed.data[0].token, expiresAt: parsed.data[0].expires_at };
+}
+
+export async function revokeShareLink(client: SupabaseClient<Database>, linkId: string): Promise<void> {
+  const { error } = await client.rpc('revoke_share_link', { p_link_id: linkId });
+  if (error) throw error;
+}
+
+async function errorCode(response: Response) {
+  try {
+    return (await response.json())?.error;
+  } catch {
+    return null;
+  }
+}
+
+export async function viewSharedProfile({
+  supabaseUrl,
+  publishableKey,
+  token,
+}: {
+  supabaseUrl: string;
+  publishableKey: string;
+  token: string;
+}): Promise<SharedProfileResult> {
+  if (!isShareToken(token)) return { status: 'INVALID' };
+
+  try {
+    const response = await fetch(`${supabaseUrl}/functions/v1/view-shared-profile`, {
+      method: 'POST',
+      headers: { apikey: publishableKey, 'content-type': 'application/json' },
+      body: JSON.stringify({ token }),
+      cache: 'no-store',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+
+    if (response.status === 404 && (await errorCode(response)) === 'SHARE_LINK_INVALID') return { status: 'INVALID' };
+    if (response.status === 429 && (await errorCode(response)) === 'SHARE_RATE_LIMITED') {
+      return { status: 'RATE_LIMITED' };
+    }
+    if (response.status !== 200) return { status: 'UNAVAILABLE' };
+
+    const parsed = sharedShape.safeParse(await response.json());
+    if (!parsed.success) return { status: 'UNAVAILABLE' };
+    const { profile } = parsed.data;
+    return {
+      status: 'OK',
+      expiresAt: parsed.data.expires_at,
+      profile: {
+        fullName: profile.full_name,
+        birthYear: profile.birth_year,
+        bloodType: profile.blood_type,
+        allergies: profile.allergies.map((a) => ({
+          allergenText: a.allergen_text,
+          reaction: a.reaction,
+          severity: a.severity,
+          source: a.source,
+          ingredientName: a.ingredient_name,
+        })),
+        conditions: profile.conditions.map((c) => ({
+          conditionText: c.condition_text,
+          icd10Code: c.icd10_code,
+          source: c.source,
+        })),
+      },
+    };
+  } catch {
+    return { status: 'UNAVAILABLE' };
+  }
+}
