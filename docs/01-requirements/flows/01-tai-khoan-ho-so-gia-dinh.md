@@ -1,7 +1,7 @@
 # Luồng 1: Tài khoản và hồ sơ sức khỏe gia đình (FR-01)
 
 - **Ngày**: 2026-12-12
-- **Trạng thái**: **đã chốt** (người dùng duyệt 2026-12-12; sửa 2026-12-13 theo kế hoạch Phase 2: mục 3, UC-01, UC-02, UC-04, UC-05, UC-08; sửa 2026-12-13 theo kế hoạch Phase 3: mục 2, UC-01, UC-02, UC-04, UC-05, UC-06, UC-08)
+- **Trạng thái**: **đã chốt** (người dùng duyệt 2026-12-12; sửa 2026-12-13 theo kế hoạch Phase 2: mục 3, UC-01, UC-02, UC-04, UC-05, UC-08; sửa 2026-12-13 theo kế hoạch Phase 3: mục 2, UC-01, UC-02, UC-04, UC-05, UC-06, UC-08; sửa 2026-12-13 theo kế hoạch Phase 4: mục 3, đóng `../../90-decisions-pending.md` mục 20)
 - **Căn cứ**: SRS 1.4 (FR-01, mục 3, mục 5, mục 7), ADR-0001, ADR-0002
 - **Thiết kế dữ liệu đi kèm**: `../../02-architecture/database-design.md`
 
@@ -33,13 +33,16 @@
 | Sửa thông tin hành chính | có | không | không | có (hồ sơ vãng lai) |
 | Xem nhóm máu, chiều cao, cân nặng, dị ứng, bệnh nền, bệnh án, xét nghiệm, đơn thuốc | có | có | có | không |
 | Ghi nhóm máu, chiều cao, cân nặng **tự khai** | có | không | không | không |
-| Thêm, sửa dị ứng và bệnh nền **tự khai** | có | không | có | không |
+| Thêm, sửa dị ứng và bệnh nền **tự khai** | có | không | không | không |
+| Tạo mục dị ứng, bệnh nền nguồn **`DOCTOR`** | không | không | chưa có hàm, để ở phase khám bệnh | không |
 | Sửa dữ liệu bác sĩ đã ký | không | không | không | không |
 | Xác nhận "Đã uống" / "Bỏ qua" | có | có | không | không |
 | Nhận thông báo | có | có | không | không |
 | Tạo, thu hồi liên kết chia sẻ; mời, thu hồi thành viên | có | không | không | không |
 
 "Bác sĩ đang điều trị": có lịch hẹn của hồ sơ với chính bác sĩ đó ở trạng thái `CONFIRMED`, `CHECKED_IN`, `IN_CONSULTATION`, `TESTING`, hoặc đã `COMPLETED` chưa quá 24 giờ. Ngoài khoảng đó bác sĩ chỉ xem các ca khám do chính mình thực hiện.
+
+Chốt theo ma trận RLS ở `../../02-architecture/database-design.md` mục 5 (`../../90-decisions-pending.md` mục 20, phương án b): bác sĩ đang điều trị chỉ **đọc** dị ứng và bệnh nền, không sửa hay xóa mục bệnh nhân tự khai; bác sĩ chỉ **tạo** mục nguồn `DOCTOR` của riêng mình. Phase 4 mới mở quyền đọc (`get_profile_health` nhận thêm `is_treating_doctor`); hàm tạo mục nguồn `DOCTOR` chưa có, để ở phase khám bệnh (luồng 3) vì cần bảng `medical_records`.
 
 ## 4. Các ca sử dụng
 

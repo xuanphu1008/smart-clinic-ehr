@@ -1,11 +1,12 @@
 # Kiểm thử
 
-Cập nhật 2026-12-13 (Phase 3). Trang này chỉ ghi những gì đã có trong kho.
+Cập nhật 2026-12-13 (Phase 4). Trang này chỉ ghi những gì đã có trong kho.
 
 ## Có gì
 | Loại | Nơi | Số lượng | Lệnh |
 |---|---|---|---|
-| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 12 tệp, 770 test | `npm run db:test` |
+| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 16 tệp, 910 test | `npm run db:test` |
+| Đặt lịch đồng thời (Postgres thật) | `scripts/concurrent-booking.mjs` | 1 kịch bản | `npm run test:concurrency` |
 | Đầu-cuối (Playwright) | `tests/e2e/` | 6 tệp, 124 test | `npm run test:e2e` |
 | Kiểm kiểu Edge Function (Deno) | `supabase/functions/` | 1 function | `npm run check:functions` |
 | Kiểm kiểu và lint TypeScript | toàn kho | | `npm run typecheck`, `npm run lint` |
@@ -28,6 +29,8 @@ npm run db:test
 
 **Đã chạy `test:e2e` thì phải `db:reset` trước khi `db:test`.** Kiểm thử đầu-cuối để lại tài khoản trong CSDL, còn nhiều test pgTAP đếm tổng số dòng nên sẽ hỏng. Thứ tự gọn nhất: `db:reset`, `db:test`, `test:e2e`.
 
+`npm run test:concurrency` (`scripts/concurrent-booking.mjs`, thêm ở Phase 4) mở nhiều kết nối Postgres thật, gọi `book_appointment` đồng thời vào cùng một slot `max_patients_per_slot = 1`, kiểm đúng một lượt đặt thành công và các lượt còn lại nhận `SLOT_FULL`. Cùng điều kiện với `db:test`: cần Supabase cục bộ đang chạy. Chạy ngay sau `db:test` (trước khi dữ liệu kiểm thử khác được tạo thêm).
+
 | Tệp | Phạm vi |
 |---|---|
 | `01`–`05` | Đăng ký, claim vai trò, RLS của `users`, `family_profiles`, đồng ý, nhật ký, thiết bị |
@@ -37,6 +40,10 @@ npm run db:test
 | `10` | Nhóm máu, chiều cao, cân nặng, dị ứng, bệnh nền |
 | `11` | Liên kết chia sẻ |
 | `12` | Quy tắc thành viên (chỉ mời tài khoản đã xác nhận email, `list_profile_members`, `list_my_invitations`, chủ bị khóa thì thành viên mất quyền, đồng bộ tên hồ sơ `self`, giới hạn độ dài) |
+| `13` | `staff_invitations`, `invite_staff`, `revoke_staff_invitation`, gán vai trò nhân viên qua `handle_new_user` |
+| `14` | `specialties`, `doctors`, quyền bác sĩ chỉ sửa `bio` của mình, quyền ghi đầy đủ của quản trị viên |
+| `15` | `doctor_schedules`, `doctor_schedule_exceptions`, `appointments`, `notification_outbox`, `is_treating_doctor`, view `appointments_for_reception` |
+| `16` | RPC lịch hẹn: `get_available_slots`, `book_appointment`, máy trạng thái (`check_in`, `call_patient`, `send_to_testing`, `complete_appointment`, `cancel_appointment`, `mark_no_shows`), quản trị ca làm việc và ngày nghỉ |
 
 ## Playwright
 ```
@@ -64,4 +71,4 @@ Ghi chú vận hành: edge runtime cục bộ không nạp lại function đã s
 `npm run check:functions` kiểm kiểu bằng Deno 2.1.4 (tải qua `npx`, lần đầu cần mạng). `npm run typecheck` không xét mã Deno. Hành vi của function được kiểm trong `share.spec.ts`. Trước khi triển khai còn một phép kiểm tay từ hai mạng khác nhau, ghi ở `../../supabase/README.md`.
 
 ## Trước khi báo xong một phase
-`npm ci`, `npm run lint`, `npm run typecheck`, `npm run check:functions`, `npm run build -w @smart-clinic/web`, `npm run db:reset`, `npm run db:test`, `npm run test:e2e`, `cd apps/mobile && npx expo-doctor`. Kết quả ghi ở `../04-progress/PROGRESS.md`.
+`npm ci`, `npm run lint`, `npm run typecheck`, `npm run check:functions`, `npm run build -w @smart-clinic/web`, `npm run db:reset`, `npm run db:test`, `npm run test:concurrency`, `npm run db:reset`, `npm run test:e2e`, `cd apps/mobile && npx expo-doctor`. Kết quả ghi ở `../04-progress/PROGRESS.md`.

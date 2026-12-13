@@ -16,6 +16,7 @@
 | Phase 1: khởi tạo mã nguồn | Xong (2026-12-12), đã gộp vào `main`, đã push (`origin/main` ở `9b70478`) | `../03-plans/2026-12-12-phase-1-khoi-tao-ma-nguon.md` | |
 | Phase 2: dữ liệu sức khỏe, chia sẻ hồ sơ, đăng nhập web | Xong (2026-12-13), đã gộp vào `main`, đã push (`origin/main` ở `9b70478`). Đã qua kiểm tra cuối phase và rà soát toàn nhánh | `../03-plans/2026-12-12-phase-2-suc-khoe-chia-se-dang-nhap.md` | Task 8 (nạp ICD-10) bỏ qua vì chưa có tệp, xem `../90-decisions-pending.md` mục 14 |
 | Phase 3: giao diện hồ sơ gia đình, dữ liệu sức khỏe, chia sẻ | Xong (2026-12-13), đã gộp vào `main` (pull request https://github.com/xuanphu1008/smart-clinic-ehr/pull/1). Đã qua kiểm tra cuối phase và rà soát toàn nhánh | `../03-plans/2026-12-13-phase-3-giao-dien-ho-so-suc-khoe.md` | |
+| Phase 4: tầng dữ liệu đặt lịch hẹn | Xong (2026-12-13) trên nhánh `feat/phase-4-lich-hen-du-lieu`, chưa gộp vào `main`. Chỉ CSDL + RPC, giao diện 4 vai trò để ở Phase 5 | `../03-plans/2026-12-13-phase-4-lich-hen-du-lieu.md` | Mục 7, 20 của `../90-decisions-pending.md` đã chốt; mục mới 24 (điều kiện "bệnh án đã ký" của `complete_appointment`, chờ luồng 3) |
 | Phân tích luồng nghiệp vụ, thiết kế CSDL | **Xong**: luồng 1–5 và thiết kế CSDL đã chốt (2026-12-12) | | `../01-requirements/flows/`, `../02-architecture/database-design.md` |
 
 ## Nhật ký
@@ -66,11 +67,19 @@
   - Dùng chung `Row`, `INVALID`, `GONE`, `useFieldIds`; xóa `ui/alert.tsx`, `ui/textarea.tsx`. Sửa ba câu tài liệu nói Back luôn tải lại trang sau khi thu hồi; ghi thứ tự triển khai (migration, function, web); sửa "chưa push" của Phase 1, 2.
   - Kiểm tra sau đợt sửa, đạt cả (đọc mã thoát từng lệnh): lint, typecheck, `check:functions`, build web, Playwright 124/124, pgTAP 770/770; `db:reset` trước và sau.
 - **2026-12-13**: người dùng duyệt, gộp `feat/phase-3-giao-dien-ho-so-suc-khoe` vào `main` (fast-forward) và đẩy `main` lên GitHub. Toàn bộ kiểm tra đã chạy lại từ `npm ci` trên commit 212b05e, đạt cả; sau đó chỉ đổi tài liệu nên không chạy lại.
+- **2026-12-13**: chốt cách tiết kiệm hạn mức Opus, đã đối chiếu tài liệu Claude Code: `model: opusplan`, `effortLevel: medium`, `CLAUDE_CODE_SUBAGENT_MODEL=sonnet`; bỏ `CLAUDE_CODE_SUBAGENT_MODEL_FORCE` vì nó bỏ qua `model` khai báo ở subagent và ép cả bước rà soát cuối nhánh xuống Sonnet. Thêm quy tắc 6 vào `CLAUDE.md`. Cấu hình mẫu ở `_skills-staging/settings.proposed.json` chờ người dùng chép vào `.claude/settings.json`. Chưa kiểm chứng: plan mode do Claude tự gọi có kích hoạt Opus như Shift+Tab không; thử một lần ở phase sau.
+- **2026-12-13**: người dùng duyệt kế hoạch Phase 4. Đã làm Task 1–5 trên nhánh `feat/phase-4-lich-hen-du-lieu`, theo `../03-plans/2026-12-13-phase-4-lich-hen-du-lieu.md`:
+  - CSDL: 4 migration mới `staff_accounts` (bảng `staff_invitations`, hàm `invite_staff`/`revoke_staff_invitation`, `handle_new_user` gán vai trò nhân viên từ lời mời còn hạn 7 ngày, đóng mục 7), `doctors_directory` (`specialties` 8 dòng khởi tạo, `doctors`, `current_doctor_id()`, bác sĩ chỉ sửa `bio` của mình qua trigger `guard_doctor_columns`), `appointments` (`doctor_schedules`, `doctor_schedule_exceptions`, `appointments`, `notification_outbox`, view `appointments_for_reception` chạy bằng quyền chủ view, `is_treating_doctor`, trigger `appointments_notify`), `appointments_rpc` (`get_available_slots`, `book_appointment`, `private.transition_appointment` cùng `cancel_appointment`/`check_in`/`call_patient`/`send_to_testing`/`complete_appointment`/`mark_no_shows`, `save_doctor_schedule`/`add_schedule_exception`/`delete_schedule_exception`, `get_profile_health` mở thêm cho `is_treating_doctor`, đóng mục 20 theo ma trận RLS).
+  - `scripts/concurrent-booking.mjs` và `npm run test:concurrency`: kiểm bằng kết nối Postgres thật, đúng một lượt đặt thành công trên slot `max_patients_per_slot = 1`.
+  - Kiểm thử trong kho: pgTAP 16 tệp, 910 test (4 tệp, 140 test mới: `13_staff_accounts_test.sql`, `14_doctors_directory_test.sql`, `15_appointments_test.sql`, `16_appointments_rpc_test.sql`).
+  - Rủi ro đã biết, chưa xử lý: `complete_appointment` chưa kiểm "bệnh án đã ký" vì `medical_records` (luồng 3) chưa xây; ghi mục 24 mới ở `../90-decisions-pending.md`.
+- **2026-12-13**: cập nhật tài liệu Phase 4 (Task 6): `database-design.md` (bảng bổ sung thứ 14 `staff_invitations`, mục 4.2 và ma trận mục 5 hết caveat "chưa có mã" với phần `is_treating_doctor` đã xây, ghi chú view `appointments_for_reception`), luồng 1 mục 3 (bác sĩ đang điều trị chỉ đọc, chỉ tạo mục nguồn `DOCTOR`, khớp ma trận RLS, đóng mục 20), `90-decisions-pending.md` (mục 7 và 20 chuyển "Đã chốt", thêm mục 24), `05-testing/README.md` (thêm `npm run test:concurrency`, 4 tệp pgTAP mới). **Chưa chạy**: kiểm tra từ trạng thái sạch, rà soát toàn nhánh cuối phase.
 
 ## Việc kế tiếp
-1. Người dùng chọn nội dung phase tiếp theo, rồi viết kế hoạch. Kho GitHub là kho công khai: kiểm tra trước khi push thêm.
-2. Còn chờ ở `../90-decisions-pending.md`: mục 14 cần tệp ICD-10; mục 20 (quyền bác sĩ với mục tự khai) chốt trước phase đặt lịch; mục 7, 13, 16, 18, 21, 22, 23.
-3. Việc phụ: ponytail, context-mode, GitHub (xem `../90-decisions-pending.md`).
+1. Chạy kiểm tra từ trạng thái sạch và rà soát toàn nhánh cuối Phase 4 (chưa làm), rồi người dùng duyệt gộp `feat/phase-4-lich-hen-du-lieu` vào `main`.
+2. Phase 5: giao diện 4 vai trò cho lịch hẹn (đặt lịch, hàng đợi, lễ tân, bác sĩ, quản trị ca làm việc) — Phase 4 mới có tầng dữ liệu.
+3. Còn chờ ở `../90-decisions-pending.md`: mục 14 cần tệp ICD-10; mục 13, 16, 18, 21, 22, 23, 24 (mục 24 mới: `complete_appointment` chưa kiểm "bệnh án đã ký", xử lý khi làm phase khám bệnh).
+4. Việc phụ: ponytail, context-mode, GitHub (xem `../90-decisions-pending.md`).
 
 ## Lưu ý cho phase sau
 - `cacheComponents` và `partialPrefetching` đang bật (mặc định của create-next-app): đọc cookie phải nằm trong `Suspense`.

@@ -1,7 +1,7 @@
 # Thiết kế cơ sở dữ liệu và chính sách RLS
 
 - **Ngày**: 2026-12-12
-- **Trạng thái**: **đã chốt** (luồng 1–5, 2026-12-12; sửa 2026-12-13 theo kế hoạch Phase 2 `../03-plans/2026-12-12-phase-2-suc-khoe-chia-se-dang-nhap.md` và Phase 3 `../03-plans/2026-12-13-phase-3-giao-dien-ho-so-suc-khoe.md`: mục 2, 3.2, 4.1 đến 4.4). Thay đổi sau này phải qua kế hoạch được duyệt và migration mới
+- **Trạng thái**: **đã chốt** (luồng 1–5, 2026-12-12; sửa 2026-12-13 theo kế hoạch Phase 2 `../03-plans/2026-12-12-phase-2-suc-khoe-chia-se-dang-nhap.md`, Phase 3 `../03-plans/2026-12-13-phase-3-giao-dien-ho-so-suc-khoe.md` (mục 2, 3.2, 4.1 đến 4.4) và Phase 4 `../03-plans/2026-12-13-phase-4-lich-hen-du-lieu.md` (mục 2, 4.2, 4.14 mới, mục 5)). Thay đổi sau này phải qua kế hoạch được duyệt và migration mới
 - **Căn cứ**: SRS 2.2 mục 5, ADR-0002 (kể cả phần bổ sung), ADR-0003, `../01-requirements/flows/01-tai-khoan-ho-so-gia-dinh.md`, `../01-requirements/flows/02-dat-lich-hang-doi.md`, `../01-requirements/flows/03-kham-benh-ke-don.md`, `../01-requirements/flows/04-ocr-nhac-thuoc.md`, `../01-requirements/flows/05-tro-ly-rag-thong-ke.md`
 
 ## 1. Quy ước chung
@@ -79,7 +79,7 @@ Chỉ mục: (`doctor_id`, `appointment_date`, `slot_start_time`) cho lịch hi�
 
 Hàm: `get_available_slots`, `book_appointment` (khóa tư vấn theo slot), `cancel_appointment`, `check_in` (khóa tư vấn theo bác sĩ và ngày), `call_patient`, `send_to_testing`, `complete_appointment`, `mark_no_shows` (việc `pg_cron` cuối ngày). Mọi chuyển trạng thái đi qua một hàm kiểm tra bảng chuyển hợp lệ (luồng 2 mục 4). Hằng số nghiệp vụ: hủy trước 2 giờ, đặt trước tối đa 30 ngày.
 
-View `appointments_for_reception`: mọi cột trừ `symptoms_note`, kèm họ tên hồ sơ và bác sĩ; dùng cho lễ tân và quản trị viên.
+View `appointments_for_reception`: mọi cột trừ `symptoms_note`, kèm họ tên hồ sơ và bác sĩ; dùng cho lễ tân và quản trị viên. Tạo với `security_invoker = false` (chạy bằng quyền chủ view, bỏ qua RLS của `appointments`), vì lễ tân không có policy đọc `appointments` theo hồ sơ hay theo bác sĩ; hàng rào truy cập duy nhất của view là mệnh đề `where (select private.app_role()) in ('receptionist','admin')` ngay trong định nghĩa view.
 
 Realtime: trigger phát Broadcast rút gọn lên kênh riêng tư `appointment:<id>` và `queue:<doctor_id>:<ngày>` (không tên, không `symptoms_note`); chính sách trên `realtime.messages` cho phép kênh `appointment:` với người xem được hồ sơ, kênh `queue:` với lễ tân và bác sĩ đó.
 
@@ -162,7 +162,7 @@ Hàm:
 - `set_knowledge_document_active(document_key, is_active)`: chỉ quản trị viên.
 - `match_knowledge(query_embedding, categories, metadata_filter, match_count, min_similarity)`: `security definer`, chỉ đọc đoạn `is_active`, trả `id`, `document_key`, `title`, `content`, `source`, `similarity`. Người dùng đăng nhập gọi được.
 
-## 4. Bảng bổ sung (13: 12 bảng đã duyệt 2026-12-12, `profile_health_info` đã duyệt 2026-12-13)
+## 4. Bảng bổ sung (14: 12 bảng đã duyệt 2026-12-12, `profile_health_info` đã duyệt 2026-12-13 theo Phase 2, `staff_invitations` thêm theo Phase 4)
 
 ### 4.1 `profile_members`
 | Cột | Kiểu | Ràng buộc |
@@ -187,7 +187,7 @@ Duy nhất một phần (`profile_id`, `user_id`) khi `status` là `INVITED` ho�
 - `delete_profile_allergy`: xóa mềm; người không phải chủ hồ sơ nhận `RECORD_NOT_FOUND`, để mã mục không cho biết mục có tồn tại.
 - Sửa hoặc xóa mục nguồn `DOCTOR` bị từ chối với `RECORD_LOCKED`. Mọi lần ghi có dòng `CREATE`, `UPDATE` hoặc `DELETE` trong `audit_logs`. Mô tả hoặc phản ứng quá dài bị từ chối với `TEXT_TOO_LONG`; hàm kiểm trước khi ghi, vì ràng buộc của bảng sẽ ghi cả dòng dữ liệu vào log máy chủ khi từ chối.
 
-Hàm cho bác sĩ (đọc khi `is_treating_doctor`, ghi nguồn `DOCTOR`) chưa có, thêm ở phase đặt lịch vì cần bảng `appointments`.
+`get_profile_health` (hàm đọc dùng chung cho 4.2, 4.3, 4.13 ở trên) mở thêm cho bác sĩ đang điều trị (`is_treating_doctor`) từ Phase 4, vì cần bảng `appointments`. Hàm ghi mục dị ứng, bệnh nền nguồn `DOCTOR` cho bác sĩ vẫn chưa có, để ở phase khám bệnh (luồng 3).
 
 ### 4.3 `profile_conditions`
 `id`, `profile_id`, `icd10_code` (FK `icd10_codes`, có thể trống), `condition_text` (not null, không để trắng), `onset_date`, `source`, `recorded_by`, `created_at`, `deleted_at`.
@@ -277,12 +277,18 @@ Hàm `check_red_flags(text)`: `security definer`, `stable`; chuẩn hóa văn b�
 
 Tách khỏi `family_profiles` để lễ tân và quản trị viên không đọc được nhóm máu, và để có chỗ lưu chiều cao, cân nặng theo FR-01.2. Đọc qua `get_profile_health` (4.2; hồ sơ chưa có dòng thì nhóm máu là `UNKNOWN`). Ghi qua `save_profile_health_info`: chỉ chủ hồ sơ, ghi đè cả ba giá trị, có dòng `CREATE` hoặc `UPDATE` trong `audit_logs`. Lỗi: `NOT_PROFILE_OWNER`; `BLOOD_TYPE_REQUIRED` khi nhóm máu là null; `MEASURE_OUT_OF_RANGE` khi chiều cao hoặc cân nặng, sau khi làm tròn một chữ số thập phân như lúc lưu, nằm ngoài khoảng ở bảng trên. Hàm kiểm trước khi ghi, vì khi ràng buộc của bảng từ chối thì Postgres ghi cả dòng dữ liệu vào log máy chủ; ràng buộc của bảng vẫn giữ làm lớp chặn cuối.
 
+### 4.14 `staff_invitations` (thêm theo Phase 4, đóng `../90-decisions-pending.md` mục 7)
+`id`, `email` (not null), `role` (`app_role`, chỉ `receptionist`, `doctor`, `admin`), `full_name` (not null), `invited_by` (FK `users`), `created_at`, `expires_at` (mặc định 7 ngày sau `created_at`), `consumed_at`, `consumed_user_id` (FK `users`). Chỉ mục duy nhất một phần trên `lower(email)` khi `consumed_at` trống, nên mỗi email chỉ có một lời mời còn hiệu lực.
+
+Lý do: tạo tài khoản nhân viên qua Auth admin API trước đây thất bại với `CONSENT_REQUIRED`, vì Auth chèn `auth.users` trước khi áp `app_metadata` nên trigger đăng ký thấy người dùng chưa có vai trò và coi là bệnh nhân. Từ Phase 4, `invite_staff(email, role, full_name)` (chỉ quản trị viên, ghi `CREATE` vào `audit_logs`) tạo một dòng chờ; `revoke_staff_invitation(id)` xóa lời mời chưa dùng (chỉ quản trị viên, ghi `DELETE`). `private.handle_new_user()` tra bảng này theo email trước khi gán vai trò: còn lời mời chưa hết hạn và chưa dùng thì gán `role`, `full_name` của lời mời rồi đánh dấu `consumed_at`, `consumed_user_id`; không có lời mời thì theo đường cũ (`app_metadata.app_role` hoặc mặc định `patient`). Chỉ quản trị viên đọc được bảng (policy `staff_invitations_select_admin`); không ai ghi thẳng, chỉ qua hai hàm trên.
+
 ## 5. Ma trận RLS
-Ký hiệu: R đọc, C tạo, U sửa, D xóa; "qua hàm" là chỉ ghi bằng RPC; với `profile_health_info`, `profile_allergies`, `profile_conditions` thì đọc cũng chỉ bằng RPC. "Hồ sơ xem được" là `can_view_profile`. Ma trận là thiết kế đầy đủ; các quyền dựa vào `is_treating_doctor` chưa có trong mã, thêm ở phase đặt lịch.
+Ký hiệu: R đọc, C tạo, U sửa, D xóa; "qua hàm" là chỉ ghi bằng RPC; với `profile_health_info`, `profile_allergies`, `profile_conditions` thì đọc cũng chỉ bằng RPC. "Hồ sơ xem được" là `can_view_profile`. Ma trận là thiết kế đầy đủ. Từ Phase 4, `is_treating_doctor` đã có trong mã (mục 2, 3.7) và dòng `profile_health_info` dưới đây đúng với mã (`get_profile_health` dùng hàm này). Các dòng khác còn dựa vào `is_treating_doctor` (`family_profiles`, `profile_allergies`/`profile_conditions`, `medical_records`, `lab_orders_and_results`, `prescriptions`/`prescription_items`, `medication_logs`) vẫn là thiết kế chưa có mã, vì bảng hoặc hàm tương ứng thuộc các phase sau (khám bệnh, kê đơn) chưa xây; `profile_allergies`/`profile_conditions` tồn tại nhưng hàm ghi nguồn `DOCTOR` cho bác sĩ chưa có, để ở phase khám bệnh (luồng 3).
 
 | Bảng | patient (chủ hoặc thành viên) | receptionist | doctor | admin |
 |---|---|---|---|---|
 | `users` | R/U dòng của mình (trừ `role`, `is_active`, `email`) | R dòng của mình, họ tên người đặt lịch; không tự sửa | R dòng của mình; không tự sửa | R/U tất cả |
+| `staff_invitations` | không | không | không | R; C/thu hồi qua hàm |
 | `family_profiles` | R hồ sơ xem được; chủ: C/U hành chính, D mềm | R/C/U hành chính (hồ sơ vãng lai); không thấy dữ liệu sức khỏe vì nằm ở bảng khác | R hồ sơ `is_treating_doctor` | R hành chính (không có dữ liệu sức khỏe) |
 | `profile_members` | chủ: R/C/U qua hàm; thành viên: R dòng của mình, chấp nhận/từ chối qua hàm | không | không | không |
 | `profile_health_info` | R hồ sơ xem được, chủ: C/U; đều qua hàm | không | R `is_treating_doctor`, qua hàm | không |
