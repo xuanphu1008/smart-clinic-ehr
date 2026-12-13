@@ -1,0 +1,133 @@
+import { spawn, execFileSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const SUPABASE_CLI = path.join(REPO_ROOT, 'node_modules/supabase/dist/supabase.js');
+const N = Number(process.env.CONCURRENT_BOOKINGS ?? process.argv[2] ?? 8);
+
+function write(sql) {
+  return execFileSync(process.execPath, [SUPABASE_CLI, 'db', 'query', sql], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+}
+
+function readJson(sql) {
+  const output = execFileSync(process.execPath, [SUPABASE_CLI, 'db', 'query', '--read-only', '-o', 'json', sql], {
+    cwd: REPO_ROOT,
+    encoding: 'utf8',
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  const parsed = JSON.parse(output);
+  return parsed.rows ?? parsed;
+}
+
+function runChild(sql) {
+  return new Promise((resolve) => {
+    const child = spawn(process.execPath, [SUPABASE_CLI, 'db', 'query', sql], {
+      cwd: REPO_ROOT,
+      stdio: ['ignore', 'pipe', 'pipe'],
+    });
+    let stdout = '';
+    let stderr = '';
+    child.stdout.on('data', (chunk) => { stdout += chunk; });
+    child.stderr.on('data', (chunk) => { stderr += chunk; });
+    child.on('close', (code) => resolve({ code, stdout, stderr }));
+  });
+}
+
+function insertAuthUser(id, email, appRole, fullName) {
+  write(`insert into auth.users (
+    instance_id, id, aud, role, email, email_confirmed_at,
+    raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+    confirmation_token, recovery_token, email_change, email_change_token_new
+  ) values (
+    '00000000-0000-0000-0000-000000000000', '${id}', 'authenticated', 'authenticated', '${email}', now(),
+    jsonb_build_object('provider', 'email', 'providers', jsonb_build_array('email'), 'app_role', '${appRole}', 'full_name', '${fullName}'),
+    '{}', now(), now(), '', '', '', ''
+  );`);
+}
+
+async function main() {
+  const stamp = randomUUID().slice(0, 8);
+
+  const specialtyId = randomUUID();
+  write(`insert into public.specialties (id, code, name) values ('${specialtyId}', 'CONC-${stamp}', 'Chuyen khoa kiem thu dong thoi');`);
+
+  const doctorUserId = randomUUID();
+  insertAuthUser(doctorUserId, `concurrency-doctor-${stamp}@test.local`, 'doctor', 'Bac Si Kiem Thu Dong Thoi');
+
+  const doctorId = randomUUID();
+  write(`insert into public.doctors (id, user_id, specialty_id) values ('${doctorId}', '${doctorUserId}', '${specialtyId}');`);
+
+  const receptionistUserId = randomUUID();
+  insertAuthUser(receptionistUserId, `concurrency-receptionist-${stamp}@test.local`, 'receptionist', 'Le Tan Kiem Thu Dong Thoi');
+
+  const [{ d: slotDate, dow: dayOfWeek }] = readJson(
+    `select ((now() at time zone 'Asia/Ho_Chi_Minh')::date + 1) as d, extract(dow from ((now() at time zone 'Asia/Ho_Chi_Minh')::date + 1))::int as dow;`,
+  );
+
+  write(`insert into public.doctor_schedules (doctor_id, day_of_week, start_time, end_time, slot_duration_minutes, max_patients_per_slot)
+    values ('${doctorId}', ${dayOfWeek}, '08:00:00', '08:30:00', 30, 1);`);
+
+  const profileIds = Array.from({ length: N }, () => randomUUID());
+  for (const [index, profileId] of profileIds.entries()) {
+    write(`insert into public.family_profiles (id, full_name, date_of_birth, gender, relationship, phone)
+      values ('${profileId}', 'Benh Nhan Vang Lai ${stamp}-${index}', '1990-01-01', 'MALE', 'other', '09${stamp}${index}');`);
+  }
+
+  const bookingSqlFor = (profileId) => `
+    select public.book_appointment('${profileId}', '${doctorId}', '${slotDate}', '08:00:00', null)
+    from (select set_config('request.jwt.claims', '{"sub":"${receptionistUserId}","role":"authenticated","user_role":"receptionist"}', true)) as _cfg;
+  `;
+
+  const results = await Promise.allSettled(profileIds.map((profileId) => runChild(bookingSqlFor(profileId))));
+
+  let successCount = 0;
+  let slotFullCount = 0;
+  const unexpected = [];
+
+  for (const result of results) {
+    if (result.status !== 'fulfilled') {
+      unexpected.push(`promise rejected: ${result.reason}`);
+      continue;
+    }
+    const { code, stdout, stderr } = result.value;
+    let parsed;
+    try {
+      parsed = JSON.parse(stdout);
+    } catch {
+      unexpected.push(`exit ${code} stdout khong phai JSON: ${stdout.trim()} stderr=${stderr.trim()}`);
+      continue;
+    }
+    if (code === 0 && typeof parsed.rows?.[0]?.book_appointment === 'string') {
+      successCount += 1;
+    } else if (code !== 0 && parsed.error?.message?.endsWith('error: SLOT_FULL')) {
+      slotFullCount += 1;
+    } else {
+      unexpected.push(`exit ${code} stdout=${stdout.trim()} stderr=${stderr.trim()}`);
+    }
+  }
+
+  console.log(`N=${N} success=${successCount} SLOT_FULL=${slotFullCount} unexpected=${unexpected.length}`);
+
+  if (unexpected.length > 0) {
+    console.error('Co ket qua khong mong doi:');
+    for (const line of unexpected) console.error(`  - ${line}`);
+    process.exit(1);
+  }
+  if (successCount !== 1 || slotFullCount !== N - 1) {
+    console.error(`Ket qua sai: can dung 1 thanh cong va ${N - 1} SLOT_FULL, nhan duoc ${successCount} thanh cong va ${slotFullCount} SLOT_FULL.`);
+    process.exit(1);
+  }
+
+  console.log('Dat trung slot dong thoi: dung 1 thanh cong, con lai deu SLOT_FULL.');
+}
+
+main().catch((error) => {
+  console.error(error);
+  process.exit(1);
+});
