@@ -79,9 +79,10 @@ export async function confirmAccount(
       }
     } else if (update.error) {
       logFailure("password", update.error);
-      await supabase.auth.updateUser({
+      const { error: fallbackError } = await supabase.auth.updateUser({
         password: randomBytes(32).toString("base64url"),
       });
+      if (fallbackError) logFailure("fallback", fallbackError);
       failure = "password";
     }
 
@@ -114,5 +115,5 @@ function logFailure(step: string, caught: unknown) {
     name?: string;
     status?: number;
   };
-  console.error(`confirm.${step}:`, code ?? name ?? "unknown", status ?? "");
+  console.error(`confirm.${step}:`, code || name || "unknown", status ?? "");
 }

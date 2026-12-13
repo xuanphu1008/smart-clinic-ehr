@@ -116,7 +116,7 @@ test('đăng ký trọn vẹn', async ({ page }) => {
 
   await confirmEmail(page, link, account.password);
   await expect(page).toHaveURL('/patient');
-  await expect(page.getByText(FULL_NAME, { exact: true })).toBeVisible();
+  await expect(page.getByRole('banner').getByText(FULL_NAME, { exact: true })).toBeVisible();
 
   const { users, profiles, consents } = await findAccount(account.email);
   expect(users).toHaveLength(1);
@@ -456,7 +456,7 @@ test('mở liên kết đã dùng', async ({ page }) => {
 
   await login(page, account);
   await expect(page).toHaveURL('/patient');
-  await expect(page.getByText(FULL_NAME, { exact: true })).toBeVisible();
+  await expect(page.getByRole('banner').getByText(FULL_NAME, { exact: true })).toBeVisible();
 });
 
 test('tài khoản bị khóa trước khi xác nhận', async ({ page }) => {

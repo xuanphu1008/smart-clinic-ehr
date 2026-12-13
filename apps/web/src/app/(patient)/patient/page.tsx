@@ -1,3 +1,74 @@
+import {
+  type ProfileSummary,
+  RELATIONSHIP_LABELS,
+  fetchProfiles,
+} from "@smart-clinic/shared";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { Suspense } from "react";
+import { buttonVariants } from "@/components/ui/button";
+import { requireRole } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+
+export const metadata: Metadata = {
+  title: "Hồ sơ gia đình – Smart Clinic",
+};
+
 export default function Page() {
-  return <h1>Cổng bệnh nhân</h1>;
+  return (
+    <Suspense fallback={<p>Đang tải…</p>}>
+      <ProfileList />
+    </Suspense>
+  );
+}
+
+function ProfileLink({ profile }: { profile: ProfileSummary }) {
+  return (
+    <li>
+      <Link
+        href={`/patient/profiles/${profile.id}`}
+        className="flex items-center justify-between gap-3 rounded-lg border bg-card p-4 hover:bg-muted"
+      >
+        <span className="min-w-0 break-words font-medium">
+          {profile.fullName}
+        </span>
+        <span className="shrink-0 text-sm text-muted-foreground">
+          {profile.isOwner ? RELATIONSHIP_LABELS[profile.relationship] : "chỉ xem"}
+        </span>
+      </Link>
+    </li>
+  );
+}
+
+async function ProfileList() {
+  const user = await requireRole("patient");
+  const profiles = await fetchProfiles(await createClient(), user.id);
+  const own = profiles.filter((profile) => profile.isOwner);
+  const shared = profiles.filter((profile) => !profile.isOwner);
+
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Hồ sơ gia đình</h1>
+        <Link href="/patient/profiles/new" className={buttonVariants()}>
+          Thêm hồ sơ
+        </Link>
+      </div>
+      <ul className="flex flex-col gap-2">
+        {own.map((profile) => (
+          <ProfileLink key={profile.id} profile={profile} />
+        ))}
+      </ul>
+      {shared.length > 0 && (
+        <section className="flex flex-col gap-2">
+          <h2 className="text-lg font-semibold">Được chia sẻ với bạn</h2>
+          <ul className="flex flex-col gap-2">
+            {shared.map((profile) => (
+              <ProfileLink key={profile.id} profile={profile} />
+            ))}
+          </ul>
+        </section>
+      )}
+    </div>
+  );
 }

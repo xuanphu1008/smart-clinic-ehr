@@ -29,7 +29,7 @@ test.describe('mỗi vai trò vào đúng cổng', () => {
   test('bệnh nhân', async ({ page }) => {
     await login(page, await createPatient());
     await expect(page).toHaveURL('/patient');
-    await expect(page.getByText(PATIENT_NAME)).toBeVisible();
+    await expect(page.getByRole('banner').getByText(PATIENT_NAME)).toBeVisible();
   });
 
   for (const [role, path] of [['receptionist', '/reception'], ['doctor', '/doctor'], ['admin', '/admin']] as const) {
@@ -52,7 +52,7 @@ test('bệnh nhân mở cổng quản trị thì về cổng của mình', async
   await expect(page).toHaveURL('/patient');
   await page.goto('/admin');
   await expect(page).toHaveURL('/patient');
-  await expect(page.getByText(PATIENT_NAME)).toBeVisible();
+  await expect(page.getByRole('banner').getByText(PATIENT_NAME)).toBeVisible();
 });
 
 test('sai mật khẩu và email lạ cho cùng thông báo, giữ email', async ({ page }) => {
@@ -77,7 +77,7 @@ test('tài khoản bị khóa trước khi đăng nhập', async ({ page }) => {
 test('tài khoản bị khóa giữa phiên', async ({ page }) => {
   const patient = await createPatient();
   await login(page, patient);
-  await expect(page.getByText(PATIENT_NAME)).toBeVisible();
+  await expect(page.getByRole('banner').getByText(PATIENT_NAME)).toBeVisible();
   await setActive(patient.id, false);
 
   const documents: string[] = [];
@@ -104,7 +104,7 @@ test('liên kết báo khóa không đăng xuất người dùng hợp lệ', as
   await expect(page.getByRole('button', { name: 'Đăng nhập' })).toBeVisible();
   await page.goto('/patient');
   await expect(page).toHaveURL('/patient');
-  await expect(page.getByText(PATIENT_NAME)).toBeVisible();
+  await expect(page.getByRole('banner').getByText(PATIENT_NAME)).toBeVisible();
 });
 
 test('đăng xuất', async ({ page }) => {

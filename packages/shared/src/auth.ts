@@ -40,17 +40,20 @@ export const passwordSchema: z.ZodType<string> = z
     'Mật khẩu quá dài. Vui lòng dùng mật khẩu ngắn hơn.',
   );
 
+export const dateOfBirthSchema: z.ZodType<string> = z.iso
+  .date('Vui lòng nhập ngày sinh hợp lệ.')
+  .refine((value) => value >= '1900-01-01' && value <= todayInVietnam(), 'Ngày sinh phải từ 01/01/1900 đến hôm nay.');
+
+export const genderSchema = z.enum(Constants.public.Enums.gender, 'Vui lòng chọn giới tính.');
+
+export const phoneSchema: z.ZodType<string> = z.string().regex(/^$|^(0|\+84)\d{9,10}$/, 'Số điện thoại không hợp lệ.');
+
 export const registerSchema: z.ZodType<RegisterInput> = z.object({
   fullName: z.string().trim().min(1, 'Vui lòng nhập họ và tên.').max(200, 'Họ và tên quá dài.'),
   email: z.email('Email không hợp lệ.'),
-  dateOfBirth: z.iso
-    .date('Vui lòng nhập ngày sinh hợp lệ.')
-    .refine((value) => value >= '1900-01-01' && value <= todayInVietnam(), 'Ngày sinh phải từ 01/01/1900 đến hôm nay.'),
-  gender: z.enum(Constants.public.Enums.gender, 'Vui lòng chọn giới tính.'),
-  phone: z
-    .string()
-    .regex(/^$|^(0|\+84)\d{9,10}$/, 'Số điện thoại không hợp lệ.')
-    .optional(),
+  dateOfBirth: dateOfBirthSchema,
+  gender: genderSchema,
+  phone: phoneSchema.optional(),
   consent: z.literal(true, 'Bạn cần đồng ý với chính sách xử lý dữ liệu.'),
 });
 

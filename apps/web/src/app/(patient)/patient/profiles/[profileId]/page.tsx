@@ -1,0 +1,97 @@
+import {
+  fetchProfile,
+  GENDER_LABELS,
+  RELATIONSHIP_LABELS,
+} from "@smart-clinic/shared";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { Badge } from "@/components/ui/badge";
+import { buttonVariants } from "@/components/ui/button";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { requireRole } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { DeleteProfileButton } from "../delete-profile-button";
+
+export const metadata: Metadata = {
+  title: "Hồ sơ – Smart Clinic",
+};
+
+export default function Page({
+  params,
+}: PageProps<"/patient/profiles/[profileId]">) {
+  return (
+    <Suspense fallback={<p>Đang tải…</p>}>
+      <ProfileDetail params={params} />
+    </Suspense>
+  );
+}
+
+function Row({ label, value }: { label: string; value: string }) {
+  return (
+    <div className="flex flex-wrap justify-between gap-x-4">
+      <dt className="text-muted-foreground">{label}</dt>
+      <dd className="break-words">{value}</dd>
+    </div>
+  );
+}
+
+async function ProfileDetail({
+  params,
+}: {
+  params: PageProps<"/patient/profiles/[profileId]">["params"];
+}) {
+  const { profileId } = await params;
+  const user = await requireRole("patient");
+  const profile = await fetchProfile(await createClient(), user.id, profileId);
+  if (!profile) notFound();
+
+  const dateOfBirth = profile.dateOfBirth.split("-").reverse().join("/");
+
+  return (
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+      <Link href="/patient" className="w-fit underline">
+        ← Hồ sơ gia đình
+      </Link>
+      <div className="flex flex-wrap items-center gap-3">
+        <h1 className="min-w-0 break-words text-2xl font-semibold">
+          {profile.fullName}
+        </h1>
+        <Badge variant="secondary">
+          {profile.isOwner ? RELATIONSHIP_LABELS[profile.relationship] : "Chỉ xem"}
+        </Badge>
+      </div>
+      <Card>
+        <CardHeader className="flex flex-row items-center justify-between gap-3">
+          <CardTitle>Thông tin hành chính</CardTitle>
+          {profile.isOwner && (
+            <Link
+              href={`/patient/profiles/${profile.id}/edit`}
+              aria-label="Sửa thông tin hành chính"
+              className={buttonVariants({ variant: "outline", size: "sm" })}
+            >
+              Sửa
+            </Link>
+          )}
+        </CardHeader>
+        <CardContent>
+          <dl className="flex flex-col gap-2">
+            <Row label="Ngày sinh" value={dateOfBirth} />
+            <Row label="Giới tính" value={GENDER_LABELS[profile.gender]} />
+            <Row label="Số điện thoại" value={profile.phone ?? "Chưa khai báo"} />
+            <Row
+              label="Số thẻ BHYT"
+              value={profile.insuranceNumber ?? "Chưa khai báo"}
+            />
+          </dl>
+        </CardContent>
+      </Card>
+      {profile.isOwner && profile.relationship !== "self" && (
+        <div>
+          <DeleteProfileButton profileId={profile.id} fullName={profile.fullName} />
+        </div>
+      )}
+    </div>
+  );
+}
