@@ -1,4 +1,9 @@
+import type { Metadata } from "next";
 import Link from "next/link";
+
+export const metadata: Metadata = {
+  title: "Không tìm thấy trang – Smart Clinic",
+};
 
 export default function NotFound() {
   return (

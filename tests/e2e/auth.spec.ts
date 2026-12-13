@@ -153,3 +153,12 @@ test('không có thanh cuộn ngang ở điện thoại', async ({ page }) => {
   await expect(page).toHaveURL('/patient');
   await expectNoHorizontalScroll('/patient');
 });
+
+test('mỗi trang có tiêu đề riêng', async ({ page }) => {
+  await page.goto('/login');
+  await expect(page).toHaveTitle('Đăng nhập – Smart Clinic');
+  await page.goto('/register');
+  await expect(page).toHaveTitle('Đăng ký – Smart Clinic');
+  await page.goto('/khong-co');
+  await expect(page).toHaveTitle('Không tìm thấy trang – Smart Clinic');
+});

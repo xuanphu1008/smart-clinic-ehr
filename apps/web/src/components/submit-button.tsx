@@ -5,12 +5,13 @@ import { Button } from "@/components/ui/button";
 
 export function SubmitButton({
   children,
+  disabled,
   ...props
 }: Omit<React.ComponentProps<typeof Button>, "type">) {
   const { pending } = useFormStatus();
 
   return (
-    <Button type="submit" disabled={pending || props.disabled} {...props}>
+    <Button {...props} type="submit" disabled={pending || disabled}>
       {children}
     </Button>
   );

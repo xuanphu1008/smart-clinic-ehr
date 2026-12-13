@@ -1,0 +1,70 @@
+"use client";
+
+import Link from "next/link";
+import { useSearchParams } from "next/navigation";
+import { Suspense, useActionState } from "react";
+import { SubmitButton } from "@/components/submit-button";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { login } from "../actions";
+
+const URL_ERRORS: Partial<Record<string, string>> = {
+  locked: "Tài khoản đã bị khóa. Vui lòng liên hệ phòng khám.",
+  confirm: "Liên kết xác nhận không hợp lệ hoặc đã hết hạn.",
+  unavailable: "Chưa mở được tài khoản lúc này. Vui lòng đăng nhập lại sau.",
+};
+
+function UrlError() {
+  return URL_ERRORS[useSearchParams().get("error") ?? ""];
+}
+
+export function LoginForm() {
+  const [state, formAction] = useActionState(login, {
+    email: "",
+    message: "",
+  });
+
+  return (
+    <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-6 py-16">
+      <h1 className="text-2xl font-semibold">Đăng nhập</h1>
+      <form action={formAction} className="flex flex-col gap-4">
+        <div role="alert" className="text-destructive">
+          {state.message || (
+            <Suspense>
+              <UrlError />
+            </Suspense>
+          )}
+        </div>
+        <Field>
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="username"
+            required
+            defaultValue={state.email}
+          />
+        </Field>
+        <Field>
+          <Label htmlFor="password">Mật khẩu</Label>
+          <Input
+            id="password"
+            name="password"
+            type="password"
+            autoComplete="current-password"
+            required
+          />
+        </Field>
+        <SubmitButton size="lg">Đăng nhập</SubmitButton>
+      </form>
+      <p>
+        Chưa có tài khoản?{" "}
+        <Link href="/register" className="underline">
+          Đăng ký
+        </Link>
+      </p>
+    </main>
+  );
+}
