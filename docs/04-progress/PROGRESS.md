@@ -14,7 +14,7 @@
 | Skill vercel-labs (4 skill) | Xong (2026-12-12), đã nằm trong `.claude/skills/` | n/a | `.claude/skills/SOURCES.md` |
 | Chỉnh cấu trúc thư mục | Xong (2026-12-12) | `../03-plans/2026-12-12-dieu-chinh-cau-truc-thu-muc.md` | `../02-architecture/repository-structure.md` |
 | Phase 1: khởi tạo mã nguồn | Xong (2026-12-12), đã gộp vào `main`, chưa push | `../03-plans/2026-12-12-phase-1-khoi-tao-ma-nguon.md` | |
-| Phase 2: dữ liệu sức khỏe, chia sẻ hồ sơ, đăng nhập web | Đã viết xong mã và tài liệu (2026-12-13) trên nhánh `feat/phase-2-suc-khoe-dang-nhap`, **chưa gộp, chưa push**. Đã qua kiểm tra cuối phase và rà soát toàn nhánh | `../03-plans/2026-12-12-phase-2-suc-khoe-chia-se-dang-nhap.md` | Task 8 (nạp ICD-10) bỏ qua vì chưa có tệp, xem `../90-decisions-pending.md` mục 14 |
+| Phase 2: dữ liệu sức khỏe, chia sẻ hồ sơ, đăng nhập web | Xong (2026-12-13), đã gộp vào `main`, chưa push. Đã qua kiểm tra cuối phase và rà soát toàn nhánh | `../03-plans/2026-12-12-phase-2-suc-khoe-chia-se-dang-nhap.md` | Task 8 (nạp ICD-10) bỏ qua vì chưa có tệp, xem `../90-decisions-pending.md` mục 14 |
 | Phân tích luồng nghiệp vụ, thiết kế CSDL | **Xong**: luồng 1–5 và thiết kế CSDL đã chốt (2026-12-12) | | `../01-requirements/flows/`, `../02-architecture/database-design.md` |
 
 ## Nhật ký
@@ -50,9 +50,10 @@
 - **2026-12-13**: cập nhật tài liệu theo mã Phase 2: `database-design.md`, SRS 2.1, luồng 1, `repository-structure.md`, `docs/05-testing/`, `docs/06-compliance/`, các README. Mục 10, 11, 12 ở `../90-decisions-pending.md` chuyển sang "Đã chốt"; thêm mục 14 đến 18. **Chưa chạy**: kiểm tra từ trạng thái sạch, quét bí mật, rà soát toàn nhánh.
 - **2026-12-13**: sửa theo rà soát toàn nhánh Phase 2: `save_profile_health_info` kiểm nhóm máu, chiều cao, cân nặng trước khi ghi để giá trị không vào log Postgres; `view_shared_profile` so hạn với giờ thật sau khi chờ khóa; lỗi tạm thời của Auth không còn hiện thành "Tài khoản đã bị khóa"; tắt log tham số Server Function khi chạy dev; họ tên tối đa 200 ký tự; thông báo đăng ký thành công được trình đọc màn hình đọc. Thêm mục 19, 20 và bổ sung mục 15, 18.1 ở `../90-decisions-pending.md`.
 - **2026-12-13**: kiểm tra cuối Phase 2 từ trạng thái sạch, tất cả đạt: `npm ci`, lint, typecheck, `check:functions`, build web, pgTAP 683/683, Playwright 31/31, expo-doctor 20/20. Quét bí mật trong tệp git theo dõi và `apps/web/.next/static`: không có khóa thật. Rà soát toàn nhánh không còn điểm nào cản việc gộp.
+- **2026-12-13**: người dùng duyệt, gộp `feat/phase-2-suc-khoe-dang-nhap` vào `main` trên máy (fast-forward), chưa push vì chưa có remote. Chạy lại toàn bộ kiểm tra trên `main` sau khi gộp, tất cả đạt: pgTAP 683/683, Playwright 31/31, expo-doctor 20/20.
 
 ## Việc kế tiếp
-1. Phase 2: người dùng quyết định gộp `feat/phase-2-suc-khoe-dang-nhap` vào `main` và push.
+1. Người dùng tạo kho GitHub (`../90-decisions-pending.md` mục 6) rồi push `main`.
 2. Người dùng xem `../90-decisions-pending.md`: mục 15 (đăng ký bằng email của người khác) phải chốt trước khi có màn hình dữ liệu sức khỏe; mục 17 (nội dung `/privacy`) cần duyệt; mục 14 cần tệp ICD-10; mục 19 (thành viên khi chủ hồ sơ bị khóa) chốt trước màn hình dữ liệu sức khỏe của Phase 3; mục 20 (quyền bác sĩ với mục tự khai) chốt trước phase đặt lịch; còn lại mục 7, 13, 16, 18.
 3. Phase 3: viết kế hoạch và duyệt trước khi code. Kế hoạch Phase 2 đã để lại cho phase này giao diện quản lý hồ sơ, dị ứng, bệnh nền, thành viên, chia sẻ, cùng shadcn/ui và TanStack Query.
 4. Việc phụ: ponytail, context-mode, GitHub (xem `../90-decisions-pending.md`).
@@ -61,7 +62,14 @@
 - `cacheComponents` và `partialPrefetching` đang bật (mặc định của create-next-app): đọc cookie phải nằm trong `Suspense`.
 - Trang trong cổng có hiển thị dữ liệu phải tự gọi `requireRole()`: quy tắc ở `../02-architecture/repository-structure.md`.
 - Sửa nội dung `/privacy` thì tăng `POLICY_VERSION`: `../06-compliance/README.md`.
-- Web chưa có trang lỗi tiếng Việt (`error.tsx`).
+- Web chưa có trang lỗi tiếng Việt (`error.tsx`); nút đăng xuất chưa có trạng thái chờ.
+- Khi Auth gặp sự cố: `/auth/confirm` vẫn báo liên kết không hợp lệ, `requireRole()` đưa về `/login` mà không báo lý do.
+- Dữ liệu tự khai: `reaction` nhận chuỗi chỉ có khoảng trắng, `onset_date` chưa có mốc nhỏ nhất, dị ứng và bệnh nền chưa giới hạn độ dài; giới hạn 200 ký tự của họ tên chỉ có ở form web.
+- Liên kết chia sẻ đã hết hạn hay thu hồi vẫn tính là một lần thử sai, và dòng `DENIED` không ghi đó là liên kết nào.
+- Trước khi triển khai: thêm `deno.lock` cho Edge Function, đo thời gian phản hồi khi đăng ký.
+- Kiểm thử còn thiếu: ngày sinh 1900-01-01, hai kết nối cùng chờ khóa khi xem liên kết, header CORS do function tự trả, khóa băm của `ip_hash`. Test đăng ký lặp có thể chập chờn trên máy chậm.
+- `search_icd10_codes` lặp lại điều kiện của policy đọc: sửa policy thì sửa cả hàm. Đổi từ điển `unaccent` thì phải dựng lại chỉ mục tìm không dấu.
+- `next dev` tự tạo lại `apps/web/AGENTS.md`: không commit tệp này.
 - Khi cổng có chuyển trang phía trình duyệt, kiểm lại việc xóa cookie của tài khoản bị khóa giữa phiên (hiện mới thử bằng tải lại trang).
 - Chạy `test:e2e` xong phải `db:reset` trước khi `db:test`: `../05-testing/README.md`.
 - `public.users.email` là bản sao lúc đăng ký, không đồng bộ khi email Auth đổi và không duy nhất; lời mời tra email ở `auth.users`.

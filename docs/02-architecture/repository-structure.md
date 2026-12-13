@@ -55,7 +55,7 @@ Lý do: chặn ở layout chỉ để điều hướng, không ngăn nội dung 
 ## Đã khởi tạo
 Phase 1 (2026-12-12): dự án Next.js, Expo, `supabase init`, `package.json` gốc và workspace. Trình quản lý gói chốt là **npm workspaces** (K1): `apps/*` và `packages/*`.
 
-Phase 2 (2026-12-13, nhánh `feat/phase-2-suc-khoe-dang-nhap`, chưa gộp): `supabase/functions/view-shared-profile`, `supabase/templates/`, `tests/e2e` (Playwright), trang đăng ký, đăng nhập và chặn sai cổng trong `apps/web`.
+Phase 2 (2026-12-13, đã gộp vào `main`): `supabase/functions/view-shared-profile`, `supabase/templates/`, `tests/e2e` (Playwright), trang đăng ký, đăng nhập và chặn sai cổng trong `apps/web`.
 
 ## Chưa làm
 Dự án Python (`services/ai`), `supabase/seed.sql`, `scripts/`, các Edge Function gửi thông báo đẩy và việc theo lịch.
