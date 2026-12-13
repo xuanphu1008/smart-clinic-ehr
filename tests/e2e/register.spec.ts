@@ -22,6 +22,8 @@ const CONFIRM_FAILED = 'Liên kết xác nhận không hợp lệ hoặc đã h�
 const INVALID_LINK = 'Liên kết không hợp lệ hoặc đã hết hạn.';
 const WRONG_LOGIN = 'Email hoặc mật khẩu không đúng.';
 const RESET_SENT = 'Nếu email này có tài khoản, thư đặt lại mật khẩu đang được gửi.';
+const REGISTRATION_NOTE =
+  'Sau khi đăng nhập, hãy kiểm tra họ tên và ngày sinh trong hồ sơ. Nếu đã đăng ký nhiều lần, hệ thống giữ thông tin của lần đầu.';
 const CONFIRM_SUBJECT = 'Xác nhận email Smart Clinic';
 const RECOVERY_SUBJECT = 'Đặt lại mật khẩu Smart Clinic';
 
@@ -111,6 +113,7 @@ test('đăng ký trọn vẹn', async ({ page }) => {
     await page.goto(link);
     await expect(page.getByRole('heading', { level: 1 })).toHaveText('Xác nhận email');
     await expect(page.getByText('Nếu bạn không đăng ký tài khoản này, hãy đóng trang.')).toBeVisible();
+    await expect(page.getByText(REGISTRATION_NOTE)).toBeVisible();
     expect(await hasSession(page)).toBe(false);
   }
 
@@ -215,6 +218,7 @@ test('quên mật khẩu trọn vẹn', async ({ page }) => {
   await page.goto(link);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText('Đặt lại mật khẩu');
   await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await expect(page.getByText(REGISTRATION_NOTE)).toHaveCount(0);
   await page.getByLabel('Mật khẩu mới').fill(fresh);
   await page.getByRole('button', { name: 'Đặt mật khẩu' }).click();
   await expect(page).toHaveURL('/patient');
@@ -508,4 +512,37 @@ test('lỗi khi gửi bằng bàn phím thì tiêu điểm về ô sai đầu ti
   await page.getByLabel('Email').fill('khong-phai-email');
   await submitWithKeyboard(page, 'Gửi thư đặt lại mật khẩu');
   await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toBeFocused();
+});
+
+test('đăng ký rồi sang đăng nhập và quay lại thì biểu mẫu trống', async ({ page }) => {
+  await register(page, newAccount());
+  await page.getByRole('link', { name: 'Đăng nhập' }).click();
+  await expect(page).toHaveURL('/login');
+  await page.getByRole('link', { name: 'Đăng ký' }).click();
+  await expect(page).toHaveURL('/register');
+  await expect(page.getByRole('status')).toHaveText('');
+  await expect(page.getByLabel('Họ và tên').filter({ visible: true })).toHaveValue('');
+  await expect(page.getByLabel('Email').filter({ visible: true })).toHaveValue('');
+  await expect(page.getByRole('button', { name: 'Đăng ký' })).toBeVisible();
+});
+
+test('đăng nhập sai rồi đi chỗ khác và quay lại thì không còn thông báo cũ', async ({ page }) => {
+  await login(page, newAccount());
+  await expect(alert(page)).toHaveText(WRONG_LOGIN);
+  await page.getByRole('link', { name: 'Đăng ký' }).click();
+  await expect(page).toHaveURL('/register');
+  await page.getByRole('link', { name: 'Đăng nhập' }).click();
+  await expect(page).toHaveURL('/login');
+  await expect(alert(page)).toHaveText('');
+  await expect(page.getByLabel('Email').filter({ visible: true })).toHaveValue('');
+});
+
+test('quên mật khẩu rồi đi chỗ khác và quay lại thì không còn thông báo đã gửi', async ({ page }) => {
+  expect((await requestReset(page, newAccount().email)).text).toContain(RESET_SENT);
+  await page.getByRole('link', { name: 'Đăng nhập' }).click();
+  await expect(page).toHaveURL('/login');
+  await page.getByRole('link', { name: 'Quên mật khẩu?' }).click();
+  await expect(page).toHaveURL('/forgot-password');
+  await expect(page.getByRole('status')).toHaveText('');
+  await expect(page.getByLabel('Email').filter({ visible: true })).toHaveValue('');
 });

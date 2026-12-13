@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useActionState, useId } from "react";
 import { FormFieldset } from "@/components/form-fieldset";
+import { FreshOnVisit } from "@/components/fresh-on-visit";
 import { SubmitButton } from "@/components/submit-button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -10,6 +11,14 @@ import { Label } from "@/components/ui/label";
 import { requestPasswordReset } from "../actions";
 
 export function ForgotPasswordForm() {
+  return (
+    <FreshOnVisit>
+      <ForgotPasswordFormFields />
+    </FreshOnVisit>
+  );
+}
+
+function ForgotPasswordFormFields() {
   const formId = useId();
   const fieldId = (name: string) => `${formId}-${name}`;
   const [state, formAction] = useActionState(requestPasswordReset, {

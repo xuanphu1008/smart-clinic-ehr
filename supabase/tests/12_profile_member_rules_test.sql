@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(47);
+select plan(52);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"FEMALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -160,5 +160,19 @@ select is_empty($$select * from public.list_profile_members(current_setting('tes
 reset role;
 select results_eq($$select (p.proname||':'||has_function_privilege('anon',p.oid,'execute')::text||':'||has_function_privilege('service_role',p.oid,'execute')::text||':'||has_function_privilege('authenticated',p.oid,'execute')::text) collate "default" from pg_proc p where p.pronamespace='public'::regnamespace and p.proname in ('list_profile_members','list_my_invitations') order by p.proname$$, array['list_my_invitations:false:false:true','list_profile_members:false:false:true'],'list functions executable only by authenticated');
 select is(has_function_privilege('authenticated','private.sync_self_profile_name()','execute') or has_function_privilege('anon','private.sync_self_profile_name()','execute') or has_function_privilege('service_role','private.sync_self_profile_name()','execute'),false,'sync trigger function not executable by api roles');
+reset role;
+set local session_replication_role = replica;
+insert into public.family_profiles (owner_user_id,full_name,date_of_birth,gender,relationship) values ('11111111-1111-1111-1111-111111111111',repeat('ế',250),'2015-05-05','MALE','child'),('11111111-1111-1111-1111-111111111111',repeat('ế',250),'2016-05-05','MALE','child');
+set local session_replication_role = origin;
+select set_config('test.legacy_edit',(select id::text from public.family_profiles where date_of_birth='2015-05-05' and char_length(full_name)=250),true);
+select set_config('test.legacy_delete',(select id::text from public.family_profiles where date_of_birth='2016-05-05' and char_length(full_name)=250),true);
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","user_role":"patient"}';
+select lives_ok($$update public.family_profiles set phone='0901234567' where id=current_setting('test.legacy_edit')::uuid$$,'legacy_long_name: other fields editable without renaming');
+select lives_ok($$select public.soft_delete_profile(current_setting('test.legacy_delete')::uuid)$$,'legacy_long_name: deletable');
+select throws_ok($$update public.family_profiles set full_name=repeat('ế',251) where id=current_setting('test.legacy_edit')::uuid$$,'P0001','FULL_NAME_TOO_LONG','legacy_long_name: renaming to over 200 still rejected');
+select lives_ok($$update public.family_profiles set full_name=repeat('ế',150) where id=current_setting('test.legacy_edit')::uuid$$,'legacy_long_name: renaming to 150 accepted');
+reset role;
+select is((select deleted_at is not null from public.family_profiles where id=current_setting('test.legacy_delete')::uuid),true,'legacy_long_name: delete took effect');
 select * from finish();
 rollback;

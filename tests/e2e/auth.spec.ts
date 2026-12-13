@@ -133,7 +133,7 @@ test('trang không tồn tại', async ({ page }) => {
   const response = await page.goto('/khong-co');
   expect(response?.status()).toBe(404);
   await expect(page.getByRole('heading', { level: 1, name: 'Không tìm thấy trang' })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Về trang chính' })).toHaveAttribute('href', '/');
+  await expect(page.getByRole('link', { name: 'Về trang chính' })).toHaveAttribute('href', '/patient');
 });
 
 test('không có thanh cuộn ngang ở điện thoại', async ({ page }) => {

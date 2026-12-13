@@ -11,7 +11,7 @@ import {
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
-import { fieldErrors, type FormState } from "@/lib/form";
+import { fieldErrors, type FormState, INVALID } from "@/lib/form";
 import { createClient } from "@/lib/supabase/server";
 import { ownedProfile } from "./owned-profile";
 
@@ -26,8 +26,6 @@ export type ProfileValues = {
 
 export type ProfileFormState = FormState<ProfileValues>;
 export type DeleteState = { message: string };
-
-const INVALID = "Vui lòng kiểm tra lại các ô được báo lỗi.";
 
 function readValues(formData: FormData): ProfileValues {
   const text = (name: string) => String(formData.get(name) ?? "");

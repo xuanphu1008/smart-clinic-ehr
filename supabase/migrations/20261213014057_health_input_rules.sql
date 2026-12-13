@@ -243,3 +243,40 @@ begin
   );
 end;
 $$;
+
+create or replace function private.guard_family_profile() returns trigger
+language plpgsql
+security invoker
+set search_path = ''
+as $$
+begin
+  if current_user = 'authenticated' then
+    if tg_op = 'INSERT' then
+      if new.deleted_at is not null then
+        raise exception 'FORBIDDEN_COLUMN' using errcode = 'P0001';
+      end if;
+    else
+      if (old.relationship = 'self') <> (new.relationship = 'self')
+        or (old.relationship = 'self' and new.owner_user_id is distinct from old.owner_user_id) then
+        raise exception 'SELF_PROFILE_LOCKED' using errcode = 'P0001';
+      end if;
+      if new.deleted_at is distinct from old.deleted_at then
+        raise exception 'FORBIDDEN_COLUMN' using errcode = 'P0001';
+      end if;
+      if old.owner_user_id is not null
+        and new.owner_user_id is distinct from old.owner_user_id
+        and private.app_role() is distinct from 'admin' then
+        raise exception 'FORBIDDEN_COLUMN' using errcode = 'P0001';
+      end if;
+    end if;
+  end if;
+  if (tg_op = 'INSERT' or new.full_name is distinct from old.full_name) and char_length(new.full_name) > 200 then
+    raise exception 'FULL_NAME_TOO_LONG' using errcode = 'P0001';
+  end if;
+  if new.date_of_birth > (now() at time zone 'Asia/Ho_Chi_Minh')::date then
+    raise exception 'DATE_OF_BIRTH_IN_FUTURE' using errcode = 'P0001';
+  end if;
+  new.updated_at := now();
+  return new;
+end;
+$$;

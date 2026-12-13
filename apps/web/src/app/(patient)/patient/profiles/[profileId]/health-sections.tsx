@@ -12,7 +12,7 @@ import { useId } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Row } from "./detail-row";
+import { Row } from "@/components/detail-row";
 
 const UNDECLARED = "Chưa khai báo";
 
@@ -134,7 +134,7 @@ function ConditionItem({
       <div className="flex flex-wrap gap-1">
         {condition.onsetDate && (
           <Badge variant="secondary">
-            {condition.onsetDate.split("-").reverse().join("/")}
+            Khởi phát {condition.onsetDate.split("-").reverse().join("/")}
           </Badge>
         )}
         {condition.source === "DOCTOR" && <Badge variant="outline">Bác sĩ ghi</Badge>}

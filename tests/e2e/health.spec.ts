@@ -151,7 +151,7 @@ test('bệnh nền', async ({ page }) => {
   await expect(page).toHaveURL(url);
   const list = page.getByRole('region', { name: 'Bệnh nền' });
   await expect(list.getByText('Hen phế quản')).toBeVisible();
-  await expect(list.getByText('01/01/2020')).toBeVisible();
+  await expect(list.getByText('Khởi phát 01/01/2020')).toBeVisible();
 
   await page.getByRole('link', { name: 'Sửa bệnh nền Hen phế quản' }).click();
   await field(page, 'Tên bệnh').fill('Hen phế quản nhẹ');
@@ -167,7 +167,7 @@ test('bệnh nền', async ({ page }) => {
   await field(page, 'Ngày khởi phát').fill('');
   await page.getByRole('button', { name: 'Lưu' }).click();
   await expect(list.getByText('Hen phế quản nhẹ')).toBeVisible();
-  await expect(list.getByText('01/01/2020')).toHaveCount(0);
+  await expect(list.getByText('Khởi phát 01/01/2020')).toHaveCount(0);
 
   await page.getByRole('link', { name: 'Sửa bệnh nền Hen phế quản nhẹ' }).click();
   await page.getByRole('button', { name: 'Xóa bệnh nền' }).click();
@@ -179,6 +179,31 @@ test('bệnh nền', async ({ page }) => {
   await expect(page).toHaveURL(url);
   await expect(list.getByText('Hen phế quản nhẹ')).toHaveCount(0);
   expect(readDatabase(`select count(*)::int as n from public.profile_conditions where profile_id = '${profileId}' and deleted_at is null`)).toEqual([{ n: 0 }]);
+});
+
+test('hộp thoại xóa không còn mở sau khi lùi rồi mở lại bản ghi', async ({ page }) => {
+  const { patient, url } = await openOwn();
+  await login(page, patient);
+  await page.goto(url);
+  await page.getByRole('link', { name: 'Thêm bệnh nền' }).click();
+  await field(page, 'Tên bệnh').fill('Hen');
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  await expect(page).toHaveURL(url);
+
+  await page.getByRole('link', { name: 'Sửa bệnh nền Hen' }).click();
+  await page.getByRole('button', { name: 'Xóa bệnh nền' }).click();
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await page.goBack();
+  await expect(page).toHaveURL(url);
+  await page.getByRole('link', { name: 'Sửa bệnh nền Hen' }).click();
+  await expect(page.getByRole('button', { name: 'Xóa bệnh nền' })).toBeVisible();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+
+  const trigger = page.getByRole('button', { name: 'Xóa bệnh nền' });
+  await trigger.click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Giữ lại' }).click();
+  await expect(page.getByRole('alertdialog')).toHaveCount(0);
+  await expect(trigger).toBeFocused();
 });
 
 test('sửa bệnh nền giữ mã ICD-10', async ({ page }) => {
@@ -195,7 +220,7 @@ test('sửa bệnh nền giữ mã ICD-10', async ({ page }) => {
   await page.getByRole('link', { name: 'Sửa bệnh nền Hen' }).click();
   await field(page, 'Ngày khởi phát').fill('2020-02-02');
   await page.getByRole('button', { name: 'Lưu' }).click();
-  await expect(page.getByText('02/02/2020')).toBeVisible();
+  await expect(page.getByText('Khởi phát 02/02/2020')).toBeVisible();
   expect(readDatabase(`select condition_text, icd10_code from public.profile_conditions where profile_id = '${profileId}'`)).toEqual([
     { condition_text: 'Hen', icd10_code: 'J45' },
   ]);

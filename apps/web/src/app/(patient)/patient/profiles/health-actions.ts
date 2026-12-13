@@ -15,7 +15,7 @@ import {
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
-import { badInputErrors, fieldErrors, type FormState } from "@/lib/form";
+import { badInputErrors, fieldErrors, type FormState, INVALID } from "@/lib/form";
 import { createClient } from "@/lib/supabase/server";
 import type { DeleteState } from "./actions";
 import { ownedProfile } from "./owned-profile";
@@ -39,8 +39,6 @@ export type ConditionValues = {
 export type HealthFormState = FormState<HealthValues>;
 export type AllergyFormState = FormState<AllergyValues>;
 export type ConditionFormState = FormState<ConditionValues>;
-
-const INVALID = "Vui lòng kiểm tra lại các ô được báo lỗi.";
 
 function text(formData: FormData, name: string) {
   return String(formData.get(name) ?? "");

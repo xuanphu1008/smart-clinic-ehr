@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useActionState, useId } from "react";
 import { FormFieldset } from "@/components/form-fieldset";
+import { FreshOnVisit } from "@/components/fresh-on-visit";
 import { SubmitButton } from "@/components/submit-button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -23,6 +24,14 @@ function UrlError() {
 }
 
 export function LoginForm() {
+  return (
+    <FreshOnVisit>
+      <LoginFormFields />
+    </FreshOnVisit>
+  );
+}
+
+function LoginFormFields() {
   const formId = useId();
   const fieldId = (name: string) => `${formId}-${name}`;
   const [state, formAction] = useActionState(login, {

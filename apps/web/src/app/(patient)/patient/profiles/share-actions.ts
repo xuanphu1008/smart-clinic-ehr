@@ -9,6 +9,7 @@ import {
 } from "@smart-clinic/shared";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
+import { GONE } from "@/lib/form";
 import { createClient } from "@/lib/supabase/server";
 import type { DeleteState } from "./actions";
 import { ownedProfile } from "./owned-profile";
@@ -21,7 +22,6 @@ export type CreateLinkResult = {
   expiresInSeconds: number;
 };
 
-const GONE = "Mục này không còn. Vui lòng tải lại trang.";
 const DURATIONS = { "30": 30, "1440": 1440 } as const;
 
 const FAILED = { id: "", token: "", expiresAt: "", expiresInSeconds: 0 };

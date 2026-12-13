@@ -1,9 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useId } from "react";
+import { useActionState } from "react";
 import { FormFieldset } from "@/components/form-fieldset";
+import { FreshOnVisit } from "@/components/fresh-on-visit";
 import { SubmitButton } from "@/components/submit-button";
+import { useFieldIds } from "@/components/use-field-ids";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,8 +16,14 @@ import {
 import { register, type RegisterValues } from "../actions";
 
 export function RegisterForm() {
-  const formId = useId();
-  const fieldId = (name: string) => `${formId}-${name}`;
+  return (
+    <FreshOnVisit>
+      <RegisterFormFields />
+    </FreshOnVisit>
+  );
+}
+
+function RegisterFormFields() {
   const [state, formAction] = useActionState(register, {
     sent: false,
     message: "",
@@ -31,16 +39,8 @@ export function RegisterForm() {
   });
   const { errors, values } = state;
 
-  const errorProps = (name: keyof RegisterValues) => ({
-    "aria-invalid": name in errors,
-    "aria-describedby": name in errors ? fieldId(`${name}-error`) : undefined,
-  });
-  const errorText = (name: keyof RegisterValues) =>
-    errors[name] && (
-      <p id={fieldId(`${name}-error`)} className="text-sm text-destructive">
-        {errors[name]}
-      </p>
-    );
+  const { fieldId, errorProps, errorText } =
+    useFieldIds<RegisterValues>(errors);
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-6 py-16">

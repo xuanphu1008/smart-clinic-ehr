@@ -1,3 +1,6 @@
+export const INVALID = "Vui lòng kiểm tra lại các ô được báo lỗi.";
+export const GONE = "Mục này không còn. Vui lòng tải lại trang.";
+
 export type FormState<V> = {
   message: string;
   errors: Partial<Record<keyof V, string>>;

@@ -11,7 +11,7 @@ import {
 } from "@smart-clinic/shared";
 import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
-import { fieldErrors, type FormState } from "@/lib/form";
+import { fieldErrors, type FormState, GONE } from "@/lib/form";
 import { createClient } from "@/lib/supabase/server";
 import type { DeleteState } from "./actions";
 import { ownedProfile } from "./owned-profile";
@@ -19,8 +19,6 @@ import { ownedProfile } from "./owned-profile";
 export type InviteValues = { email: string };
 export type InviteFormState = FormState<InviteValues> & { sentTo: string };
 export type RespondState = { message: string };
-
-const GONE = "Mục này không còn. Vui lòng tải lại trang.";
 
 export async function inviteMemberAction(
   _previous: InviteFormState,

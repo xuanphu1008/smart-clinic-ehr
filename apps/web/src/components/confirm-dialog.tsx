@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useLayoutEffect, useState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import {
   AlertDialog,
@@ -27,6 +27,8 @@ type Props = {
 export function ConfirmDialog({ trigger, ...props }: Props) {
   const [open, setOpen] = useState(false);
   const [locked, setLocked] = useState(false);
+
+  useLayoutEffect(() => () => setOpen(false), []);
 
   return (
     <AlertDialog

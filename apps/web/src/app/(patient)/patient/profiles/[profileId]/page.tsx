@@ -15,7 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { DeleteProfileButton } from "../delete-profile-button";
-import { Row } from "./detail-row";
+import { Row } from "@/components/detail-row";
 import { HealthSections } from "./health-sections";
 
 export const metadata: Metadata = {
