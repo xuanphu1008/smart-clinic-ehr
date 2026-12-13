@@ -41,3 +41,6 @@ supabase/.branches/
 # Kết quả chạy Playwright
 test-results/
 playwright-report/
+
+# Khong gian lam viec tam cua subagent-driven-development
+.superpowers/
