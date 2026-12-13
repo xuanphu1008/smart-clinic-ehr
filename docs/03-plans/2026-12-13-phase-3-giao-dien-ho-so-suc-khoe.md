@@ -3,7 +3,7 @@
 > **Dành cho agent thực thi:** BẮT BUỘC dùng skill superpowers:subagent-driven-development hoặc superpowers:executing-plans để làm theo từng task. Các bước dùng ô đánh dấu (`- [ ]`) để theo dõi.
 
 - **Ngày**: 2026-12-13
-- **Trạng thái**: đã duyệt (2026-12-13), đang làm
+- **Trạng thái**: xong (2026-12-13) trên nhánh `feat/phase-3-giao-dien-ho-so-suc-khoe`, chưa gộp vào `main`, chưa push
 
 **Mục tiêu:** Bệnh nhân dùng web để quản lý hồ sơ cả nhà: thông tin hành chính, nhóm máu, chiều cao, cân nặng, dị ứng, bệnh nền; mời người thân; tạo liên kết và mã QR cho bác sĩ tuyến ngoài xem. Người đăng ký trước bằng email của người khác không còn vào được tài khoản.
 

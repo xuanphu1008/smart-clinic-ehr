@@ -12,10 +12,11 @@ Các skill `healthcare-phi-compliance` và `hipaa-compliance` là mẫu tham kh�
 - Quyết định 586/QĐ-BYT (09/3/2026): kế hoạch triển khai bệnh án điện tử toàn quốc năm 2026; chỉ dùng làm bối cảnh.
 
 ## Chính sách dữ liệu và sự đồng ý
-- Trang `/privacy` (`apps/web/src/app/privacy/page.tsx`) là chính sách người đăng ký đồng ý. Phiên bản là `POLICY_VERSION` trong `packages/shared/src/auth.ts`, lưu vào `user_consents.policy_version` khi đăng ký.
-- **Sửa nội dung `/privacy` thì phải tăng `POLICY_VERSION` trong cùng commit**, nếu không bản ghi đồng ý cũ sẽ trỏ tới nội dung mà người dùng chưa đọc. Kiểm thử đầu-cuối ghi cứng phiên bản ở `tests/e2e/register.spec.ts` và `tests/e2e/support/local-stack.ts`, sửa theo.
+- Trang `/privacy` (`apps/web/src/app/privacy/page.tsx`) là chính sách người đăng ký đồng ý. Phiên bản là `POLICY_VERSION` trong `packages/shared/src/auth.ts`, lưu vào `user_consents.policy_version`. Hiện là `2026-12.2`. Sự đồng ý được ghi hai lần: khi đăng ký (trigger) và khi chủ email xác nhận ở trang `/auth/confirm` (chỉ với loại xác nhận email, không ghi khi đặt lại mật khẩu). Nếu bước ghi dòng thứ hai lỗi thì chỉ còn dòng của lúc đăng ký: chủ email thấy thông báo lỗi và đăng nhập được sau đó.
+- **Sửa nội dung `/privacy` thì phải tăng `POLICY_VERSION` trong cùng commit**, nếu không bản ghi đồng ý cũ sẽ trỏ tới nội dung mà người dùng chưa đọc. Kiểm thử ghi cứng phiên bản ở `tests/e2e/register.spec.ts`, `tests/e2e/members.spec.ts`, `tests/e2e/support/local-stack.ts` và `supabase/tests/01_identity_core_test.sql`, sửa theo.
 - Chưa có chức năng hỏi lại người đã đồng ý bản cũ.
-- Chưa chốt: nội dung trang (mục 17) và việc phải làm khi rút đồng ý (mục 16) ở `../90-decisions-pending.md`.
+- Nội dung trang đã chốt ở mục 17 (2026-12-13); trang chưa nêu đầu mối liên hệ và thời hạn lưu, xem điểm 18.9. Việc phải làm khi rút đồng ý (mục 16) chưa chốt. Cả hai ở `../90-decisions-pending.md`.
+- Khi triển khai: proxy ngược và máy chủ phải bỏ chuỗi truy vấn của `/auth/confirm` khỏi log, vì nó mang mã dùng một lần (điểm 18.8).
 
 ## AI và dữ liệu
 - Phát triển và demo: Gemini API Free Tier, chỉ dữ liệu giả lập. Triển khai thật: gói trả phí (ADR-0003).
@@ -33,3 +34,5 @@ Không tích hợp chữ ký số CA, không kết nối cổng giám định BH
 RLS trên mọi bảng có dữ liệu bệnh nhân; Storage riêng tư truy cập qua Signed URL dưới 15 phút; ẩn danh hóa trước khi gửi mô hình bên ngoài; nhật ký truy cập dữ liệu y tế (`audit_logs`), lưu sự đồng ý (`user_consents`); thiết kế ở `../02-architecture/database-design.md`.
 
 Đã có trong mã (Phase 2): nhóm máu, chiều cao, cân nặng, dị ứng, bệnh nền chỉ đọc và ghi qua hàm có kiểm quyền, mỗi lần có dòng trong `audit_logs`; liên kết chia sẻ có hạn, thu hồi được, CSDL chỉ giữ bản băm của mã; đổi vai trò và khóa tài khoản có nhật ký. Storage và phần AI chưa có trong mã.
+
+Thêm ở Phase 3: người được mời chỉ đọc được hồ sơ khi chủ hồ sơ còn hoạt động và vẫn là bệnh nhân; hàm đọc danh sách thành viên chỉ trả họ tên sau khi thành viên chấp nhận; trang `/share` lấy mã từ phần sau dấu `#` nên mã không vào log máy chủ hay header `Referer`; trang chứa dữ liệu cá nhân bị xóa khỏi màn hình khi rời trang để nút Back không hiện lại dữ liệu cũ; mật khẩu do người đăng ký trước đặt không còn dùng được sau khi chủ email đặt mật khẩu (giới hạn còn lại ở luồng 1 UC-01).

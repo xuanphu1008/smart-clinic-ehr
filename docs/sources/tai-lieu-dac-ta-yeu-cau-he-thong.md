@@ -5,9 +5,10 @@
 **Tên đề tài:** Xây dựng hệ thống đặt khám thông minh và quản lý hồ sơ sức khỏe điện tử đa nền tảng tích hợp trí tuệ nhân tạo  
 **Đơn vị thực hiện:** Khoa Công nghệ Thông tin - Trường Đại học Tài nguyên và Môi trường Hà Nội (HUNRE)  
 **Thời gian thực hiện:** Tháng 11/2026 – Tháng 02/2027  
-**Phiên bản tài liệu:** 2.1 (2026-12-13, **đã chốt**; thay đổi sau này phải qua kế hoạch được duyệt và ghi lịch sử)
+**Phiên bản tài liệu:** 2.2 (2026-12-13, **đã chốt**; thay đổi sau này phải qua kế hoạch được duyệt và ghi lịch sử)
 
 > **Lịch sử thay đổi**
+> - 2.2 (2026-12-13): theo kế hoạch Phase 3 đã duyệt (quyết định M14): FR-01.1 ghi đăng ký bằng email và mật khẩu, bỏ "số điện thoại", khớp quyết định 5 của luồng 1.
 > - 2.1 (2026-12-13): theo kế hoạch Phase 2 đã duyệt (quyết định L1): mục 5 chuyển `blood_type` khỏi `family_profiles` sang bảng mới số 30 `profile_health_info`, kèm chiều cao, cân nặng mà FR-01.2 yêu cầu.
 > - 2.0 (2026-12-12): **chốt SRS** sau khi chốt luồng 5: kho tri thức (FR-05.3, API 6.5), trợ lý RAG (AI-03, API 6.4), phân luồng triệu chứng (AI-02, API 6.2), thống kê quản trị (FR-05.4); `gemini-3.5-flash-lite` cho lý do phân luồng và diễn giải cảnh báo; bỏ OCR thẻ BHYT/CCCD khỏi AI-01; thêm bảng `triage_red_flag_rules`.
 > - 1.7 (2026-12-12): chốt luồng 4: OCR che định danh bằng PaddleOCR trước khi gửi Gemini, bỏ VietOCR; chuẩn hóa tên thuốc bằng `pg_trgm` trước, mô hình chỉ khi dưới ngưỡng; trạng thái liều `MISSED`, `CANCELLED`; xác nhận liều lũy đẳng; quy tắc thiết bị nhận nhắc; sửa API 6.1 và 6.3.1.
@@ -74,7 +75,7 @@ Hệ thống tổ chức theo mô hình **Monorepo**, tách biệt rõ ràng gi�
 ## 4. ĐẶC TẢ YÊU CẦU CHỨC NĂNG CHI TIẾT
 
 ### 4.1. Phân hệ Quản lý Tài khoản và Hồ sơ Sức khỏe Gia đình (`FR-01`)
-- **FR-01.1 Đăng ký & Xác thực:** Đăng ký tài khoản bằng email/số điện thoại, phân luồng giao diện tự động theo vai trò.
+- **FR-01.1 Đăng ký & Xác thực:** Đăng ký tài khoản bằng email, phân luồng giao diện tự động theo vai trò.
 - **FR-01.2 Quản lý đa hồ sơ thành viên (Multi-profile EHR):** Một tài khoản chính có thể tạo nhiều hồ sơ phụ (bản thân, con nhỏ, cha mẹ lớn tuổi) với đầy đủ thông tin hành chính, nhóm máu, chiều cao, cân nặng, tiền sử dị ứng thuốc/thức ăn và bệnh lý nền mạn tính. Người thân có điện thoại riêng tạo tài khoản riêng và được tài khoản chính liên kết vào đúng hồ sơ của họ; người thân chỉ xem và nhận thông báo của hồ sơ đó. Tài khoản chính thu hồi liên kết bất cứ lúc nào.
 - **FR-01.3 Dòng thời gian y tế tập trung (Medical Timeline):** Hiển thị toàn bộ lịch sử khám bệnh, kết quả xét nghiệm, đơn thuốc và tài liệu số hóa của từng thành viên theo trình tự thời gian.
 - **FR-01.4 Chia sẻ hồ sơ an toàn:** Tạo mã QR hoặc liên kết chia sẻ tạm thời (có thời hạn 30 phút hoặc 24 giờ) để bác sĩ tuyến ngoài xem nhanh tóm tắt tiền sử dị ứng và đơn thuốc đang dùng.

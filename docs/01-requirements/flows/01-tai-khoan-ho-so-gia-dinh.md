@@ -1,7 +1,7 @@
 # Luồng 1: Tài khoản và hồ sơ sức khỏe gia đình (FR-01)
 
 - **Ngày**: 2026-12-12
-- **Trạng thái**: **đã chốt** (người dùng duyệt 2026-12-12; sửa 2026-12-13 theo kế hoạch Phase 2: mục 3, UC-01, UC-02, UC-04, UC-05, UC-08)
+- **Trạng thái**: **đã chốt** (người dùng duyệt 2026-12-12; sửa 2026-12-13 theo kế hoạch Phase 2: mục 3, UC-01, UC-02, UC-04, UC-05, UC-08; sửa 2026-12-13 theo kế hoạch Phase 3: mục 2, UC-01, UC-02, UC-04, UC-05, UC-06, UC-08)
 - **Căn cứ**: SRS 1.4 (FR-01, mục 3, mục 5, mục 7), ADR-0001, ADR-0002
 - **Thiết kế dữ liệu đi kèm**: `../../02-architecture/database-design.md`
 
@@ -23,7 +23,7 @@
 - Dữ liệu sức khỏe gắn với hồ sơ (`family_profiles.id`), không gắn với tài khoản.
 - Không xóa cứng hồ sơ đã có dữ liệu y tế (xóa mềm). Không ai sửa hoặc xóa dữ liệu chuyên môn bác sĩ đã ký.
 - Tệp (ảnh đơn thuốc, kết quả, PDF) nằm trong bucket riêng tư, chỉ truy cập bằng Signed URL hết hạn sau 15 phút.
-- Lưu sự đồng ý xử lý dữ liệu sức khỏe khi đăng ký (`user_consents`, theo Nghị định 356/2025/NĐ-CP).
+- Lưu sự đồng ý xử lý dữ liệu sức khỏe hai lần: khi đăng ký và khi chủ email xác nhận (`user_consents`, theo Nghị định 356/2025/NĐ-CP).
 - Mọi lần đọc và thay đổi dữ liệu y tế ghi vào `audit_logs`.
 
 ## 3. Quyền với một hồ sơ
@@ -44,49 +44,57 @@
 ## 4. Các ca sử dụng
 
 ### UC-01 Đăng ký tài khoản bệnh nhân (FR-01.1)
-1. Nhập email, mật khẩu, họ tên, ngày sinh, giới tính (SĐT tùy chọn); đánh dấu đồng ý chính sách xử lý dữ liệu.
+1. Nhập email, họ tên, ngày sinh, giới tính (SĐT tùy chọn); đánh dấu đồng ý chính sách xử lý dữ liệu. Biểu mẫu không có ô mật khẩu: máy chủ tự sinh một mật khẩu ngẫu nhiên.
 2. Supabase Auth tạo người dùng, gửi email xác nhận.
 3. Trigger tạo dòng `users` (vai trò `patient`), hồ sơ `self`, và bản ghi `user_consents`, trong cùng một giao dịch. Lỗi bất kỳ bước nào thì đăng ký thất bại.
+4. Liên kết trong thư mở trang `/auth/confirm`. Mở trang không dùng mã; chủ email đặt mật khẩu, đánh dấu đồng ý lần hai rồi bấm nút thì mã mới bị dùng. Đặt mật khẩu xong, mật khẩu ngẫu nhiên của lần đăng ký đầu và mọi phiên cũ mất hiệu lực, hệ thống ghi thêm một dòng `user_consents` và đưa vào cổng bệnh nhân.
 
-Mật khẩu từ 8 ký tự, không quá 72 byte.
+Mật khẩu từ 8 ký tự, không quá 72 byte. Lý do bước 4: đã thử trên Auth cục bộ, mật khẩu của người đăng ký trước vẫn dùng được sau khi chủ email xác nhận; đặt mật khẩu ở trang xác nhận làm mật khẩu đó hết hiệu lực. Dòng đồng ý lần hai là bằng chứng của chính chủ email.
 
 Ngoại lệ:
 - Email đã có tài khoản: web hiện cùng thông báo như đăng ký mới ("Kiểm tra hộp thư để xác nhận email."), không tạo thêm tài khoản và không báo trùng, để người lạ không dò được email nào có tài khoản qua trang đăng ký (gọi thẳng API của Auth thì vẫn dò được, `../../90-decisions-pending.md` mục 18.5).
 - Chưa xác nhận email thì không đăng nhập được. Liên kết xác nhận có hiệu lực 1 giờ và dùng được một lần.
-- Người khác đăng ký trước bằng email không phải của họ: chưa có cách xử lý, xem `../../90-decisions-pending.md` mục 15.
+- Người khác đăng ký trước bằng email không phải của họ: không dùng được tài khoản vì không biết mật khẩu, và mật khẩu ngẫu nhiên mất hiệu lực khi chủ email đặt mật khẩu.
+- Giới hạn còn lại: nếu Auth không cập nhật được mật khẩu ở cả hai lần thử (một lần theo mật khẩu chủ email chọn, một lần theo mật khẩu ngẫu nhiên), hoặc phản hồi của bước xác nhận bị mất, thì mật khẩu do người đăng ký trước chọn (nếu gọi thẳng API của Auth) vẫn dùng được cho tới khi chủ email đặt lại mật khẩu. Lần xác nhận lỗi để lại đúng một dòng đồng ý, của lúc đăng ký; chủ email vẫn đăng nhập được sau khi đặt lại mật khẩu.
 
-### UC-02 Đăng nhập và điều hướng (FR-01.1)
+### UC-02 Đăng nhập, quên mật khẩu và điều hướng (FR-01.1)
+Quên mật khẩu: trang `/forgot-password` nhận email và luôn hiện cùng một thông báo, dù email có tài khoản hay không (chỉ khi không gọi được Auth mới báo lỗi). Thư dẫn tới cùng trang `/auth/confirm` ở UC-01, loại `recovery`, mọi vai trò dùng được. Đặt mật khẩu mới xong thì các phiên khác bị đăng xuất; lần đặt bị Auth từ chối thì mật khẩu cũ cũng bị thay bằng mật khẩu ngẫu nhiên. Trang đặt mật khẩu chỉ ghi nhận đồng ý với loại xác nhận email, không ghi khi đặt lại mật khẩu.
+
 Web điều hướng theo `user_role` vào `(patient)`, `(reception)`, `(doctor)`, `(admin)`. App di động chỉ cho `patient`. Tài khoản `is_active = false` bị chặn bởi RLS; web hiện "Tài khoản đã bị khóa. Vui lòng liên hệ phòng khám." và xóa phiên, kể cả khi bị khóa giữa phiên. Tài khoản bị đổi vai trò giữa phiên cũng thấy thông báo này cho tới khi đăng nhập lại.
 
 ### UC-03 Quản trị viên tạo tài khoản nhân viên
 Quản trị viên nhập email, họ tên, vai trò (`receptionist` hoặc `doctor`); bác sĩ kèm chuyên khoa, học vị, số chứng chỉ hành nghề, phòng. Edge Function (khóa `service_role`, chỉ khi người gọi là `admin`) mời qua email và tạo dòng `doctors`. Email đã có tài khoản thì từ chối (mỗi tài khoản một vai trò).
 
 ### UC-04 Quản lý hồ sơ thành viên (FR-01.2)
-1. Chủ tài khoản thêm hồ sơ: họ tên, ngày sinh, giới tính, quan hệ, số BHYT, SĐT. Nhóm máu, chiều cao, cân nặng khai riêng, lưu ở bảng `profile_health_info`.
+1. Chủ tài khoản thêm hồ sơ: họ tên, ngày sinh, giới tính, quan hệ, số BHYT, SĐT. Nhóm máu, chiều cao, cân nặng khai riêng, lưu ở bảng `profile_health_info`. Sửa họ tên của hồ sơ `self` thì `users.full_name` đổi theo, vì tên ở đầu trang và trong lời mời lấy từ đó.
 2. Thêm dị ứng (chọn hoạt chất trong danh mục hoặc nhập mô tả) và bệnh nền (chọn mã ICD-10 hoặc nhập mô tả); các mục này ghi nguồn "tự khai".
 3. Xóa hồ sơ là xóa mềm; không xóa được hồ sơ `self`.
 
-Ràng buộc: mỗi tài khoản đúng một hồ sơ `self` còn hiệu lực.
+Ràng buộc: mỗi tài khoản đúng một hồ sơ `self` còn hiệu lực. Giới hạn nhập kiểm trong hàm và trigger (lỗi `P0001`): họ tên 200 ký tự, chất gây dị ứng 200, phản ứng 500, bệnh nền 200; ngày khởi phát bệnh từ 01/01/1900; chiều cao 30 đến 250 cm, cân nặng 0,5 đến 300 kg. Lớp ứng dụng (`packages/shared`) kiểm thêm: số thẻ BHYT 10 đến 15 chữ và số, không bắt buộc; chiều cao và cân nặng tối đa một chữ số thập phân, nhập kiểu Việt Nam "55,5" được. Hồ sơ chưa khai dị ứng hay bệnh nền hiện "Chưa khai báo", không hiện như là không có. Hai thẻ mở cùng một mục rồi cùng lưu: lần lưu sau ghi đè lần trước, không có cảnh báo (`../../90-decisions-pending.md` mục 21).
 
 ### UC-05 Liên kết người thân có tài khoản riêng (FR-01.2, FR-04.2)
 1. Chủ hồ sơ nhập email tài khoản `patient` của người thân, chọn hồ sơ cần liên kết.
-2. Hệ thống tạo lời mời (`profile_members`, trạng thái `INVITED`) và báo cho người thân.
+2. Hệ thống tạo lời mời (`profile_members`, trạng thái `INVITED`). Chỉ nhận tài khoản đã xác nhận email. Người thân thấy lời mời ở trang `/patient` (chưa báo bằng email hay thông báo đẩy), kèm tên hồ sơ và tên chủ hồ sơ.
 3. Người thân chấp nhận thì trạng thái chuyển `ACTIVE`; từ đó người thân thấy hồ sơ này trong app (cạnh hồ sơ `self` của chính họ), nhận thông báo và xác nhận uống thuốc của hồ sơ này.
 4. Chủ hồ sơ thu hồi bất cứ lúc nào (`REVOKED`); thiết bị của người thân ngừng nhận thông báo của hồ sơ đó ngay.
+5. Chủ hồ sơ xem danh sách qua `list_profile_members`: chỉ thấy họ tên người được mời sau khi họ chấp nhận, trước đó chỉ thấy email. Người được mời xem lời mời qua `list_my_invitations`.
+6. Chủ hồ sơ bị khóa hoặc không còn là bệnh nhân thì thành viên cũng ngừng xem được; mở khóa thì quyền tự trở lại.
 
-Ngoại lệ: email không có tài khoản và email của nhân viên cùng trả một lỗi `MEMBER_EMAIL_NOT_FOUND`, để không lộ email nhân viên (vẫn biết được email nào có tài khoản bệnh nhân); mời trùng; người thân từ chối.
+Ngoại lệ: email không có tài khoản và email của nhân viên cùng trả một lỗi `MEMBER_EMAIL_NOT_FOUND`, để không lộ email nhân viên (vẫn biết được email nào có tài khoản bệnh nhân); mời trùng; người thân từ chối. Chủ hồ sơ mời lại người đã từ chối hoặc đã bị thu hồi được, không giới hạn số lần; chưa có cách chặn người mời, và thành viên không tự rời hồ sơ được (`../../90-decisions-pending.md` mục 22 và 23). Trang hồ sơ mà thành viên đã mở không đóng khi bị thu hồi: nội dung đổi ở lần tải kế tiếp; quay lại bằng nút Back thì trang tải lại.
 
 ### UC-06 Chuyển hồ sơ đang xem (FR-01.2)
-Giao diện giữ hồ sơ đang chọn; mọi truy vấn kèm `profile_id`; RLS chỉ trả dữ liệu hồ sơ người dùng có quyền.
+Hồ sơ đang xem nằm trong đường dẫn `/patient/profiles/[profileId]`, giao diện không giữ trạng thái chọn hồ sơ; mọi truy vấn kèm `profile_id`; RLS chỉ trả dữ liệu hồ sơ người dùng có quyền. Hồ sơ của người khác, hoặc không có, đều hiện "Không tìm thấy". Chỉ mở một hồ sơ mới ghi nhật ký đọc; mở danh sách `/patient` thì không.
 
 ### UC-07 Dòng thời gian y tế (FR-01.3)
 Hàm `get_medical_timeline(profile_id)` kiểm tra quyền, ghi `audit_logs`, trả sự kiện theo thời gian: lượt khám đã ký, kết quả xét nghiệm, đơn thuốc, tài liệu số hóa.
 
 ### UC-08 Chia sẻ hồ sơ an toàn (FR-01.4)
-1. Chủ hồ sơ chọn thời hạn 30 phút hoặc 24 giờ. Hệ thống sinh mã ngẫu nhiên, chỉ lưu bản băm, trả liên kết và mã QR.
-2. Người xem mở liên kết; Edge Function kiểm tra mã còn hạn, chưa thu hồi, giới hạn số lần thử; trả bản tóm tắt (họ tên, năm sinh, nhóm máu, dị ứng, bệnh nền, thuốc đang dùng); ghi `audit_logs`. "Thuốc đang dùng" thêm ở phase kê đơn, hiện bản tóm tắt chưa có phần này.
+1. Chủ hồ sơ chọn thời hạn 30 phút hoặc 24 giờ. Hệ thống sinh mã ngẫu nhiên, chỉ lưu bản băm, trả liên kết và mã QR; mã đặt sau dấu `#` (`/share#<mã>`), nên không vào log máy chủ và header `Referer`. Liên kết và mã QR chỉ hiện một lần, và ẩn khi hết hạn hoặc bị thu hồi.
+2. Người xem mở liên kết và bấm nút mới tải dữ liệu, nên bộ xem trước liên kết không làm tăng số lượt xem. Edge Function kiểm tra mã còn hạn, chưa thu hồi, giới hạn số lần thử; trả bản tóm tắt (họ tên, năm sinh, nhóm máu, dị ứng, bệnh nền, thuốc đang dùng); ghi `audit_logs`. "Thuốc đang dùng" thêm ở phase kê đơn, hiện bản tóm tắt chưa có phần này. Bản tóm tắt ghi rõ thông tin do người bệnh tự khai, nêu cả tên hoạt chất của dị ứng khi khác với mô tả, và hiện "Chưa khai báo" khi chưa có dị ứng hay bệnh nền. Thời gian còn lại đếm từ giá trị máy chủ gửi (`expires_in_seconds`), không so với đồng hồ thiết bị; khi hết thì trang xóa nội dung.
 3. Chủ hồ sơ thu hồi bất cứ lúc nào. Liên kết cũng không dùng được khi chủ hồ sơ bị khóa hoặc không còn là bệnh nhân, hoặc khi hồ sơ bị xóa mềm.
-4. Đủ 10 lần dùng mã sai trong 15 phút từ một địa chỉ thì địa chỉ đó bị chặn cho tới khi các lần sai đủ cũ, kể cả khi nhập mã đúng.
+4. Chủ hồ sơ xem số lượt mở của từng liên kết và thu hồi trong trang Thành viên và chia sẻ. Trang người xem đã mở không đóng khi liên kết bị thu hồi: nội dung chỉ mất khi hết hạn, khi rời trang, hoặc ở lần tải kế tiếp.
+5. Liên kết có thật nhưng đã hết hạn hoặc thu hồi không tính là lần dùng mã sai; nhật ký ghi đó là liên kết nào. Mã không có thật mới tính.
+6. Đủ 10 lần dùng mã sai trong 15 phút từ một địa chỉ thì địa chỉ đó bị chặn cho tới khi các lần sai đủ cũ, kể cả khi nhập mã đúng.
 
 ### UC-09 Lễ tân tạo hồ sơ vãng lai
 Lễ tân tạo hồ sơ với `owner_user_id` để trống, có SĐT. Khi bệnh nhân đã có tài khoản và đến khám lần sau, lễ tân xác nhận trực tiếp rồi gắn hồ sơ vào tài khoản (không tự gắn theo SĐT).

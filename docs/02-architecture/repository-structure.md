@@ -57,5 +57,7 @@ Phase 1 (2026-12-12): dự án Next.js, Expo, `supabase init`, `package.json` g�
 
 Phase 2 (2026-12-13, đã gộp vào `main`): `supabase/functions/view-shared-profile`, `supabase/templates/`, `tests/e2e` (Playwright), trang đăng ký, đăng nhập và chặn sai cổng trong `apps/web`.
 
+Phase 3 (2026-12-13, trên nhánh `feat/phase-3-giao-dien-ho-so-suc-khoe`, chưa gộp vào `main`): giao diện hồ sơ gia đình, dữ liệu sức khỏe, thành viên, liên kết chia sẻ và trang `/share` trong `apps/web`; `packages/shared` có thêm `errors`, `labels`, `profiles`, `health`, `members`, `sharing`; `supabase/templates/recovery.html`. `apps/web/src/components/ui/` là các thành phần shadcn/ui sao chép vào kho (nền Radix, kiểu `radix-nova`, cấu hình ở `apps/web/components.json`), không phải gói chạy lúc chạy. Phụ thuộc web thêm: `radix-ui`, `class-variance-authority`, `cn`, `lucide-react`, `tw-animate-css`, `qrcode.react` 4.2.0.
+
 ## Chưa làm
 Dự án Python (`services/ai`), `supabase/seed.sql`, `scripts/`, các Edge Function gửi thông báo đẩy và việc theo lịch.
