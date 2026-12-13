@@ -15,6 +15,7 @@
 | Chỉnh cấu trúc thư mục | Xong (2026-12-12) | `../03-plans/2026-12-12-dieu-chinh-cau-truc-thu-muc.md` | `../02-architecture/repository-structure.md` |
 | Phase 1: khởi tạo mã nguồn | Xong (2026-12-12), đã gộp vào `main`, chưa push | `../03-plans/2026-12-12-phase-1-khoi-tao-ma-nguon.md` | |
 | Phase 2: dữ liệu sức khỏe, chia sẻ hồ sơ, đăng nhập web | Xong (2026-12-13), đã gộp vào `main`, chưa push. Đã qua kiểm tra cuối phase và rà soát toàn nhánh | `../03-plans/2026-12-12-phase-2-suc-khoe-chia-se-dang-nhap.md` | Task 8 (nạp ICD-10) bỏ qua vì chưa có tệp, xem `../90-decisions-pending.md` mục 14 |
+| Phase 3: giao diện hồ sơ gia đình, dữ liệu sức khỏe, chia sẻ | Kế hoạch đã duyệt (2026-12-13), đang làm trên nhánh `feat/phase-3-giao-dien-ho-so-suc-khoe` | `../03-plans/2026-12-13-phase-3-giao-dien-ho-so-suc-khoe.md` | |
 | Phân tích luồng nghiệp vụ, thiết kế CSDL | **Xong**: luồng 1–5 và thiết kế CSDL đã chốt (2026-12-12) | | `../01-requirements/flows/`, `../02-architecture/database-design.md` |
 
 ## Nhật ký
@@ -51,11 +52,12 @@
 - **2026-12-13**: sửa theo rà soát toàn nhánh Phase 2: `save_profile_health_info` kiểm nhóm máu, chiều cao, cân nặng trước khi ghi để giá trị không vào log Postgres; `view_shared_profile` so hạn với giờ thật sau khi chờ khóa; lỗi tạm thời của Auth không còn hiện thành "Tài khoản đã bị khóa"; tắt log tham số Server Function khi chạy dev; họ tên tối đa 200 ký tự; thông báo đăng ký thành công được trình đọc màn hình đọc. Thêm mục 19, 20 và bổ sung mục 15, 18.1 ở `../90-decisions-pending.md`.
 - **2026-12-13**: kiểm tra cuối Phase 2 từ trạng thái sạch, tất cả đạt: `npm ci`, lint, typecheck, `check:functions`, build web, pgTAP 683/683, Playwright 31/31, expo-doctor 20/20. Quét bí mật trong tệp git theo dõi và `apps/web/.next/static`: không có khóa thật. Rà soát toàn nhánh không còn điểm nào cản việc gộp.
 - **2026-12-13**: người dùng duyệt, gộp `feat/phase-2-suc-khoe-dang-nhap` vào `main` trên máy (fast-forward), chưa push vì chưa có remote. Chạy lại toàn bộ kiểm tra trên `main` sau khi gộp, tất cả đạt: pgTAP 683/683, Playwright 31/31, expo-doctor 20/20.
+- **2026-12-13**: viết nháp kế hoạch Phase 3. Người dùng chốt mục 15, 17, 19 và để TanStack Query tới phase đặt lịch. Đã thử trên Auth cục bộ: mật khẩu của người đăng ký trước vẫn dùng được sau khi chủ email xác nhận, và hết hiệu lực khi đặt mật khẩu mới. Đã thử shadcn/ui trên bản sao repo: build, lint, typecheck đạt.
 
 ## Việc kế tiếp
 1. Người dùng tạo kho GitHub (`../90-decisions-pending.md` mục 6) rồi push `main`.
-2. Người dùng xem `../90-decisions-pending.md`: mục 15 (đăng ký bằng email của người khác) phải chốt trước khi có màn hình dữ liệu sức khỏe; mục 17 (nội dung `/privacy`) cần duyệt; mục 14 cần tệp ICD-10; mục 19 (thành viên khi chủ hồ sơ bị khóa) chốt trước màn hình dữ liệu sức khỏe của Phase 3; mục 20 (quyền bác sĩ với mục tự khai) chốt trước phase đặt lịch; còn lại mục 7, 13, 16, 18.
-3. Phase 3: viết kế hoạch và duyệt trước khi code. Kế hoạch Phase 2 đã để lại cho phase này giao diện quản lý hồ sơ, dị ứng, bệnh nền, thành viên, chia sẻ, cùng shadcn/ui và TanStack Query.
+2. Phase 3 đang làm theo `../03-plans/2026-12-13-phase-3-giao-dien-ho-so-suc-khoe.md`.
+3. Còn chờ ở `../90-decisions-pending.md`: mục 14 cần tệp ICD-10; mục 20 (quyền bác sĩ với mục tự khai) chốt trước phase đặt lịch; mục 7, 13, 16, 18.
 4. Việc phụ: ponytail, context-mode, GitHub (xem `../90-decisions-pending.md`).
 
 ## Lưu ý cho phase sau
