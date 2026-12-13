@@ -13,8 +13,9 @@ import { createClient } from "@/lib/supabase/server";
 import type { DeleteState } from "./actions";
 import { ownedProfile } from "./owned-profile";
 
-export type CreateLinkState = {
+export type CreateLinkResult = {
   message: string;
+  id: string;
   token: string;
   expiresAt: string;
 };
@@ -22,17 +23,18 @@ export type CreateLinkState = {
 const GONE = "Mục này không còn. Vui lòng tải lại trang.";
 const DURATIONS = { "30": 30, "1440": 1440 } as const;
 
+const FAILED = { id: "", token: "", expiresAt: "" };
+
 export async function createShareLinkAction(
-  _previous: CreateLinkState,
   formData: FormData,
-): Promise<CreateLinkState> {
+): Promise<CreateLinkResult> {
   const user = await requireRole("patient");
   const supabase = await createClient();
   const profile = await ownedProfile(supabase, user.id, formData);
   const duration = String(formData.get("minutes"));
 
   if (!Object.hasOwn(DURATIONS, duration)) {
-    return { message: "Vui lòng chọn thời hạn.", token: "", expiresAt: "" };
+    return { message: "Vui lòng chọn thời hạn.", ...FAILED };
   }
 
   let created;
@@ -43,7 +45,7 @@ export async function createShareLinkAction(
       DURATIONS[duration as keyof typeof DURATIONS],
     );
   } catch (error) {
-    return { message: errorMessage(error), token: "", expiresAt: "" };
+    return { message: errorMessage(error), ...FAILED };
   }
 
   revalidatePath("/patient", "layout");

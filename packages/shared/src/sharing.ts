@@ -37,20 +37,22 @@ const REQUEST_TIMEOUT_MS = 15_000;
 
 export const isShareToken = (value: unknown): value is string => typeof value === 'string' && TOKEN_FORMAT.test(value);
 
+const isoTime = z.iso.datetime({ offset: true });
+
 const linkRows = z.array(
   z.object({
     id: z.guid(),
-    expires_at: z.string(),
-    created_at: z.string(),
+    expires_at: isoTime,
+    created_at: isoTime,
     view_count: z.number().int(),
     last_viewed_at: z.string().nullable(),
   }),
 );
 
-const createdRows = z.tuple([z.object({ id: z.guid(), token: z.string().regex(TOKEN_FORMAT), expires_at: z.string() })]);
+const createdRows = z.tuple([z.object({ id: z.guid(), token: z.string().regex(TOKEN_FORMAT), expires_at: isoTime })]);
 
 const sharedShape = z.object({
-  expires_at: z.string(),
+  expires_at: isoTime,
   profile: z.object({
     full_name: z.string(),
     birth_year: z.number().int(),
@@ -111,7 +113,7 @@ export async function createShareLink(
   client: SupabaseClient<Database>,
   profileId: string,
   minutes: 30 | 1440,
-): Promise<{ token: string; expiresAt: string }> {
+): Promise<{ id: string; token: string; expiresAt: string }> {
   const { data, error } = await client.rpc('create_share_link', {
     p_profile_id: profileId,
     p_duration_minutes: minutes,
@@ -120,7 +122,7 @@ export async function createShareLink(
 
   const parsed = createdRows.safeParse(data);
   if (!parsed.success) throw new Error('SHARE_LINK_SHAPE');
-  return { token: parsed.data[0].token, expiresAt: parsed.data[0].expires_at };
+  return { id: parsed.data[0].id, token: parsed.data[0].token, expiresAt: parsed.data[0].expires_at };
 }
 
 export async function revokeShareLink(client: SupabaseClient<Database>, linkId: string): Promise<void> {

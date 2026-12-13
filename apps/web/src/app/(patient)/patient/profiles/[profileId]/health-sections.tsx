@@ -96,7 +96,12 @@ function AllergyItem({
         )}
         {ingredientName !== undefined &&
           !sameName(ingredientName, allergy.allergenText) && (
-          <Badge variant="outline">Hoạt chất: {ingredientName}</Badge>
+          <Badge
+            variant="outline"
+            className="h-auto whitespace-normal text-left [overflow-wrap:anywhere]"
+          >
+            Hoạt chất: {ingredientName}
+          </Badge>
         )}
         {allergy.ingredientId === null && (
           <Badge variant="outline">Chưa đối chiếu được</Badge>

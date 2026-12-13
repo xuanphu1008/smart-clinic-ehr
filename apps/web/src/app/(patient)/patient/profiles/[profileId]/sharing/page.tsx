@@ -119,7 +119,10 @@ async function Sharing({
           tóm tắt gồm họ tên, năm sinh, nhóm máu, dị ứng và bệnh nền. Liên kết
           hết hạn sau 30 phút hoặc 24 giờ, bạn thu hồi được bất cứ lúc nào.
         </p>
-        <ShareLinkForm profileId={profile.id} />
+        <ShareLinkForm
+          profileId={profile.id}
+          liveLinkIds={links.map((link) => link.id)}
+        />
         <RemovalHeading
           ids={links.map((link) => link.id)}
           className="text-base font-semibold"

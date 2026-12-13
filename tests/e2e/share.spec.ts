@@ -1,6 +1,15 @@
 import { randomBytes } from 'node:crypto';
-import { expect, test, type APIRequestContext, type Browser, type Page } from '@playwright/test';
-import { createPatient, expireShareDenials, localStack, PATIENT_NAME, readDatabase, writeDatabase } from './support/local-stack';
+import { expect, test, type APIRequestContext, type Browser, type BrowserContext, type Page, type Request } from '@playwright/test';
+import {
+  adminRequest,
+  createPatient,
+  expireShareDenials,
+  localStack,
+  PATIENT_NAME,
+  readDatabase,
+  staff,
+  writeDatabase,
+} from './support/local-stack';
 
 const INVALID = { error: 'SHARE_LINK_INVALID' };
 const RATE_LIMITED = { error: 'SHARE_RATE_LIMITED' };
@@ -215,15 +224,19 @@ const VIEW_BUTTON = 'Xem hồ sơ';
 const WEB = 'http://localhost:3000';
 
 async function ownerSession(browser: Browser) {
-  const owner = await createPatient();
+  const { context, page, account } = await loginAs(browser, await createPatient());
+  return { context, page, owner: account };
+}
+
+async function loginAs<A extends { email: string; password: string }>(browser: Browser, owner: A, home = '/patient') {
   const context = await browser.newContext({ baseURL: WEB, locale: 'vi-VN' });
   const page = await context.newPage();
   await page.goto('/login');
   await page.getByLabel('Email').fill(owner.email);
   await page.getByLabel('Mật khẩu').fill(owner.password);
   await page.getByRole('button', { name: 'Đăng nhập' }).click();
-  await expect(page).toHaveURL('/patient');
-  return { context, page, owner };
+  await expect(page).toHaveURL(home);
+  return { context, page, account: owner };
 }
 
 function selfProfileId(ownerId: string): string {
@@ -347,22 +360,28 @@ test('mã không lên máy chủ web, không có cookie, không có thông tin p
   const token = tokenOf(address);
 
   const viewer = await anonymous(browser);
-  const leaks: string[] = [];
-  const crossOrigin: { referer: string | undefined; body: string | null }[] = [];
-  viewer.page.on('request', async (request) => {
-    const headers = await request.allHeaders();
-    if (request.url().startsWith(WEB)) {
-      const haystack = [request.url(), request.postData() ?? '', JSON.stringify(headers)].join('\n');
-      if (haystack.includes(token)) leaks.push(request.url().replace(token, '…'));
-    } else if (request.url().includes('/functions/v1/')) {
-      crossOrigin.push({ referer: headers.referer, body: request.postData() });
-    }
-  });
+  const seen: Request[] = [];
+  viewer.page.on('request', (request) => seen.push(request));
   await viewer.page.goto(address);
   await viewButton(viewer.page).click();
   await expect(viewer.page.getByRole('heading', { name: PATIENT_NAME })).toBeVisible();
-  expect(leaks).toEqual([]);
-  expect(crossOrigin).toEqual([{ referer: undefined, body: JSON.stringify({ token }) }]);
+  await viewer.page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => undefined);
+
+  const inspected = await Promise.all(
+    seen.map(async (request) => ({
+      url: request.url(),
+      method: request.method(),
+      text: [request.url(), request.postData() ?? '', JSON.stringify(await request.allHeaders())].join('\n'),
+      referer: (await request.allHeaders()).referer,
+      body: request.postData(),
+    })),
+  );
+  const isFunction = (url: string) => url.includes('/functions/v1/view-shared-profile');
+  expect(inspected.filter(({ text, url }) => !isFunction(url) && text.includes(token)).map(({ url }) => url.replace(token, '…'))).toEqual([]);
+  expect(inspected.filter(({ url }) => url.startsWith(WEB) && url.includes('#'))).toEqual([]);
+  expect(inspected.filter(({ url }) => isFunction(url)).map(({ method, referer, body }) => ({ method, referer, body }))).toEqual([
+    { method: 'POST', referer: undefined, body: JSON.stringify({ token }) },
+  ]);
   expect(await viewer.page.title()).not.toContain(token);
   expect(await viewer.context.cookies()).toEqual([]);
   await expect(viewer.page.locator('meta[name="robots"]')).toHaveAttribute('content', /noindex/);
@@ -480,7 +499,7 @@ test('trang tạo: địa chỉ, QR, sao chép, mất khi tải lại hoặc r�
   await expect(owner.page.locator('svg:has(title)').filter({ hasText: QR_TITLE })).toHaveCount(0);
   await expect(owner.page.getByText('0 lượt xem')).toHaveCount(1);
 
-  await createLink(owner.page);
+  const second = await createLink(owner.page);
   await owner.page.getByRole('link', { name: '← Hồ sơ' }).click();
   await expect(owner.page).toHaveURL(`/patient/profiles/${profileId}`);
   await owner.page.goBack();
@@ -490,6 +509,7 @@ test('trang tạo: địa chỉ, QR, sao chép, mất khi tải lại hoặc r�
 
   const html = await owner.page.content();
   expect(html).not.toContain(tokenOf(address));
+  expect(html).not.toContain(tokenOf(second));
   await owner.context.close();
 });
 
@@ -520,4 +540,312 @@ test('điện thoại: không có thanh cuộn ngang', async ({ browser }) => {
   expect(await overflow(viewer.page)).toBe(false);
   await owner.context.close();
   await viewer.context.close();
+});
+
+const childOf = async (ownerId: string, fullName: string): Promise<string> =>
+  (
+    await adminRequest('POST', '/rest/v1/family_profiles', {
+      owner_user_id: ownerId,
+      full_name: fullName,
+      date_of_birth: '2020-01-01',
+      gender: 'MALE',
+      relationship: 'child',
+    })
+  )[0].id;
+
+const linkCount = (profileId: string): number =>
+  readDatabase(`select count(*)::int as n from public.profile_share_links where profile_id = '${profileId}'`)[0].n;
+
+const revokedAt = (linkId: string): string | null =>
+  readDatabase(`select revoked_at from public.profile_share_links where id = '${linkId}'`)[0].revoked_at;
+
+test('chỉ nhóm máu cũng kèm câu tự khai', async ({ browser }) => {
+  const owner = await ownerSession(browser);
+  const profileId = selfProfileId(owner.owner.id);
+  writeDatabase(
+    `insert into public.profile_health_info (profile_id, blood_type) values ('${profileId}', 'AB_POS') on conflict (profile_id) do update set blood_type = 'AB_POS'`,
+  );
+  await openSharing(owner.page, profileId);
+  const address = await createLink(owner.page);
+  const viewer = await anonymous(browser);
+  await viewer.page.goto(address);
+  await viewButton(viewer.page).click();
+  await expect(viewer.page.getByText('AB+', { exact: true })).toBeVisible();
+  await expect(viewer.page.getByText(NO_ALLERGY_TEXT)).toBeVisible();
+  await expect(viewer.page.getByText(SELF_REPORTED_TEXT)).toBeVisible();
+  await owner.context.close();
+  await viewer.context.close();
+});
+
+test('thu hồi liên kết vừa tạo thì địa chỉ và mã QR biến mất', async ({ browser }) => {
+  const owner = await ownerSession(browser);
+  await openSharing(owner.page, selfProfileId(owner.owner.id));
+  await createLink(owner.page);
+  const qr = owner.page.locator('svg:has(title)').filter({ hasText: QR_TITLE });
+  await expect(qr).toHaveCount(1);
+  await owner.page.getByRole('button', { name: /^Thu hồi liên kết/ }).click();
+  await owner.page.getByRole('alertdialog').getByRole('button', { name: 'Thu hồi', exact: true }).click();
+  await expect(owner.page.getByText('Chưa có liên kết nào còn hiệu lực.')).toBeVisible();
+  await expect(owner.page.getByLabel('Địa chỉ liên kết')).toHaveCount(0);
+  await expect(owner.page.getByRole('button', { name: 'Sao chép' })).toHaveCount(0);
+  await expect(qr).toHaveCount(0);
+  await owner.context.close();
+});
+
+test('hết hạn thì trang tạo và trang xem bỏ dữ liệu', async ({ browser }) => {
+  const owner = await ownerSession(browser);
+  await owner.page.clock.install();
+  await openSharing(owner.page, selfProfileId(owner.owner.id));
+  const address = await createLink(owner.page);
+  await owner.page.clock.fastForward('31:00');
+  await expect(owner.page.getByLabel('Địa chỉ liên kết')).toHaveCount(0);
+  await expect(owner.page.locator('svg:has(title)').filter({ hasText: QR_TITLE })).toHaveCount(0);
+
+  const second = await loginAs(browser, owner.owner);
+  await openSharing(second.page, selfProfileId(owner.owner.id));
+  const fresh = await createLink(second.page);
+  const viewer = await anonymous(browser);
+  await viewer.page.clock.install();
+  await viewer.page.goto(fresh);
+  await viewButton(viewer.page).click();
+  await expect(viewer.page.getByRole('heading', { name: PATIENT_NAME })).toBeVisible();
+  await viewer.page.clock.fastForward('31:00');
+  await expect(viewer.page.getByRole('heading', { name: PATIENT_NAME })).toHaveCount(0);
+  await expect(viewer.page.getByText(INVALID_TEXT)).toBeVisible();
+  await expect(viewer.page.locator('p[role="alert"]')).toBeFocused();
+  expect(address).not.toBe(fresh);
+  await second.context.close();
+  await owner.context.close();
+  await viewer.context.close();
+});
+
+test('rời trang thì trang xem xóa dữ liệu, bấm lại mới tải', async ({ browser }) => {
+  const owner = await ownerSession(browser);
+  const profileId = selfProfileId(owner.owner.id);
+  await openSharing(owner.page, profileId);
+  const address = await createLink(owner.page);
+  const viewer = await anonymous(browser);
+  const calls = functionRequests(viewer.page);
+  await viewer.page.goto(address);
+  await viewButton(viewer.page).click();
+  await expect(viewer.page.getByRole('heading', { name: PATIENT_NAME })).toBeVisible();
+  await viewer.page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+  await expect(viewer.page.getByRole('heading', { name: PATIENT_NAME })).toHaveCount(0);
+  await expect(viewButton(viewer.page)).toBeVisible();
+  expect(calls).toEqual(['POST']);
+  expect(viewCount(profileId)).toBe(1);
+  await owner.context.close();
+  await viewer.context.close();
+});
+
+test('cổng bệnh nhân ẩn nội dung khi rời trang và hiện lại khi không phải khôi phục', async ({ browser }) => {
+  const owner = await ownerSession(browser);
+  const profileId = selfProfileId(owner.owner.id);
+  const name = owner.page.locator('header').getByText(PATIENT_NAME);
+  await expect(name).toBeVisible();
+  await owner.page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+  await expect(name).toBeHidden();
+  await owner.page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pageshow', { persisted: false })));
+  await expect(name).toBeVisible();
+
+  await owner.page.getByRole('link', { name: new RegExp(PATIENT_NAME) }).first().click();
+  await expect(owner.page).toHaveURL(`/patient/profiles/${profileId}`);
+  await expect(name).toBeVisible();
+  await owner.page.goBack();
+  await expect(owner.page).toHaveURL('/patient');
+  await expect(name).toBeVisible();
+  await expect(owner.page.getByRole('heading', { level: 1, name: 'Hồ sơ gia đình' })).toBeVisible();
+  await owner.context.close();
+});
+
+test('đăng xuất rồi lùi lại không thấy dữ liệu', async ({ browser }) => {
+  const owner = await ownerSession(browser);
+  const profileId = selfProfileId(owner.owner.id);
+  await openSharing(owner.page, profileId);
+  await createLink(owner.page);
+  await owner.page.getByRole('button', { name: 'Đăng xuất' }).click();
+  await expect(owner.page).toHaveURL(/\/login/);
+  for (let step = 0; step < 2; step++) {
+    await owner.page.goBack();
+    await owner.page.waitForLoadState('load');
+    await expect(owner.page.getByText(PATIENT_NAME)).toHaveCount(0);
+    await expect(owner.page.getByLabel('Địa chỉ liên kết')).toHaveCount(0);
+  }
+  await expect(owner.page).toHaveURL(/\/login/);
+  await expect(owner.page.getByRole('button', { name: 'Đăng nhập' })).toBeVisible();
+  expect(await owner.context.cookies()).toEqual([]);
+  await owner.context.close();
+});
+
+test('sang trang chia sẻ của hồ sơ khác trong cùng tab thì không mang địa chỉ theo', async ({ browser }) => {
+  const owner = await ownerSession(browser);
+  const first = selfProfileId(owner.owner.id);
+  const secondName = 'Hồ Sơ Thứ Hai Thử';
+  const second = await childOf(owner.owner.id, secondName);
+  await openSharing(owner.page, first);
+  const address = await createLink(owner.page);
+  await owner.page.getByRole('link', { name: '← Hồ sơ' }).click();
+  await owner.page.getByRole('link', { name: '← Hồ sơ gia đình' }).click();
+  await owner.page.getByRole('link', { name: new RegExp(secondName) }).click();
+  await owner.page.getByRole('link', { name: 'Thành viên và chia sẻ' }).click();
+  await expect(owner.page).toHaveURL(`/patient/profiles/${second}/sharing`);
+  await expect(owner.page.getByRole('heading', { level: 1, name: 'Thành viên và chia sẻ' })).toBeVisible();
+  await expect(owner.page.getByText('Chưa có liên kết nào còn hiệu lực.')).toBeVisible();
+  await expect(owner.page.getByLabel('Địa chỉ liên kết')).toHaveCount(0);
+  expect(await owner.page.content()).not.toContain(tokenOf(address));
+  await owner.context.close();
+});
+
+test('tên hoạt chất dài tự xuống dòng ở màn hình điện thoại', async ({ browser }) => {
+  const owner = await ownerSession(browser);
+  const profileId = selfProfileId(owner.owner.id);
+  const name = `Hoạt${randomBytes(4).toString('hex')}`.padEnd(64, 'x');
+  writeDatabase(`insert into public.active_ingredients (name) values ('${name}')`);
+  const { id } = readDatabase(`select id from public.active_ingredients where name = '${name}'`)[0];
+  writeDatabase(
+    `insert into public.profile_allergies (profile_id, ingredient_id, allergen_text, source, recorded_by) values ('${profileId}', '${id}', 'Tên khác hẳn', 'SELF_REPORTED', '${owner.owner.id}')`,
+  );
+  await owner.page.setViewportSize({ width: 375, height: 812 });
+  const fits = (page: Page) =>
+    page.getByText(/^Hoạt chất: Hoạt/).evaluate((badge) => badge.scrollWidth <= badge.clientWidth && badge.getBoundingClientRect().right <= 375);
+
+  await owner.page.goto(`/patient/profiles/${profileId}`);
+  await expect(owner.page.getByText(/^Hoạt chất: Hoạt/)).toBeVisible();
+  expect(await fits(owner.page)).toBe(true);
+
+  await openSharing(owner.page, profileId);
+  const viewer = await anonymous(browser, { width: 375, height: 812 });
+  await viewer.page.goto(await createLink(owner.page));
+  await viewButton(viewer.page).click();
+  await expect(viewer.page.getByText(/^Hoạt chất: Hoạt/)).toBeVisible();
+  expect(await fits(viewer.page)).toBe(true);
+  await owner.context.close();
+  await viewer.context.close();
+});
+
+test('ngày hết hạn sai dạng thì không tải được', async ({ browser }) => {
+  const viewer = await anonymous(browser);
+  const profile = { full_name: 'Tên Thử', birth_year: 1990, blood_type: 'UNKNOWN', allergies: [], conditions: [] };
+  await viewer.page.route('**/functions/v1/view-shared-profile', (route) =>
+    route.request().method() === 'OPTIONS'
+      ? route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST' } })
+      : route.fulfill({
+          status: 200,
+          body: JSON.stringify({ expires_at: 'không phải ngày', profile }),
+          headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' },
+        }),
+  );
+  await viewer.page.goto(`/share#${randomToken()}`);
+  await viewButton(viewer.page).click();
+  await expect(viewer.page.getByText(UNAVAILABLE_TEXT)).toBeVisible();
+  await expect(viewer.page.getByText('Tên Thử')).toHaveCount(0);
+  await viewer.context.close();
+});
+
+async function captureAction(page: Page, trigger: () => Promise<void>) {
+  const requested = page.waitForRequest((r) => r.method() === 'POST' && 'next-action' in r.headers());
+  await trigger();
+  const request = await requested;
+  await (await request.response())?.finished();
+  return {
+    url: request.url(),
+    headers: { 'next-action': request.headers()['next-action'] ?? '', 'content-type': request.headers()['content-type'] ?? '' },
+    body: request.postData() ?? '',
+  };
+}
+
+type Call = Awaited<ReturnType<typeof captureAction>>;
+
+function replay(as: BrowserContext, call: Call, swaps: [string, string][] = []) {
+  return as.request.post(call.url, {
+    headers: call.headers,
+    data: swaps.reduce((body, [from, to]) => body.replaceAll(from, to), call.body),
+  });
+}
+
+test('gọi thẳng hành động chia sẻ khi không phải chủ', async ({ browser }) => {
+  test.slow();
+  const owner = await createPatient();
+  const member = await createPatient();
+  const stranger = await createPatient();
+  const receptionist = await staff('receptionist');
+  const own = selfProfileId(owner.id);
+  const other = await childOf(owner.id, 'Hồ Sơ Khác Của Chủ');
+  const strangerProfile = selfProfileId(stranger.id);
+  writeDatabase(
+    `insert into public.profile_members (profile_id, user_id, status, invited_by, invited_at) values ('${own}', '${member.id}', 'ACTIVE', '${owner.id}', now())`,
+  );
+  const a = await loginAs(browser, owner);
+  const s = await loginAs(browser, stranger);
+  const m = await loginAs(browser, member);
+  const r = await loginAs(browser, receptionist, '/reception');
+  const out = await browser.newContext({ baseURL: WEB });
+  const refusers = [s.context, m.context, r.context, out];
+
+  await openSharing(a.page, own);
+  const createCall = await captureAction(a.page, () => createLink(a.page).then(() => undefined));
+  expect(linkCount(own)).toBe(1);
+  const minutes = (value: string): [RegExp, string] => [/(name="_?\d+_minutes"\r?\n\r?\n)[^\r\n]*/, `$1${value}`];
+  const withMinutes = (value: string) => ({ ...createCall, body: createCall.body.replace(minutes(value)[0], minutes(value)[1]) });
+  expect(withMinutes('45').body).not.toBe(createCall.body);
+
+  for (const as of refusers) {
+    await replay(as, createCall);
+    expect(linkCount(own)).toBe(1);
+  }
+  for (const value of ['45', '0', '-30', '1441', '']) {
+    await replay(a.context, withMinutes(value));
+    expect(linkCount(own), `minutes=${value}`).toBe(1);
+  }
+  await replay(s.context, createCall, [[own, strangerProfile]]);
+  expect(linkCount(strangerProfile)).toBe(1);
+  expect(linkCount(own)).toBe(1);
+  await replay(a.context, withMinutes('1440'));
+  expect(linkCount(own)).toBe(2);
+
+  await replay(a.context, createCall, [[own, other]]);
+  expect(linkCount(other)).toBe(1);
+  const [ownLink] = readDatabase(`select id from public.profile_share_links where profile_id = '${own}' order by created_at limit 1`);
+  const [otherLink] = readDatabase(`select id from public.profile_share_links where profile_id = '${other}' limit 1`);
+  const [strangerLink] = readDatabase(`select id from public.profile_share_links where profile_id = '${strangerProfile}' limit 1`);
+
+  await a.page.reload();
+  const revokeCall = await captureAction(a.page, async () => {
+    await a.page.getByRole('button', { name: /^Thu hồi liên kết/ }).last().click();
+    await a.page.getByRole('alertdialog').getByRole('button', { name: 'Thu hồi', exact: true }).click();
+  });
+  const revokedId = ownLink.id;
+  expect(revokedAt(revokedId)).not.toBeNull();
+  const live = readDatabase(`select id from public.profile_share_links where profile_id = '${own}' and revoked_at is null`)[0].id;
+
+  for (const as of refusers) {
+    await replay(as, revokeCall, [[revokedId, live]]);
+    expect(revokedAt(live)).toBeNull();
+  }
+  await replay(s.context, revokeCall, [[revokedId, live], [own, strangerProfile]]);
+  expect(revokedAt(live)).toBeNull();
+  await replay(a.context, revokeCall, [[revokedId, otherLink.id]]);
+  expect(revokedAt(otherLink.id)).toBeNull();
+  await replay(a.context, revokeCall, [[revokedId, strangerLink.id]]);
+  expect(revokedAt(strangerLink.id)).toBeNull();
+  await replay(a.context, revokeCall, [[revokedId, live], [own, other]]);
+  expect(revokedAt(live)).toBeNull();
+  await replay(a.context, revokeCall, [[revokedId, otherLink.id], [own, other]]);
+  expect(revokedAt(otherLink.id)).not.toBeNull();
+  await replay(a.context, revokeCall, [[revokedId, live]]);
+  expect(revokedAt(live)).not.toBeNull();
+
+  for (const { context } of [a, s, m, r]) await context.close();
+  await out.close();
+});
+
+test('tạo liên kết thứ hai không gửi lại mã của liên kết thứ nhất lên máy chủ web', async ({ browser }) => {
+  const owner = await ownerSession(browser);
+  await openSharing(owner.page, selfProfileId(owner.owner.id));
+  const first = tokenOf(await createLink(owner.page));
+  const secondCall = captureAction(owner.page, () => createLink(owner.page).then(() => undefined));
+  const call = await secondCall;
+  expect(call.body).not.toContain(first);
+  expect(call.body).toContain('minutes');
+  await owner.context.close();
 });

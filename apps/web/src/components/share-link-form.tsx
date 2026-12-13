@@ -2,7 +2,7 @@
 
 import { formatVietnamTime } from "@smart-clinic/shared";
 import { QRCodeSVG } from "qrcode.react";
-import { useActionState, useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { FormFieldset } from "@/components/form-fieldset";
 import { FreshOnVisit } from "@/components/fresh-on-visit";
 import { SubmitButton } from "@/components/submit-button";
@@ -10,36 +10,42 @@ import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useExpiry } from "@/components/use-expiry";
 import { useFieldIds } from "@/components/use-field-ids";
 import {
   createShareLinkAction,
-  type CreateLinkState,
+  type CreateLinkResult,
 } from "@/app/(patient)/patient/profiles/share-actions";
 
 const QR_TITLE = "Mã QR của liên kết chia sẻ";
 const COPY_FAILED = "Không sao chép được. Hãy chọn địa chỉ rồi sao chép thủ công.";
 
-export function ShareLinkForm({ profileId }: { profileId: string }) {
+type Props = { profileId: string; liveLinkIds: string[] };
+
+export function ShareLinkForm(props: Props) {
   return (
     <FreshOnVisit>
-      <ShareLinkFields profileId={profileId} />
+      <ShareLinkFields {...props} />
     </FreshOnVisit>
   );
 }
 
-function ShareLinkFields({ profileId }: { profileId: string }) {
-  const [state, formAction] = useActionState<CreateLinkState, FormData>(
-    createShareLinkAction,
-    { message: "", token: "", expiresAt: "" },
-  );
+const NOTHING: CreateLinkResult = { message: "", id: "", token: "", expiresAt: "" };
+
+function ShareLinkFields({ profileId, liveLinkIds }: Props) {
+  const [state, setState] = useState(NOTHING);
   const [hiddenToken, setHiddenToken] = useState("");
   const { fieldId } = useFieldIds<{ minutes: string }>({});
 
   useLayoutEffect(() => () => setHiddenToken(state.token), [state.token]);
 
+  async function create(formData: FormData) {
+    setState(await createShareLinkAction(formData));
+  }
+
   return (
     <div className="flex flex-col gap-4">
-      <form action={formAction} noValidate>
+      <form action={create} noValidate>
         <FormFieldset state={state}>
           <input type="hidden" name="profileId" value={profileId} />
           <div role="alert" className="text-sm text-destructive">
@@ -69,7 +75,9 @@ function ShareLinkFields({ profileId }: { profileId: string }) {
           </div>
         </FormFieldset>
       </form>
-      {state.token && state.token !== hiddenToken && (
+      {state.token &&
+        state.token !== hiddenToken &&
+        liveLinkIds.includes(state.id) && (
         <CreatedLink
           key={state.token}
           token={state.token}
@@ -90,7 +98,10 @@ function CreatedLink({
   const address = `${window.location.origin}/share#${token}`;
   const heading = useRef<HTMLHeadingElement>(null);
   const [copy, setCopy] = useState("");
+  const [expired, setExpired] = useState(false);
   const { fieldId } = useFieldIds<{ address: string }>({});
+
+  useExpiry(expiresAt, () => setExpired(true));
 
   useEffect(() => {
     heading.current?.focus();
@@ -104,6 +115,8 @@ function CreatedLink({
       setCopy(COPY_FAILED);
     }
   }
+
+  if (expired) return null;
 
   return (
     <section className="flex flex-col gap-3 rounded-lg border bg-card p-4">

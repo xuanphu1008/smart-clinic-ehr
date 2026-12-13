@@ -11,9 +11,11 @@ import {
   type SharedProfileResult,
 } from "@smart-clinic/shared";
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { flushSync } from "react-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { useExpiry } from "@/components/use-expiry";
 
 const MESSAGES = {
   INVALID:
@@ -22,6 +24,8 @@ const MESSAGES = {
     "Mạng của bạn đã thử sai quá nhiều lần. Vui lòng thử lại sau 15 phút.",
   UNAVAILABLE: "Chưa tải được lúc này. Vui lòng thử lại.",
 };
+
+const WRAP = "h-auto whitespace-normal text-left [overflow-wrap:anywhere]";
 
 const subscribe = (onChange: () => void) => {
   window.addEventListener("hashchange", onChange);
@@ -41,6 +45,20 @@ function Viewer({ token }: { token: string }) {
   const [result, setResult] = useState<SharedProfileResult | null>(null);
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
+  const messageRef = useRef<HTMLParagraphElement>(null);
+  const expiresAt = result?.status === "OK" ? result.expiresAt : null;
+
+  useExpiry(expiresAt, () => setResult({ status: "INVALID" }));
+
+  useEffect(() => {
+    const clear = () => flushSync(() => setResult(null));
+    window.addEventListener("pagehide", clear);
+    return () => window.removeEventListener("pagehide", clear);
+  }, []);
+
+  useEffect(() => {
+    if (result && result.status !== "OK") messageRef.current?.focus();
+  }, [result]);
 
   async function load() {
     if (busy.current) return;
@@ -66,7 +84,12 @@ function Viewer({ token }: { token: string }) {
   return (
     <div className="flex flex-col gap-4">
       {message && (
-        <p role="alert" className="text-destructive">
+        <p
+          ref={messageRef}
+          tabIndex={-1}
+          role="alert"
+          className="text-destructive outline-none"
+        >
           {message}
         </p>
       )}
@@ -104,9 +127,11 @@ function Summary({
     heading.current?.focus();
   }, []);
 
-  const selfReported = [...profile.allergies, ...profile.conditions].some(
-    (item) => item.source === "SELF_REPORTED",
-  );
+  const selfReported =
+    profile.bloodType !== "UNKNOWN" ||
+    [...profile.allergies, ...profile.conditions].some(
+      (item) => item.source === "SELF_REPORTED",
+    );
 
   return (
     <div className="flex flex-col gap-4">
@@ -147,7 +172,7 @@ function Summary({
                   )}
                   {allergy.ingredientName !== null &&
                     !sameName(allergy.ingredientName, allergy.allergenText) && (
-                      <Badge variant="outline">
+                      <Badge variant="outline" className={WRAP}>
                         Hoạt chất: {allergy.ingredientName}
                       </Badge>
                     )}
