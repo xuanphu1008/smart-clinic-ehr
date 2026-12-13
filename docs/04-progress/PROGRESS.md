@@ -15,7 +15,7 @@
 | Chỉnh cấu trúc thư mục | Xong (2026-12-12) | `../03-plans/2026-12-12-dieu-chinh-cau-truc-thu-muc.md` | `../02-architecture/repository-structure.md` |
 | Phase 1: khởi tạo mã nguồn | Xong (2026-12-12), đã gộp vào `main`, đã push (`origin/main` ở `9b70478`) | `../03-plans/2026-12-12-phase-1-khoi-tao-ma-nguon.md` | |
 | Phase 2: dữ liệu sức khỏe, chia sẻ hồ sơ, đăng nhập web | Xong (2026-12-13), đã gộp vào `main`, đã push (`origin/main` ở `9b70478`). Đã qua kiểm tra cuối phase và rà soát toàn nhánh | `../03-plans/2026-12-12-phase-2-suc-khoe-chia-se-dang-nhap.md` | Task 8 (nạp ICD-10) bỏ qua vì chưa có tệp, xem `../90-decisions-pending.md` mục 14 |
-| Phase 3: giao diện hồ sơ gia đình, dữ liệu sức khỏe, chia sẻ | Xong (2026-12-13) trên nhánh `feat/phase-3-giao-dien-ho-so-suc-khoe`, **chưa gộp vào `main`**, pull request https://github.com/xuanphu1008/smart-clinic-ehr/pull/1 đang mở. Đã qua kiểm tra cuối phase | `../03-plans/2026-12-13-phase-3-giao-dien-ho-so-suc-khoe.md` | |
+| Phase 3: giao diện hồ sơ gia đình, dữ liệu sức khỏe, chia sẻ | Xong (2026-12-13), đã gộp vào `main` (pull request https://github.com/xuanphu1008/smart-clinic-ehr/pull/1). Đã qua kiểm tra cuối phase và rà soát toàn nhánh | `../03-plans/2026-12-13-phase-3-giao-dien-ho-so-suc-khoe.md` | |
 | Phân tích luồng nghiệp vụ, thiết kế CSDL | **Xong**: luồng 1–5 và thiết kế CSDL đã chốt (2026-12-12) | | `../01-requirements/flows/`, `../02-architecture/database-design.md` |
 
 ## Nhật ký
@@ -65,9 +65,10 @@
   - Hồ sơ đã có tên dài hơn 200 ký tự vẫn sửa ô khác và xóa được; tên mới hoặc đổi vẫn bị từ chối (`FULL_NAME_TOO_LONG`), định nghĩa lại `guard_family_profile` ở `health_input_rules`. Ngày khởi phát có nhãn "Khởi phát".
   - Dùng chung `Row`, `INVALID`, `GONE`, `useFieldIds`; xóa `ui/alert.tsx`, `ui/textarea.tsx`. Sửa ba câu tài liệu nói Back luôn tải lại trang sau khi thu hồi; ghi thứ tự triển khai (migration, function, web); sửa "chưa push" của Phase 1, 2.
   - Kiểm tra sau đợt sửa, đạt cả (đọc mã thoát từng lệnh): lint, typecheck, `check:functions`, build web, Playwright 124/124, pgTAP 770/770; `db:reset` trước và sau.
+- **2026-12-13**: người dùng duyệt, gộp `feat/phase-3-giao-dien-ho-so-suc-khoe` vào `main` (fast-forward) và đẩy `main` lên GitHub. Toàn bộ kiểm tra đã chạy lại từ `npm ci` trên commit 212b05e, đạt cả; sau đó chỉ đổi tài liệu nên không chạy lại.
 
 ## Việc kế tiếp
-1. Người dùng quyết định gộp nhánh `feat/phase-3-giao-dien-ho-so-suc-khoe` vào `main`. Kho GitHub là kho công khai: kiểm tra trước khi push thêm.
+1. Người dùng chọn nội dung phase tiếp theo, rồi viết kế hoạch. Kho GitHub là kho công khai: kiểm tra trước khi push thêm.
 2. Còn chờ ở `../90-decisions-pending.md`: mục 14 cần tệp ICD-10; mục 20 (quyền bác sĩ với mục tự khai) chốt trước phase đặt lịch; mục 7, 13, 16, 18, 21, 22, 23.
 3. Việc phụ: ponytail, context-mode, GitHub (xem `../90-decisions-pending.md`).
 
