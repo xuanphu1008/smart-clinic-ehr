@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(39);
+select plan(41);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"MALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -80,6 +80,13 @@ reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"55555555-5555-5555-5555-555555555555","role":"authenticated","user_role":"admin"}';
 select results_eq($$with u as (update public.users set avatar_path='x' returning 1) select count(*)::int from u$$, array[5],'admin updates all users');
+
+reset role;
+insert into auth.users (id,email,raw_user_meta_data,raw_app_meta_data) values ('77777777-7777-7777-7777-777777777777','long@test.local','{}',jsonb_build_object('app_role','receptionist','full_name',repeat('y',201)));
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"55555555-5555-5555-5555-555555555555","role":"authenticated","user_role":"admin"}';
+select results_eq($$update public.users set is_active=false where id='77777777-7777-7777-7777-777777777777' returning is_active$$,array[false],'full_name_limit: admin locks an account whose stored name is over 200');
+select throws_ok($$update public.users set full_name=repeat('z',201) where id='77777777-7777-7777-7777-777777777777'$$,'P0001','FULL_NAME_TOO_LONG','full_name_limit: admin changing to another 201-character name is refused');
 
 reset role;
 set local role anon;

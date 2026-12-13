@@ -4,7 +4,7 @@ security invoker
 set search_path = ''
 as $$
 begin
-  if char_length(new.full_name) > 200 then
+  if new.full_name is distinct from old.full_name and char_length(new.full_name) > 200 then
     raise exception 'FULL_NAME_TOO_LONG' using errcode = 'P0001';
   end if;
   if current_user = 'authenticated' then
