@@ -8,7 +8,7 @@
 **Phiên bản tài liệu:** 2.2 (2026-12-13, **đã chốt**; thay đổi sau này phải qua kế hoạch được duyệt và ghi lịch sử)
 
 > **Lịch sử thay đổi**
-> - 2.2 (2026-12-13): theo kế hoạch Phase 3 đã duyệt (quyết định M14): FR-01.1 ghi đăng ký bằng email và mật khẩu, bỏ "số điện thoại", khớp quyết định 5 của luồng 1.
+> - 2.2 (2026-12-13): theo kế hoạch Phase 3 đã duyệt (quyết định M14): FR-01.1 ghi đăng ký bằng email (bỏ "số điện thoại").
 > - 2.1 (2026-12-13): theo kế hoạch Phase 2 đã duyệt (quyết định L1): mục 5 chuyển `blood_type` khỏi `family_profiles` sang bảng mới số 30 `profile_health_info`, kèm chiều cao, cân nặng mà FR-01.2 yêu cầu.
 > - 2.0 (2026-12-12): **chốt SRS** sau khi chốt luồng 5: kho tri thức (FR-05.3, API 6.5), trợ lý RAG (AI-03, API 6.4), phân luồng triệu chứng (AI-02, API 6.2), thống kê quản trị (FR-05.4); `gemini-3.5-flash-lite` cho lý do phân luồng và diễn giải cảnh báo; bỏ OCR thẻ BHYT/CCCD khỏi AI-01; thêm bảng `triage_red_flag_rules`.
 > - 1.7 (2026-12-12): chốt luồng 4: OCR che định danh bằng PaddleOCR trước khi gửi Gemini, bỏ VietOCR; chuẩn hóa tên thuốc bằng `pg_trgm` trước, mô hình chỉ khi dưới ngưỡng; trạng thái liều `MISSED`, `CANCELLED`; xác nhận liều lũy đẳng; quy tắc thiết bị nhận nhắc; sửa API 6.1 và 6.3.1.

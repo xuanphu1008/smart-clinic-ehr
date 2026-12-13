@@ -15,7 +15,7 @@
 | Chỉnh cấu trúc thư mục | Xong (2026-12-12) | `../03-plans/2026-12-12-dieu-chinh-cau-truc-thu-muc.md` | `../02-architecture/repository-structure.md` |
 | Phase 1: khởi tạo mã nguồn | Xong (2026-12-12), đã gộp vào `main`, chưa push | `../03-plans/2026-12-12-phase-1-khoi-tao-ma-nguon.md` | |
 | Phase 2: dữ liệu sức khỏe, chia sẻ hồ sơ, đăng nhập web | Xong (2026-12-13), đã gộp vào `main`, chưa push. Đã qua kiểm tra cuối phase và rà soát toàn nhánh | `../03-plans/2026-12-12-phase-2-suc-khoe-chia-se-dang-nhap.md` | Task 8 (nạp ICD-10) bỏ qua vì chưa có tệp, xem `../90-decisions-pending.md` mục 14 |
-| Phase 3: giao diện hồ sơ gia đình, dữ liệu sức khỏe, chia sẻ | Xong (2026-12-13) trên nhánh `feat/phase-3-giao-dien-ho-so-suc-khoe`, **chưa gộp vào `main`**, chưa push. Đã qua kiểm tra cuối phase | `../03-plans/2026-12-13-phase-3-giao-dien-ho-so-suc-khoe.md` | |
+| Phase 3: giao diện hồ sơ gia đình, dữ liệu sức khỏe, chia sẻ | Xong (2026-12-13) trên nhánh `feat/phase-3-giao-dien-ho-so-suc-khoe`, **chưa gộp vào `main`**, pull request https://github.com/xuanphu1008/smart-clinic-ehr/pull/1 đang mở. Đã qua kiểm tra cuối phase | `../03-plans/2026-12-13-phase-3-giao-dien-ho-so-suc-khoe.md` | |
 | Phân tích luồng nghiệp vụ, thiết kế CSDL | **Xong**: luồng 1–5 và thiết kế CSDL đã chốt (2026-12-12) | | `../01-requirements/flows/`, `../02-architecture/database-design.md` |
 
 ## Nhật ký
@@ -53,15 +53,15 @@
 - **2026-12-13**: kiểm tra cuối Phase 2 từ trạng thái sạch, tất cả đạt: `npm ci`, lint, typecheck, `check:functions`, build web, pgTAP 683/683, Playwright 31/31, expo-doctor 20/20. Quét bí mật trong tệp git theo dõi và `apps/web/.next/static`: không có khóa thật. Rà soát toàn nhánh không còn điểm nào cản việc gộp.
 - **2026-12-13**: người dùng duyệt, gộp `feat/phase-2-suc-khoe-dang-nhap` vào `main` trên máy (fast-forward), chưa push vì chưa có remote. Chạy lại toàn bộ kiểm tra trên `main` sau khi gộp, tất cả đạt: pgTAP 683/683, Playwright 31/31, expo-doctor 20/20.
 - **2026-12-13**: viết nháp kế hoạch Phase 3. Người dùng chốt mục 15, 17, 19 và để TanStack Query tới phase đặt lịch. Đã thử trên Auth cục bộ: mật khẩu của người đăng ký trước vẫn dùng được sau khi chủ email xác nhận, và hết hiệu lực khi đặt mật khẩu mới. Đã thử shadcn/ui trên bản sao repo: build, lint, typecheck đạt.
-- **2026-12-13**: xong Phase 3 trên nhánh `feat/phase-3-giao-dien-ho-so-suc-khoe` (chưa gộp vào `main`, chưa push), theo `../03-plans/2026-12-13-phase-3-giao-dien-ho-so-suc-khoe.md`. Có:
+- **2026-12-13**: xong Phase 3 trên nhánh `feat/phase-3-giao-dien-ho-so-suc-khoe` (chưa gộp vào `main`; pull request https://github.com/xuanphu1008/smart-clinic-ehr/pull/1 đang mở), theo `../03-plans/2026-12-13-phase-3-giao-dien-ho-so-suc-khoe.md`. Có:
   - CSDL: 3 migration mới `profile_member_rules` (chỉ mời tài khoản đã xác nhận email, thành viên mất quyền khi chủ hồ sơ bị khóa, hai hàm đọc `list_profile_members` và `list_my_invitations`, đồng bộ tên hồ sơ `self`), `health_input_rules` (giới hạn độ dài, mốc ngày khởi phát, liên kết chết không tính lần thử sai), `shared_profile_ingredient_name` (không có trong kế hoạch: bản chia sẻ trả thêm tên hoạt chất của dị ứng).
   - Web: shadcn/ui (chép vào kho), đăng ký không mật khẩu, trang xác nhận có nút bấm và đặt mật khẩu, quên mật khẩu, trang lỗi tiếng Việt, danh sách và chi tiết hồ sơ, chỉ số, dị ứng, bệnh nền, thành viên và lời mời, liên kết chia sẻ kèm mã QR, trang `/share`. `/privacy` lên `2026-12.2`. SRS 2.2.
   - Mục 15, 17, 19 của `../90-decisions-pending.md` đã làm xong. Mục mới 21 đến 23 và điểm 18.6 đến 18.9 chờ người dùng.
   - Sửa lệch: `/privacy` mục 3 ghi quản trị viên đọc được thông tin tài khoản, các lần đồng ý, nhật ký truy cập (khớp RLS của `users`, `user_consents`, `audit_logs`).
-- **2026-12-13**: kiểm tra cuối Phase 3 từ trạng thái sạch, tất cả đạt (đọc mã thoát từng lệnh): `npm ci`, lint, typecheck, `check:functions`, build web, pgTAP 765/765 (12 tệp), Playwright 119/119 (6 tệp), expo-doctor 20/20; `db:reset` trước pgTAP và sau Playwright. Quét bí mật (`sb_secret_`, `service_role`, `eyJ`) trong tệp git theo dõi, `apps/web/.next/static` và `git log 9d18c7f..HEAD -p`: không có khóa thật. Đi hết các màn hình chỉ bằng bàn phím ở chế độ sáng và tối: kết quả ở báo cáo Task 9.
+- **2026-12-13**: kiểm tra cuối Phase 3 từ trạng thái sạch, tất cả đạt (đọc mã thoát từng lệnh): `npm ci`, lint, typecheck, `check:functions`, build web, pgTAP 765/765 (12 tệp), Playwright 120/120 (6 tệp), expo-doctor 20/20; `db:reset` trước pgTAP và sau Playwright. Quét bí mật (`sb_secret_`, `service_role`, `eyJ`) trong tệp git theo dõi, `apps/web/.next/static` và `git log 9d18c7f..HEAD -p`: không có khóa thật. Đi hết các màn hình chỉ bằng bàn phím ở chế độ sáng và tối: kết quả ở báo cáo Task 9.
 
 ## Việc kế tiếp
-1. Người dùng quyết định gộp nhánh `feat/phase-3-giao-dien-ho-so-suc-khoe` vào `main` và push. Kho GitHub đã có và là kho công khai: kiểm tra trước khi push.
+1. Người dùng quyết định gộp nhánh `feat/phase-3-giao-dien-ho-so-suc-khoe` vào `main`. Kho GitHub là kho công khai: kiểm tra trước khi push thêm.
 2. Còn chờ ở `../90-decisions-pending.md`: mục 14 cần tệp ICD-10; mục 20 (quyền bác sĩ với mục tự khai) chốt trước phase đặt lịch; mục 7, 13, 16, 18, 21, 22, 23.
 4. Việc phụ: ponytail, context-mode, GitHub (xem `../90-decisions-pending.md`).
 

@@ -6,7 +6,7 @@ Cập nhật 2026-12-13 (Phase 3). Trang này chỉ ghi những gì đã có tro
 | Loại | Nơi | Số lượng | Lệnh |
 |---|---|---|---|
 | pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 12 tệp, 765 test | `npm run db:test` |
-| Đầu-cuối (Playwright) | `tests/e2e/` | 6 tệp, 119 test | `npm run test:e2e` |
+| Đầu-cuối (Playwright) | `tests/e2e/` | 6 tệp, 120 test | `npm run test:e2e` |
 | Kiểm kiểu Edge Function (Deno) | `supabase/functions/` | 1 function | `npm run check:functions` |
 | Kiểm kiểu và lint TypeScript | toàn kho | | `npm run typecheck`, `npm run lint` |
 
@@ -50,7 +50,7 @@ npm run test:e2e -- share.spec.ts
 | Tệp | Test | Phạm vi |
 |---|---|---|
 | `auth.spec.ts` | 15 | Mỗi vai trò vào đúng cổng, sai mật khẩu, tài khoản bị khóa trước và giữa phiên, đăng xuất, mã phần tử không trùng |
-| `register.spec.ts` | 18 | Đăng ký không mật khẩu, trang xác nhận có nút bấm, đồng ý hai lần, liên kết dùng một lần, quên mật khẩu, `/privacy` |
+| `register.spec.ts` | 19 | Đăng ký không mật khẩu, trang xác nhận có nút bấm, đồng ý hai lần, liên kết dùng một lần, quên mật khẩu, `/privacy`, tiêu điểm về ô sai hoặc thông báo khi gửi lỗi bằng bàn phím |
 | `profiles.spec.ts` | 23 | Danh sách, thêm, sửa, xóa hồ sơ; gõ thẳng đường dẫn của hồ sơ người khác; khóa giữa phiên; biểu mẫu mở lại luôn sạch |
 | `health.spec.ts` | 20 | Chỉ số, dị ứng, bệnh nền: số kiểu Việt Nam, giới hạn, "Chưa khai báo", khóa biểu mẫu khi đang lưu, chỉ mở hồ sơ mới ghi nhật ký đọc |
 | `members.spec.ts` | 12 | Mời, chấp nhận, từ chối, thu hồi thành viên; gọi thẳng hành động; chủ bị khóa |
