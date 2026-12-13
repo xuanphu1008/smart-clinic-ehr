@@ -44,10 +44,6 @@ export default function Page() {
           </li>
           <li>Thời điểm bạn đồng ý và phiên bản chính sách đã đồng ý.</li>
         </ul>
-        <p>
-          Hiện trang web chỉ thu thập thông tin trong biểu mẫu đăng ký. Màn hình
-          khai dữ liệu sức khỏe và thêm thành viên chưa có.
-        </p>
       </Section>
       <Section title="2. Mục đích">
         <p>
@@ -59,7 +55,9 @@ export default function Page() {
         <ul className="list-disc pl-6">
           <li>
             Chủ hồ sơ và thành viên đã nhận lời mời của chủ hồ sơ xem được hồ sơ
-            và dữ liệu sức khỏe của hồ sơ đó.
+            và dữ liệu sức khỏe của hồ sơ đó. Khi bạn mời một người, họ thấy tên
+            hồ sơ và tên của bạn; sau khi họ chấp nhận, bạn thấy họ tên của họ.
+            Nếu tài khoản của chủ hồ sơ bị khóa, thành viên cũng ngừng xem được.
           </li>
           <li>
             Bác sĩ đang điều trị sẽ xem được khi chức năng đặt khám hoạt động.
@@ -69,13 +67,19 @@ export default function Page() {
             Lễ tân và quản trị viên không xem dữ liệu sức khỏe. Họ xem được thông
             tin hành chính của hồ sơ.
           </li>
+          <li>
+            Quản trị viên xem được thông tin tài khoản, các lần đồng ý và nhật ký
+            truy cập, không xem được dữ liệu sức khỏe.
+          </li>
         </ul>
       </Section>
       <Section title="4. Chia sẻ ra ngoài">
         <p>
           Hồ sơ chỉ được chia sẻ ra ngoài qua liên kết do chủ hồ sơ tạo. Liên kết
-          có hiệu lực tối đa 24 giờ và chủ hồ sơ thu hồi được. Màn hình tạo và
-          thu hồi liên kết chưa có.
+          có hiệu lực tối đa 24 giờ và chủ hồ sơ thu hồi được. Ai có liên kết đều
+          xem được bản tóm tắt: họ tên, năm sinh, nhóm máu, dị ứng, bệnh nền. Bạn
+          tạo, xem số lượt mở và thu hồi liên kết trong trang Thành viên và chia
+          sẻ.
         </p>
         <p>
           Chức năng AI chưa hoạt động. Khi có, chức năng này cần bạn đồng ý riêng;
@@ -85,18 +89,26 @@ export default function Page() {
       <Section title="5. Nhật ký">
         <p>
           Mọi lần đọc và thay đổi dữ liệu sức khỏe qua hệ thống đều được ghi lại.
+          Khi có người mở liên kết chia sẻ, hệ thống lưu thời điểm và một mã băm
+          của địa chỉ mạng, không lưu địa chỉ gốc.
         </p>
       </Section>
       <Section title="6. Quyền của bạn">
         <p>
-          Bạn có quyền xem dữ liệu của mình, sửa các mục tự khai và rút lại đồng
-          ý. Màn hình để tự làm các việc này chưa có. Chức năng rút lại đồng ý
-          hiện chỉ ghi nhận yêu cầu, chưa tự động dừng xử lý hay xóa dữ liệu.
+          Bạn có quyền xem, sửa và xóa các mục tự khai trong trang hồ sơ. Màn
+          hình rút lại đồng ý và xóa tài khoản chưa có.
         </p>
       </Section>
       <Section title="7. Căn cứ">
         <p>
           Luật Bảo vệ dữ liệu cá nhân 91/2025/QH15 và Nghị định 356/2025/NĐ-CP.
+        </p>
+      </Section>
+      <Section title="8. Liên hệ và thời hạn lưu">
+        <p>
+          Đây là đồ án dùng dữ liệu giả lập nên chưa có đầu mối liên hệ chính
+          thức và chưa đặt thời hạn lưu dữ liệu. Hai nội dung này sẽ được bổ sung
+          trước khi triển khai thật.
         </p>
       </Section>
     </main>

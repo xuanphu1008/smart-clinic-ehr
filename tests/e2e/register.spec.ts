@@ -131,8 +131,8 @@ test('đăng ký trọn vẹn', async ({ page }) => {
     },
   ]);
   expect(consents).toEqual([
-    { purpose: 'HEALTH_DATA_PROCESSING', policy_version: '2026-12' },
-    { purpose: 'HEALTH_DATA_PROCESSING', policy_version: '2026-12' },
+    { purpose: 'HEALTH_DATA_PROCESSING', policy_version: '2026-12.2' },
+    { purpose: 'HEALTH_DATA_PROCESSING', policy_version: '2026-12.2' },
   ]);
 
   await page.getByRole('button', { name: 'Đăng xuất' }).click();
@@ -478,5 +478,5 @@ test('mở chính sách dữ liệu từ biểu mẫu', async ({ page }) => {
   const policy = await opened;
   await expect(policy).toHaveURL('/privacy');
   await expect(policy.getByRole('heading', { level: 1 })).toHaveText('Chính sách xử lý dữ liệu');
-  await expect(policy.getByText('Phiên bản 2026-12')).toBeVisible();
+  await expect(policy.getByText('Phiên bản 2026-12.2')).toBeVisible();
 });

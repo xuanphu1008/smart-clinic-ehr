@@ -17,18 +17,18 @@ select is((select prosecdef from pg_proc where oid='private.guard_family_profile
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local',
- '{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"MALE","consent_health_data":true,"policy_version":"2026-12","app_role":"admin"}','{}');
+ '{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"MALE","consent_health_data":true,"policy_version":"2026-12.2","app_role":"admin"}','{}');
 
 select is((select role::text from public.users where id='11111111-1111-1111-1111-111111111111'),'patient','test_signup_ignores_role_in_user_metadata');
 select is((select count(*)::int from public.family_profiles where owner_user_id='11111111-1111-1111-1111-111111111111' and relationship='self'),1,'signup creates one self profile');
 select is((select full_name from public.family_profiles where owner_user_id='11111111-1111-1111-1111-111111111111' and relationship='self'),'Nguoi Dung A','self profile copies full_name');
 select is((select created_by from public.family_profiles where owner_user_id='11111111-1111-1111-1111-111111111111' and relationship='self'),'11111111-1111-1111-1111-111111111111'::uuid,'self profile created_by is the new user');
-select is((select count(*)::int from public.user_consents where user_id='11111111-1111-1111-1111-111111111111' and purpose='HEALTH_DATA_PROCESSING' and policy_version='2026-12'),1,'signup stores consent');
+select is((select count(*)::int from public.user_consents where user_id='11111111-1111-1111-1111-111111111111' and purpose='HEALTH_DATA_PROCESSING' and policy_version='2026-12.2'),1,'signup stores consent');
 select is((select email from public.users where id='11111111-1111-1111-1111-111111111111'),'a@test.local','users.email copied');
 
-select throws_ok($$insert into auth.users (id,email,raw_user_meta_data) values ('22222222-2222-2222-2222-222222222222','b@test.local','{"full_name":"B","date_of_birth":"1990-01-01","gender":"MALE","policy_version":"2026-12"}')$$,'P0001','CONSENT_REQUIRED','signup without consent fails');
-select throws_ok($$insert into auth.users (id,email,raw_user_meta_data) values ('22222222-2222-2222-2222-222222222222','b@test.local','{"full_name":"B","date_of_birth":"1990-01-01","gender":"MALE","consent_health_data":"true","policy_version":"2026-12"}')$$,'P0001','CONSENT_REQUIRED','string consent is not accepted');
-select throws_ok($$insert into auth.users (id,email,raw_user_meta_data) values ('33333333-3333-3333-3333-333333333333','c@test.local','{"full_name":"C","date_of_birth":"2999-01-01","gender":"MALE","consent_health_data":true,"policy_version":"2026-12"}')$$,'P0001','DATE_OF_BIRTH_IN_FUTURE','future date of birth fails');
+select throws_ok($$insert into auth.users (id,email,raw_user_meta_data) values ('22222222-2222-2222-2222-222222222222','b@test.local','{"full_name":"B","date_of_birth":"1990-01-01","gender":"MALE","policy_version":"2026-12.2"}')$$,'P0001','CONSENT_REQUIRED','signup without consent fails');
+select throws_ok($$insert into auth.users (id,email,raw_user_meta_data) values ('22222222-2222-2222-2222-222222222222','b@test.local','{"full_name":"B","date_of_birth":"1990-01-01","gender":"MALE","consent_health_data":"true","policy_version":"2026-12.2"}')$$,'P0001','CONSENT_REQUIRED','string consent is not accepted');
+select throws_ok($$insert into auth.users (id,email,raw_user_meta_data) values ('33333333-3333-3333-3333-333333333333','c@test.local','{"full_name":"C","date_of_birth":"2999-01-01","gender":"MALE","consent_health_data":true,"policy_version":"2026-12.2"}')$$,'P0001','DATE_OF_BIRTH_IN_FUTURE','future date of birth fails');
 
 insert into auth.users (id,email,raw_app_meta_data) values ('44444444-4444-4444-4444-444444444444','doctor@test.local','{"app_role":"doctor","full_name":"Bac Si D"}');
 select is((select role::text from public.users where id='44444444-4444-4444-4444-444444444444'),'doctor','staff role comes from app metadata');
@@ -59,12 +59,12 @@ select is((select metadata from public.audit_logs where entity_id='aaaaaaaa-aaaa
 
 select is((select count(*)::int from pg_constraint where conrelid='public.audit_logs'::regclass and contype='f'),0,'audit_logs has no foreign keys');
 
-select throws_ok($$insert into auth.users (id,email,raw_user_meta_data,raw_app_meta_data) values ('55555555-5555-5555-5555-555555555555','e@test.local','{"date_of_birth":"1990-01-01","gender":"MALE","consent_health_data":true,"policy_version":"2026-12"}','{}')$$,'P0001','FULL_NAME_REQUIRED','patient missing name');
-select throws_ok($$insert into auth.users (id,email,raw_user_meta_data,raw_app_meta_data) values ('55555555-5555-5555-5555-555555555555','e@test.local','{"full_name":"   ","date_of_birth":"1990-01-01","gender":"MALE","consent_health_data":true,"policy_version":"2026-12"}','{}')$$,'P0001','FULL_NAME_REQUIRED','patient blank name');
+select throws_ok($$insert into auth.users (id,email,raw_user_meta_data,raw_app_meta_data) values ('55555555-5555-5555-5555-555555555555','e@test.local','{"date_of_birth":"1990-01-01","gender":"MALE","consent_health_data":true,"policy_version":"2026-12.2"}','{}')$$,'P0001','FULL_NAME_REQUIRED','patient missing name');
+select throws_ok($$insert into auth.users (id,email,raw_user_meta_data,raw_app_meta_data) values ('55555555-5555-5555-5555-555555555555','e@test.local','{"full_name":"   ","date_of_birth":"1990-01-01","gender":"MALE","consent_health_data":true,"policy_version":"2026-12.2"}','{}')$$,'P0001','FULL_NAME_REQUIRED','patient blank name');
 select throws_ok($$insert into auth.users (id,email,raw_user_meta_data,raw_app_meta_data) values ('55555555-5555-5555-5555-555555555555','e@test.local','{"full_name":"Khong Dung"}','{"app_role":"doctor"}')$$,'P0001','FULL_NAME_REQUIRED','staff missing name');
 select throws_ok($$insert into auth.users (id,email,raw_user_meta_data,raw_app_meta_data) values ('55555555-5555-5555-5555-555555555555','e@test.local','{"full_name":"E","date_of_birth":"1990-01-01","gender":"MALE","consent_health_data":true,"policy_version":" "}','{}')$$,'P0001','CONSENT_REQUIRED','blank policy_version');
-select throws_ok($$insert into auth.users (id,email,raw_user_meta_data,raw_app_meta_data) values ('55555555-5555-5555-5555-555555555555','e@test.local','{"full_name":"E","gender":"MALE","consent_health_data":true,"policy_version":"2026-12"}','{}')$$,'23502',null,'missing dob');
-select throws_ok($$insert into auth.users (id,email,raw_user_meta_data,raw_app_meta_data) values ('55555555-5555-5555-5555-555555555555','e@test.local','{"full_name":"E","date_of_birth":"1990-01-01","gender":"X","consent_health_data":true,"policy_version":"2026-12"}','{}')$$,'22P02',null,'bad gender');
+select throws_ok($$insert into auth.users (id,email,raw_user_meta_data,raw_app_meta_data) values ('55555555-5555-5555-5555-555555555555','e@test.local','{"full_name":"E","gender":"MALE","consent_health_data":true,"policy_version":"2026-12.2"}','{}')$$,'23502',null,'missing dob');
+select throws_ok($$insert into auth.users (id,email,raw_user_meta_data,raw_app_meta_data) values ('55555555-5555-5555-5555-555555555555','e@test.local','{"full_name":"E","date_of_birth":"1990-01-01","gender":"X","consent_health_data":true,"policy_version":"2026-12.2"}','{}')$$,'22P02',null,'bad gender');
 select has_index('public','family_profiles','family_profiles_owner_user_id_idx','owner_user_id index exists');
 
 select throws_ok($$update public.users set full_name='  ' where id='11111111-1111-1111-1111-111111111111'$$,'23514','new row for relation "users" violates check constraint "users_full_name_not_blank"','blank user name rejected');
