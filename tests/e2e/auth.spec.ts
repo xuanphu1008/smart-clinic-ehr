@@ -19,7 +19,7 @@ const alert = (page: Page) => page.locator('form').getByRole('alert');
 
 async function expectCleanLogin(page: Page) {
   await expect(page.getByText(PATIENT_NAME)).toHaveCount(0);
-  await expect(page.getByText('Cổng bệnh nhân')).toHaveCount(0);
+  await expect(page.getByText('Hồ sơ gia đình')).toHaveCount(0);
   await expect(page.getByLabel('Email')).toHaveValue('');
   await expect(page.getByLabel('Mật khẩu')).toHaveValue('');
   await expect(alert(page)).toHaveText('');
@@ -161,4 +161,23 @@ test('mỗi trang có tiêu đề riêng', async ({ page }) => {
   await expect(page).toHaveTitle('Đăng ký – Smart Clinic');
   await page.goto('/khong-co');
   await expect(page).toHaveTitle('Không tìm thấy trang – Smart Clinic');
+});
+
+test('các trang đang giữ trong bộ nhớ không trùng id', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByRole('link', { name: 'Quên mật khẩu?' }).click();
+  await expect(page).toHaveURL('/forgot-password');
+  await page.getByRole('link', { name: 'Đăng nhập' }).click();
+  await page.getByRole('link', { name: 'Đăng ký' }).click();
+  await expect(page).toHaveURL('/register');
+  const duplicates = await page.evaluate(() => {
+    const seen = new Set<string>();
+    const found: string[] = [];
+    for (const { id } of document.querySelectorAll('[id]')) {
+      if (id && seen.has(id)) found.push(id);
+      seen.add(id);
+    }
+    return found;
+  });
+  expect(duplicates).toEqual([]);
 });

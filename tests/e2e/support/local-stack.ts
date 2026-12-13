@@ -53,7 +53,7 @@ export function localStack() {
   return (stack ??= readStack());
 }
 
-async function adminRequest(method: string, pathname: string, body?: object) {
+export async function adminRequest(method: string, pathname: string, body?: object) {
   const { apiUrl, secretKey } = localStack();
   const response = await fetch(`${apiUrl}${pathname}`, {
     method,

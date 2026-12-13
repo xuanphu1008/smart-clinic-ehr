@@ -1,7 +1,12 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
+import {
+  GENDER_LABELS,
+  RELATIONSHIP_LABELS,
+} from "@smart-clinic/shared";
+import { FreshOnVisit } from "@/components/fresh-on-visit";
 import { SubmitButton } from "@/components/submit-button";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
@@ -17,17 +22,29 @@ import {
   type ProfileValues,
 } from "./actions";
 
-export function ProfileForm({
-  initial,
-  profileId,
-  isSelf,
-  cancelHref,
-}: {
+export function ProfileForm(props: ProfileFormProps) {
+  return (
+    <FreshOnVisit>
+      <ProfileFormFields {...props} />
+    </FreshOnVisit>
+  );
+}
+
+type ProfileFormProps = {
   initial: ProfileValues;
   profileId?: string;
   isSelf: boolean;
   cancelHref: string;
-}) {
+};
+
+function ProfileFormFields({
+  initial,
+  profileId,
+  isSelf,
+  cancelHref,
+}: ProfileFormProps) {
+  const formId = useId();
+  const fieldId = (name: string) => `${formId}-${name}`;
   const [state, formAction] = useActionState(
     profileId ? updateProfileAction : createProfileAction,
     { message: "", errors: {}, values: initial },
@@ -36,11 +53,11 @@ export function ProfileForm({
 
   const errorProps = (name: keyof ProfileValues) => ({
     "aria-invalid": name in errors,
-    "aria-describedby": name in errors ? `${name}-error` : undefined,
+    "aria-describedby": name in errors ? fieldId(`${name}-error`) : undefined,
   });
   const errorText = (name: keyof ProfileValues) =>
     errors[name] && (
-      <p id={`${name}-error`} className="text-sm text-destructive">
+      <p id={fieldId(`${name}-error`)} className="text-sm text-destructive">
         {errors[name]}
       </p>
     );
@@ -52,9 +69,9 @@ export function ProfileForm({
         {state.message}
       </div>
       <Field>
-        <Label htmlFor="fullName">Họ và tên</Label>
+        <Label htmlFor={fieldId("fullName")}>Họ và tên</Label>
         <Input
-          id="fullName"
+          id={fieldId("fullName")}
           name="fullName"
           autoComplete="off"
           required
@@ -64,9 +81,9 @@ export function ProfileForm({
         {errorText("fullName")}
       </Field>
       <Field>
-        <Label htmlFor="dateOfBirth">Ngày sinh</Label>
+        <Label htmlFor={fieldId("dateOfBirth")}>Ngày sinh</Label>
         <Input
-          id="dateOfBirth"
+          id={fieldId("dateOfBirth")}
           name="dateOfBirth"
           type="date"
           required
@@ -76,10 +93,10 @@ export function ProfileForm({
         {errorText("dateOfBirth")}
       </Field>
       <Field>
-        <Label htmlFor="gender">Giới tính</Label>
+        <Label htmlFor={fieldId("gender")}>Giới tính</Label>
         <NativeSelect
           key={values.gender}
-          id="gender"
+          id={fieldId("gender")}
           name="gender"
           required
           defaultValue={values.gender}
@@ -87,18 +104,20 @@ export function ProfileForm({
           {...errorProps("gender")}
         >
           <NativeSelectOption value="">Chọn giới tính</NativeSelectOption>
-          <NativeSelectOption value="FEMALE">Nữ</NativeSelectOption>
-          <NativeSelectOption value="MALE">Nam</NativeSelectOption>
-          <NativeSelectOption value="OTHER">Khác</NativeSelectOption>
+          {(["FEMALE", "MALE", "OTHER"] as const).map((value) => (
+            <NativeSelectOption key={value} value={value}>
+              {GENDER_LABELS[value]}
+            </NativeSelectOption>
+          ))}
         </NativeSelect>
         {errorText("gender")}
       </Field>
       {!isSelf && (
         <Field>
-          <Label htmlFor="relationship">Quan hệ</Label>
+          <Label htmlFor={fieldId("relationship")}>Quan hệ</Label>
           <NativeSelect
             key={values.relationship}
-            id="relationship"
+            id={fieldId("relationship")}
             name="relationship"
             required
             defaultValue={values.relationship}
@@ -106,18 +125,19 @@ export function ProfileForm({
             {...errorProps("relationship")}
           >
             <NativeSelectOption value="">Chọn quan hệ</NativeSelectOption>
-            <NativeSelectOption value="child">Con</NativeSelectOption>
-            <NativeSelectOption value="parent">Cha mẹ</NativeSelectOption>
-            <NativeSelectOption value="spouse">Vợ/chồng</NativeSelectOption>
-            <NativeSelectOption value="other">Khác</NativeSelectOption>
+            {(["child", "parent", "spouse", "other"] as const).map((value) => (
+              <NativeSelectOption key={value} value={value}>
+                {RELATIONSHIP_LABELS[value]}
+              </NativeSelectOption>
+            ))}
           </NativeSelect>
           {errorText("relationship")}
         </Field>
       )}
       <Field>
-        <Label htmlFor="phone">Số điện thoại (không bắt buộc)</Label>
+        <Label htmlFor={fieldId("phone")}>Số điện thoại (không bắt buộc)</Label>
         <Input
-          id="phone"
+          id={fieldId("phone")}
           name="phone"
           type="tel"
           autoComplete="off"
@@ -127,9 +147,9 @@ export function ProfileForm({
         {errorText("phone")}
       </Field>
       <Field>
-        <Label htmlFor="insuranceNumber">Số thẻ BHYT (không bắt buộc)</Label>
+        <Label htmlFor={fieldId("insuranceNumber")}>Số thẻ BHYT (không bắt buộc)</Label>
         <Input
-          id="insuranceNumber"
+          id={fieldId("insuranceNumber")}
           name="insuranceNumber"
           autoComplete="off"
           defaultValue={values.insuranceNumber}

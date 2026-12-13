@@ -6,7 +6,7 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -29,7 +29,7 @@ function ProfileLink({ profile }: { profile: ProfileSummary }) {
         href={`/patient/profiles/${profile.id}`}
         className="flex items-center justify-between gap-3 rounded-lg border bg-card p-4 hover:bg-muted"
       >
-        <span className="min-w-0 break-words font-medium">
+        <span className="min-w-0 font-medium [overflow-wrap:anywhere]">
           {profile.fullName}
         </span>
         <span className="shrink-0 text-sm text-muted-foreground">
@@ -50,9 +50,9 @@ async function ProfileList() {
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-2xl font-semibold">Hồ sơ gia đình</h1>
-        <Link href="/patient/profiles/new" className={buttonVariants()}>
-          Thêm hồ sơ
-        </Link>
+        <Button asChild>
+          <Link href="/patient/profiles/new">Thêm hồ sơ</Link>
+        </Button>
       </div>
       <ul className="flex flex-col gap-2">
         {own.map((profile) => (

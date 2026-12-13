@@ -8,7 +8,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
-import { buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -32,7 +32,7 @@ function Row({ label, value }: { label: string; value: string }) {
   return (
     <div className="flex flex-wrap justify-between gap-x-4">
       <dt className="text-muted-foreground">{label}</dt>
-      <dd className="break-words">{value}</dd>
+      <dd className="min-w-0 [overflow-wrap:anywhere]">{value}</dd>
     </div>
   );
 }
@@ -55,7 +55,7 @@ async function ProfileDetail({
         ← Hồ sơ gia đình
       </Link>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="min-w-0 break-words text-2xl font-semibold">
+        <h1 className="min-w-0 text-2xl font-semibold [overflow-wrap:anywhere]">
           {profile.fullName}
         </h1>
         <Badge variant="secondary">
@@ -66,13 +66,14 @@ async function ProfileDetail({
         <CardHeader className="flex flex-row items-center justify-between gap-3">
           <CardTitle>Thông tin hành chính</CardTitle>
           {profile.isOwner && (
-            <Link
-              href={`/patient/profiles/${profile.id}/edit`}
-              aria-label="Sửa thông tin hành chính"
-              className={buttonVariants({ variant: "outline", size: "sm" })}
-            >
-              Sửa
-            </Link>
+            <Button asChild variant="outline" size="sm">
+              <Link
+                href={`/patient/profiles/${profile.id}/edit`}
+                aria-label="Sửa thông tin hành chính"
+              >
+                Sửa
+              </Link>
+            </Button>
           )}
         </CardHeader>
         <CardContent>

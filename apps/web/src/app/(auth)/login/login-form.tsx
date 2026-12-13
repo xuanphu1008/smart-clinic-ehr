@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { Suspense, useActionState } from "react";
+import { Suspense, useActionState, useId } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -22,6 +22,8 @@ function UrlError() {
 }
 
 export function LoginForm() {
+  const formId = useId();
+  const fieldId = (name: string) => `${formId}-${name}`;
   const [state, formAction] = useActionState(login, {
     email: "",
     message: "",
@@ -39,9 +41,9 @@ export function LoginForm() {
           )}
         </div>
         <Field>
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor={fieldId("email")}>Email</Label>
           <Input
-            id="email"
+            id={fieldId("email")}
             name="email"
             type="email"
             autoComplete="username"
@@ -50,9 +52,9 @@ export function LoginForm() {
           />
         </Field>
         <Field>
-          <Label htmlFor="password">Mật khẩu</Label>
+          <Label htmlFor={fieldId("password")}>Mật khẩu</Label>
           <Input
-            id="password"
+            id={fieldId("password")}
             name="password"
             type="password"
             autoComplete="current-password"

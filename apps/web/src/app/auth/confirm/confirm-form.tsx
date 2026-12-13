@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -11,6 +11,8 @@ import { confirmAccount, type ConfirmValues } from "./actions";
 type Props = { type: "email" | "recovery"; tokenHash: string };
 
 export function ConfirmForm({ type, tokenHash }: Props) {
+  const formId = useId();
+  const fieldId = (name: string) => `${formId}-${name}`;
   const [state, formAction] = useActionState(confirmAccount, {
     message: "",
     errors: {},
@@ -21,11 +23,11 @@ export function ConfirmForm({ type, tokenHash }: Props) {
 
   const errorProps = (name: keyof ConfirmValues) => ({
     "aria-invalid": name in errors,
-    "aria-describedby": name in errors ? `${name}-error` : undefined,
+    "aria-describedby": name in errors ? fieldId(`${name}-error`) : undefined,
   });
   const errorText = (name: keyof ConfirmValues) =>
     errors[name] && (
-      <p id={`${name}-error`} className="text-sm text-destructive">
+      <p id={fieldId(`${name}-error`)} className="text-sm text-destructive">
         {errors[name]}
       </p>
     );
@@ -45,11 +47,11 @@ export function ConfirmForm({ type, tokenHash }: Props) {
           {state.message}
         </div>
         <Field>
-          <Label htmlFor="password">
+          <Label htmlFor={fieldId("password")}>
             {isEmail ? "Mật khẩu" : "Mật khẩu mới"} (ít nhất 8 ký tự)
           </Label>
           <Input
-            id="password"
+            id={fieldId("password")}
             name="password"
             type="password"
             autoComplete="new-password"

@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -13,6 +13,8 @@ import {
 import { register, type RegisterValues } from "../actions";
 
 export function RegisterForm() {
+  const formId = useId();
+  const fieldId = (name: string) => `${formId}-${name}`;
   const [state, formAction] = useActionState(register, {
     sent: false,
     message: "",
@@ -30,11 +32,11 @@ export function RegisterForm() {
 
   const errorProps = (name: keyof RegisterValues) => ({
     "aria-invalid": name in errors,
-    "aria-describedby": name in errors ? `${name}-error` : undefined,
+    "aria-describedby": name in errors ? fieldId(`${name}-error`) : undefined,
   });
   const errorText = (name: keyof RegisterValues) =>
     errors[name] && (
-      <p id={`${name}-error`} className="text-sm text-destructive">
+      <p id={fieldId(`${name}-error`)} className="text-sm text-destructive">
         {errors[name]}
       </p>
     );
@@ -49,9 +51,9 @@ export function RegisterForm() {
             {state.message}
           </div>
           <Field>
-            <Label htmlFor="fullName">Họ và tên</Label>
+            <Label htmlFor={fieldId("fullName")}>Họ và tên</Label>
             <Input
-              id="fullName"
+              id={fieldId("fullName")}
               name="fullName"
               autoComplete="name"
               required
@@ -61,9 +63,9 @@ export function RegisterForm() {
             {errorText("fullName")}
           </Field>
           <Field>
-            <Label htmlFor="email">Email</Label>
+            <Label htmlFor={fieldId("email")}>Email</Label>
             <Input
-              id="email"
+              id={fieldId("email")}
               name="email"
               type="email"
               autoComplete="username"
@@ -74,9 +76,9 @@ export function RegisterForm() {
             {errorText("email")}
           </Field>
           <Field>
-            <Label htmlFor="dateOfBirth">Ngày sinh</Label>
+            <Label htmlFor={fieldId("dateOfBirth")}>Ngày sinh</Label>
             <Input
-              id="dateOfBirth"
+              id={fieldId("dateOfBirth")}
               name="dateOfBirth"
               type="date"
               autoComplete="bday"
@@ -87,10 +89,10 @@ export function RegisterForm() {
             {errorText("dateOfBirth")}
           </Field>
           <Field>
-            <Label htmlFor="gender">Giới tính</Label>
+            <Label htmlFor={fieldId("gender")}>Giới tính</Label>
             <NativeSelect
               key={values.gender}
-              id="gender"
+              id={fieldId("gender")}
               name="gender"
               required
               defaultValue={values.gender}
@@ -105,9 +107,9 @@ export function RegisterForm() {
             {errorText("gender")}
           </Field>
           <Field>
-            <Label htmlFor="phone">Số điện thoại (không bắt buộc)</Label>
+            <Label htmlFor={fieldId("phone")}>Số điện thoại (không bắt buộc)</Label>
             <Input
-              id="phone"
+              id={fieldId("phone")}
               name="phone"
               type="tel"
               autoComplete="tel"

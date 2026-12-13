@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState } from "react";
+import { useActionState, useId } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -9,6 +9,8 @@ import { Label } from "@/components/ui/label";
 import { requestPasswordReset } from "../actions";
 
 export function ForgotPasswordForm() {
+  const formId = useId();
+  const fieldId = (name: string) => `${formId}-${name}`;
   const [state, formAction] = useActionState(requestPasswordReset, {
     email: "",
     sent: false,
@@ -24,9 +26,9 @@ export function ForgotPasswordForm() {
           {!state.sent && state.message}
         </div>
         <Field>
-          <Label htmlFor="email">Email</Label>
+          <Label htmlFor={fieldId("email")}>Email</Label>
           <Input
-            id="email"
+            id={fieldId("email")}
             name="email"
             type="email"
             autoComplete="username"

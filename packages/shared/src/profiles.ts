@@ -60,8 +60,8 @@ function toSummary(
 }
 
 function rank(profile: ProfileSummary) {
-  if (profile.relationship === 'self') return 0;
-  return profile.isOwner ? 1 : 2;
+  if (!profile.isOwner) return 2;
+  return profile.relationship === 'self' ? 0 : 1;
 }
 
 export async function fetchProfiles(client: SupabaseClient<Database>, userId: string): Promise<ProfileSummary[]> {
