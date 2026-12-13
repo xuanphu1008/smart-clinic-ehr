@@ -24,6 +24,7 @@ export {
   fetchProfileHealth,
   formatDecimal,
   healthInfoSchema,
+  sameName,
   saveAllergy,
   saveCondition,
   saveHealthInfo,

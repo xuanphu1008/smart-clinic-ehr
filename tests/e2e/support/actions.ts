@@ -8,6 +8,7 @@ export async function delayActions(page: Page, ms: number) {
     current.ms = ms;
     return;
   }
+  if (ms <= 0) return;
   const state = { ms };
   delays.set(page, state);
   await page.route('http://localhost:3000/**', async (route) => {

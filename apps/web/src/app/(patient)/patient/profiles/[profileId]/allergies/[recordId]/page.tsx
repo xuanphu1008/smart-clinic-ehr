@@ -3,6 +3,7 @@ import {
   fetchProfile,
   fetchProfileHealth,
   isProfileId,
+  sameName,
 } from "@smart-clinic/shared";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -56,7 +57,9 @@ async function EditAllergy({ params }: { params: Params }) {
         initial={{
           ingredientId: allergy.ingredientId ?? "",
           allergenText:
-            allergy.allergenText === ingredientName ? "" : allergy.allergenText,
+            ingredientName !== undefined && sameName(allergy.allergenText, ingredientName)
+              ? ""
+              : allergy.allergenText,
           reaction: allergy.reaction ?? "",
           severity: allergy.severity ?? "",
         }}

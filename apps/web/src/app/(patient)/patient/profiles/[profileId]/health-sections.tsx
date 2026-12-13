@@ -1,6 +1,7 @@
 import {
   BLOOD_TYPE_LABELS,
   formatDecimal,
+  sameName,
   SEVERITY_LABELS,
   type Allergy,
   type Condition,
@@ -93,7 +94,8 @@ function AllergyItem({
         {allergy.severity && (
           <Badge variant="secondary">{SEVERITY_LABELS[allergy.severity]}</Badge>
         )}
-        {ingredientName !== undefined && ingredientName !== allergy.allergenText && (
+        {ingredientName !== undefined &&
+          !sameName(ingredientName, allergy.allergenText) && (
           <Badge variant="outline">Hoạt chất: {ingredientName}</Badge>
         )}
         {allergy.ingredientId === null && (

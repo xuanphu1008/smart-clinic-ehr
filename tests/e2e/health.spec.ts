@@ -372,6 +372,29 @@ test.describe('đổi hoạt chất của dị ứng', () => {
     expect(allergyRows(profileId)).toEqual([{ allergen_text: 'ciprofloxacin', ingredient: 'ciprofloxacin' }]);
   });
 
+  for (const typed of ['Amoxicillin', ' AMOXICILLIN ']) {
+    test(`mô tả ${JSON.stringify(typed)} trùng tên hoạt chất thì coi như để trống`, async ({ page }) => {
+      const { patient, profileId, url } = await openOwn();
+      await login(page, patient);
+      await page.goto(url);
+      await page.getByRole('link', { name: 'Thêm dị ứng' }).click();
+      await field(page, 'Hoạt chất').selectOption({ label: 'amoxicillin' });
+      await field(page, 'Mô tả').fill(typed);
+      await page.getByRole('button', { name: 'Lưu' }).click();
+      const list = page.getByRole('region', { name: 'Dị ứng' });
+      await expect(list.getByText(typed.trim())).toBeVisible();
+      await expect(list.getByText('Hoạt chất:')).toHaveCount(0);
+
+      await page.getByRole('link', { name: `Sửa dị ứng ${typed.trim()}` }).click();
+      await expect(field(page, 'Mô tả')).toHaveValue('');
+      await field(page, 'Hoạt chất').selectOption({ label: 'ciprofloxacin' });
+      await page.getByRole('button', { name: 'Lưu' }).click();
+      await expect(list.getByText('ciprofloxacin')).toBeVisible();
+      await expect(list.getByText(typed.trim())).toHaveCount(0);
+      expect(allergyRows(profileId)).toEqual([{ allergen_text: 'ciprofloxacin', ingredient: 'ciprofloxacin' }]);
+    });
+  }
+
   test('sang "Không có trong danh sách" thì phải nhập mô tả', async ({ page }) => {
     const { patient, profileId, url } = await openOwn();
     await login(page, patient);

@@ -93,6 +93,10 @@ export async function fetchIngredients(client: SupabaseClient<Database>): Promis
   return data;
 }
 
+export function sameName(a: string, b: string) {
+  return a.trim().toLowerCase() === b.trim().toLowerCase();
+}
+
 export function formatDecimal(value: number) {
   return String(value).replace('.', ',');
 }
