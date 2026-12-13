@@ -159,11 +159,10 @@ begin
 
   loop
     v_code := upper(regexp_replace(encode(extensions.gen_random_bytes(6), 'base64'), '[^A-Za-z0-9]', '', 'g'));
-    if char_length(v_code) < 8 then
-      continue;
+    if char_length(v_code) >= 8 then
+      v_code := substr(v_code, 1, 8);
+      exit when not exists (select 1 from public.appointments where booking_code = v_code);
     end if;
-    v_code := substr(v_code, 1, 8);
-    exit when not exists (select 1 from public.appointments where booking_code = v_code);
     v_attempt := v_attempt + 1;
     if v_attempt >= 5 then
       raise exception 'BOOKING_CODE_GENERATION_FAILED' using errcode = 'P0001';
@@ -428,7 +427,7 @@ begin
   end if;
 
   if p_id is not null then
-    select s.start_time, s.end_time into v_old
+    select s.day_of_week, s.start_time, s.end_time into v_old
     from public.doctor_schedules s
     where s.id = p_id and s.doctor_id = p_doctor_id
     for update;
@@ -441,6 +440,7 @@ begin
       where a.doctor_id = p_doctor_id
         and a.status = 'CONFIRMED'
         and a.appointment_date >= v_today
+        and extract(dow from a.appointment_date)::smallint = v_old.day_of_week
         and a.slot_start_time >= v_old.start_time and a.slot_start_time < v_old.end_time
       group by a.appointment_date, a.slot_start_time
       having count(*) > p_max_patients_per_slot
@@ -453,6 +453,7 @@ begin
       where a.doctor_id = p_doctor_id
         and a.status = 'CONFIRMED'
         and a.appointment_date >= v_today
+        and extract(dow from a.appointment_date)::smallint = v_old.day_of_week
         and a.slot_start_time >= v_old.start_time and a.slot_start_time < v_old.end_time
         and (a.slot_start_time < p_start_time or a.slot_end_time > p_end_time)
     ) then

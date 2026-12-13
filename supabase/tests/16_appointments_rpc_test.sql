@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(62);
+select plan(63);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"FEMALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -223,6 +223,10 @@ select throws_ok(
 select throws_ok(
   format('select public.save_doctor_schedule(''77777777-7777-7777-7777-777777777777'',%s::smallint,''08:30'',''12:00'',30::smallint,1::smallint,%L)', current_setting('test.dow1'), current_setting('test.sched_d1_1')),
   'P0001','SCHEDULE_CHANGE_BREAKS_BOOKING','schedule_time_change_rejected: new shift time excludes a future booked slot'
+);
+select lives_ok(
+  format('select public.save_doctor_schedule(''77777777-7777-7777-7777-777777777777'',%s::smallint,''09:00'',''12:00'',30::smallint,1::smallint,%L)', current_setting('test.dow2'), current_setting('test.sched_d1_2')),
+  'schedule_day_of_week_scoped: narrowing a different day shift ignores another day''s future booking'
 );
 reset role;
 
