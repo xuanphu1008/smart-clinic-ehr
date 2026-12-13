@@ -1,5 +1,6 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
 import {
   fetchCurrentUser,
   HOME_PATH_BY_ROLE,
@@ -50,7 +51,8 @@ export async function confirmAccount(
     token_hash: tokenHash,
   });
   if (error) {
-    if (isAuthRetryableFetchError(error)) {
+    logFailure("verify", error);
+    if (isAuthRetryableFetchError(error) || error.status === 429) {
       return {
         message: "Chưa xác nhận được lúc này. Vui lòng thử lại.",
         errors: {},
@@ -60,29 +62,42 @@ export async function confirmAccount(
     redirect("/login?error=confirm");
   }
 
-  const { error: passwordError } = await supabase.auth.updateUser({
-    password: password.data,
-  });
-  if (passwordError && passwordError.code !== "same_password") {
-    console.error("confirm:", passwordError.code);
-    await supabase.auth.signOut({ scope: "local" });
-    redirect("/login?error=password");
-  }
-
   let failure: string | null = null;
   let home = "";
   try {
-    const user = await fetchCurrentUser(supabase);
-    if (!user) {
-      failure = "locked";
-    } else {
-      if (type === "email" && user.role === "patient") {
-        await recordHealthConsent(supabase, user.id);
+    let update = await supabase.auth.updateUser({ password: password.data });
+    if (isAuthRetryableFetchError(update.error)) {
+      update = await supabase.auth.updateUser({ password: password.data });
+    }
+    if (update.error?.code === "same_password") {
+      const { error: othersError } = await supabase.auth.signOut({
+        scope: "others",
+      });
+      if (othersError) {
+        logFailure("others", othersError);
+        failure = "password";
       }
-      home = HOME_PATH_BY_ROLE[user.role];
+    } else if (update.error) {
+      logFailure("password", update.error);
+      await supabase.auth.updateUser({
+        password: randomBytes(32).toString("base64url"),
+      });
+      failure = "password";
+    }
+
+    if (!failure) {
+      const user = await fetchCurrentUser(supabase);
+      if (!user) {
+        failure = "locked";
+      } else {
+        if (type === "email" && user.role === "patient") {
+          await recordHealthConsent(supabase, user.id);
+        }
+        home = HOME_PATH_BY_ROLE[user.role];
+      }
     }
   } catch (caught) {
-    console.error("confirm:", caught instanceof Error ? caught.name : "error");
+    logFailure("confirm", caught);
     failure = "unavailable";
   }
   if (failure) {
@@ -91,4 +106,13 @@ export async function confirmAccount(
   }
 
   redirect(home);
+}
+
+function logFailure(step: string, caught: unknown) {
+  const { code, name, status } = caught as {
+    code?: string;
+    name?: string;
+    status?: number;
+  };
+  console.error(`confirm.${step}:`, code ?? name ?? "unknown", status ?? "");
 }

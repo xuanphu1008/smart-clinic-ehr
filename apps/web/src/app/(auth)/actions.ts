@@ -9,7 +9,6 @@ import {
   POLICY_VERSION,
   registerSchema,
 } from "@smart-clinic/shared";
-import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { fieldErrors, type FormState } from "@/lib/form";
 import { createClient, createCookielessClient } from "@/lib/supabase/server";
@@ -171,14 +170,14 @@ export async function requestPasswordReset(
   const { error } = await createCookielessClient().auth.resetPasswordForEmail(
     email,
   );
-  if (isAuthRetryableFetchError(error)) {
+  if (error?.status === 0) {
     return {
       email,
       sent: false,
       message: "Không gửi được lúc này. Vui lòng thử lại sau.",
     };
   }
-  if (error) console.error("reset:", error.code);
+  if (error) console.error("reset:", error.code ?? error.name, error.status);
 
   return { email: "", sent: true, message: RESET_SENT };
 }

@@ -61,12 +61,7 @@ async function confirmationEmail(email: string) {
   return { subject: message!.Subject, html: await emailHtml(message!.ID) };
 }
 
-async function confirmationLink(email: string) {
-  const { html } = await confirmationEmail(email);
-  const href = html.match(/href="([^"]+)"/)?.[1]?.replaceAll('&amp;', '&');
-  expect(href?.startsWith('http://localhost:3000/auth/confirm?token_hash=')).toBe(true);
-  return href!;
-}
+const confirmationLink = (email: string) => linkInEmail(email, CONFIRM_SUBJECT);
 
 async function setPassword(page: Page, link: string, password: string, buttonName: string, consent = true) {
   await page.goto(link);
@@ -235,21 +230,48 @@ test('quên mật khẩu trọn vẹn', async ({ page }) => {
 
 test('quên mật khẩu không lộ email', async ({ browser }) => {
   const existing = await createPatient();
-  const cases = [
-    { name: 'có tài khoản', email: existing.email },
-    { name: 'có tài khoản, gửi lần hai', email: existing.email },
-    { name: 'không có tài khoản', email: randomEmail() },
-  ];
+  const emails = [existing.email, existing.email, randomEmail()];
+  const pages = await Promise.all(
+    emails.map(async (email) => {
+      const page = await (await browser.newContext()).newPage();
+      await page.goto('/forgot-password');
+      await page.getByLabel('Email').fill(email);
+      return page;
+    }),
+  );
+
   const seen = [];
-  for (const { email } of cases) {
-    const context = await browser.newContext();
-    seen.push(await requestReset(await context.newPage(), email));
-    await context.close();
+  for (const page of pages) {
+    const reply = page.waitForResponse((candidate) => candidate.request().method() === 'POST');
+    await page.getByRole('button', { name: 'Gửi thư đặt lại mật khẩu' }).click();
+    const response = await reply;
+    await expect(page.getByRole('status')).not.toHaveText('');
+    seen.push({
+      status: response.status(),
+      setCookie: await response.headerValue('set-cookie'),
+      text: await page.locator('main').innerText(),
+      cookies: (await page.context().cookies()).map(({ name }) => name),
+    });
   }
   expect(seen[0]!.text).toContain(RESET_SENT);
   expect(seen[1]).toEqual(seen[0]);
   expect(seen[2]).toEqual(seen[0]);
   expect(await emailsTo(existing.email)).toHaveLength(1);
+  await Promise.all(pages.map((page) => page.context().close()));
+});
+
+test('đặt lại bằng đúng mật khẩu cũ vẫn đăng xuất phiên khác', async ({ page }) => {
+  const account = await createPatient();
+  const otherSession = await refreshTokenOf(account);
+
+  await requestReset(page, account.email);
+  await setPassword(page, await linkInEmail(account.email, RECOVERY_SUBJECT), account.password, 'Đặt mật khẩu');
+  await expect(page).toHaveURL('/patient');
+  expect(await hasSession(page)).toBe(true);
+  expect(await refreshStatus(otherSession)).toBeGreaterThanOrEqual(400);
+
+  await page.reload();
+  await expect(page).toHaveURL('/patient');
 });
 
 test('nhân viên đặt lại mật khẩu', async ({ page }) => {
@@ -406,6 +428,15 @@ test('đăng ký lại ngay email chưa xác nhận thì trả lời giống h�
   expect(seen[0]!.text).toContain(CHECK_INBOX);
   expect(seen[1]).toEqual(seen[0]);
   await Promise.all(pages.map((page) => page.context().close()));
+});
+
+test('mã rác gửi từ trang thì về đăng nhập, trang không lưu đệm', async ({ page }) => {
+  const response = await page.goto('/auth/confirm?token_hash=rac-khong-co-that&type=recovery');
+  expect(response!.headers()['cache-control']).toContain('no-store');
+  await page.getByLabel('Mật khẩu').fill(randomPassword());
+  await page.getByRole('button', { name: 'Đặt mật khẩu' }).click();
+  await expect(page).toHaveURL('/login?error=confirm');
+  expect(await hasSession(page)).toBe(false);
 });
 
 test('mở liên kết đã dùng', async ({ page }) => {
