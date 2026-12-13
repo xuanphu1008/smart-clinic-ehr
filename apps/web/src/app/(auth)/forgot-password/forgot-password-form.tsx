@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useId } from "react";
+import { FormFieldset } from "@/components/form-fieldset";
 import { SubmitButton } from "@/components/submit-button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -22,21 +23,23 @@ export function ForgotPasswordForm() {
       <h1 className="text-2xl font-semibold">Quên mật khẩu</h1>
       <div role="status">{state.sent && state.message}</div>
       <form action={formAction} noValidate className="flex flex-col gap-4">
-        <div role="alert" className="text-destructive">
-          {!state.sent && state.message}
-        </div>
-        <Field>
-          <Label htmlFor={fieldId("email")}>Email</Label>
-          <Input
-            id={fieldId("email")}
-            name="email"
-            type="email"
-            autoComplete="username"
-            required
-            defaultValue={state.email}
-          />
-        </Field>
-        <SubmitButton size="lg">Gửi thư đặt lại mật khẩu</SubmitButton>
+        <FormFieldset state={state}>
+          <div role="alert" className="text-destructive">
+            {!state.sent && state.message}
+          </div>
+          <Field>
+            <Label htmlFor={fieldId("email")}>Email</Label>
+            <Input
+              id={fieldId("email")}
+              name="email"
+              type="email"
+              autoComplete="username"
+              required
+              defaultValue={state.email}
+            />
+          </Field>
+          <SubmitButton size="lg">Gửi thư đặt lại mật khẩu</SubmitButton>
+        </FormFieldset>
       </form>
       <p>
         <Link href="/login" className="underline">

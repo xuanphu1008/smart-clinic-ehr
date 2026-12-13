@@ -480,3 +480,32 @@ test('mở chính sách dữ liệu từ biểu mẫu', async ({ page }) => {
   await expect(policy.getByRole('heading', { level: 1 })).toHaveText('Chính sách xử lý dữ liệu');
   await expect(policy.getByText('Phiên bản 2026-12.2')).toBeVisible();
 });
+
+async function submitWithKeyboard(page: Page, buttonName: string) {
+  const button = page.getByRole('button', { name: buttonName });
+  await button.focus();
+  await page.keyboard.press('Enter');
+}
+
+test('lỗi khi gửi bằng bàn phím thì tiêu điểm về ô sai đầu tiên hoặc thông báo', async ({ page }) => {
+  await page.goto('/register');
+  await submitWithKeyboard(page, 'Đăng ký');
+  await expect(page.getByLabel('Họ và tên')).toBeFocused();
+
+  await page.goto('/auth/confirm?token_hash=abc&type=email');
+  await page.getByLabel('Mật khẩu').fill('ngan');
+  await submitWithKeyboard(page, 'Xác nhận và đăng nhập');
+  await expect(page.getByLabel('Mật khẩu')).toBeFocused();
+
+  await page.goto('/login');
+  await page.getByLabel('Email').fill(randomEmail());
+  await page.getByLabel('Mật khẩu').fill(randomPassword());
+  await submitWithKeyboard(page, 'Đăng nhập');
+  await expect(alert(page)).toHaveText(WRONG_LOGIN);
+  await expect(alert(page)).toBeFocused();
+
+  await page.goto('/forgot-password');
+  await page.getByLabel('Email').fill('khong-phai-email');
+  await submitWithKeyboard(page, 'Gửi thư đặt lại mật khẩu');
+  await expect(page.getByRole('alert').filter({ hasText: /\S/ })).toBeFocused();
+});

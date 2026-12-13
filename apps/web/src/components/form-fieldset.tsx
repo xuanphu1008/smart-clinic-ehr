@@ -12,12 +12,23 @@ export function FormFieldset({
 }) {
   const { pending } = useFormStatus();
   const ref = useRef<HTMLFieldSetElement>(null);
+  const initial = useRef(state);
 
   useEffect(() => {
-    if (!pending) {
-      ref.current
-        ?.querySelector<HTMLElement>('[aria-invalid="true"]')
-        ?.focus();
+    if (pending || state === initial.current) return;
+    const invalid = ref.current?.querySelector<HTMLElement>(
+      '[aria-invalid="true"]',
+    );
+    if (invalid) {
+      invalid.focus();
+      return;
+    }
+    const alert = ref.current
+      ?.closest("form")
+      ?.querySelector<HTMLElement>('[role="alert"]');
+    if (alert?.textContent) {
+      alert.tabIndex = -1;
+      alert.focus();
     }
   }, [pending, state]);
 

@@ -96,7 +96,9 @@ export default function Page() {
       <Section title="6. Quyền của bạn">
         <p>
           Bạn có quyền xem, sửa và xóa các mục tự khai trong trang hồ sơ. Màn
-          hình rút lại đồng ý và xóa tài khoản chưa có.
+          hình rút lại đồng ý và xóa tài khoản chưa có. Mục đã xóa không còn hiện
+          trong hồ sơ nhưng vẫn được lưu trong cơ sở dữ liệu, vì chưa đặt thời
+          hạn lưu.
         </p>
       </Section>
       <Section title="7. Căn cứ">

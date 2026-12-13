@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useActionState, useId } from "react";
+import { FormFieldset } from "@/components/form-fieldset";
 import { SubmitButton } from "@/components/submit-button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -47,98 +48,102 @@ export function RegisterForm() {
       <div role="status">{state.sent && state.message}</div>
       {!state.sent && (
         <form action={formAction} noValidate className="flex flex-col gap-4">
-          <div role="alert" className="text-destructive">
-            {state.message}
-          </div>
-          <Field>
-            <Label htmlFor={fieldId("fullName")}>Họ và tên</Label>
-            <Input
-              id={fieldId("fullName")}
-              name="fullName"
-              autoComplete="name"
-              required
-              defaultValue={values.fullName}
-              {...errorProps("fullName")}
-            />
-            {errorText("fullName")}
-          </Field>
-          <Field>
-            <Label htmlFor={fieldId("email")}>Email</Label>
-            <Input
-              id={fieldId("email")}
-              name="email"
-              type="email"
-              autoComplete="username"
-              required
-              defaultValue={values.email}
-              {...errorProps("email")}
-            />
-            {errorText("email")}
-          </Field>
-          <Field>
-            <Label htmlFor={fieldId("dateOfBirth")}>Ngày sinh</Label>
-            <Input
-              id={fieldId("dateOfBirth")}
-              name="dateOfBirth"
-              type="date"
-              autoComplete="bday"
-              required
-              defaultValue={values.dateOfBirth}
-              {...errorProps("dateOfBirth")}
-            />
-            {errorText("dateOfBirth")}
-          </Field>
-          <Field>
-            <Label htmlFor={fieldId("gender")}>Giới tính</Label>
-            <NativeSelect
-              key={values.gender}
-              id={fieldId("gender")}
-              name="gender"
-              required
-              defaultValue={values.gender}
-              className="w-full"
-              {...errorProps("gender")}
-            >
-              <NativeSelectOption value="">Chọn giới tính</NativeSelectOption>
-              <NativeSelectOption value="FEMALE">Nữ</NativeSelectOption>
-              <NativeSelectOption value="MALE">Nam</NativeSelectOption>
-              <NativeSelectOption value="OTHER">Khác</NativeSelectOption>
-            </NativeSelect>
-            {errorText("gender")}
-          </Field>
-          <Field>
-            <Label htmlFor={fieldId("phone")}>Số điện thoại (không bắt buộc)</Label>
-            <Input
-              id={fieldId("phone")}
-              name="phone"
-              type="tel"
-              autoComplete="tel"
-              defaultValue={values.phone}
-              {...errorProps("phone")}
-            />
-            {errorText("phone")}
-          </Field>
-          <Field>
-            <label className="flex items-start gap-2">
-              <input
-                name="consent"
-                type="checkbox"
+          <FormFieldset state={state}>
+            <div role="alert" className="text-destructive">
+              {state.message}
+            </div>
+            <Field>
+              <Label htmlFor={fieldId("fullName")}>Họ và tên</Label>
+              <Input
+                id={fieldId("fullName")}
+                name="fullName"
+                autoComplete="name"
                 required
-                defaultChecked={values.consent}
-                className="mt-1 size-4 accent-primary"
-                {...errorProps("consent")}
+                defaultValue={values.fullName}
+                {...errorProps("fullName")}
               />
-              <span>
-                Tôi đã đọc và đồng ý với{" "}
-                <Link href="/privacy" target="_blank" className="underline">
-                  chính sách xử lý dữ liệu
-                </Link>
-                , gồm cả dữ liệu sức khỏe.
-              </span>
-            </label>
-            {errorText("consent")}
-          </Field>
-          <SubmitButton size="lg">Đăng ký</SubmitButton>
+              {errorText("fullName")}
+            </Field>
+            <Field>
+              <Label htmlFor={fieldId("email")}>Email</Label>
+              <Input
+                id={fieldId("email")}
+                name="email"
+                type="email"
+                autoComplete="username"
+                required
+                defaultValue={values.email}
+                {...errorProps("email")}
+              />
+              {errorText("email")}
+            </Field>
+            <Field>
+              <Label htmlFor={fieldId("dateOfBirth")}>Ngày sinh</Label>
+              <Input
+                id={fieldId("dateOfBirth")}
+                name="dateOfBirth"
+                type="date"
+                autoComplete="bday"
+                required
+                defaultValue={values.dateOfBirth}
+                {...errorProps("dateOfBirth")}
+              />
+              {errorText("dateOfBirth")}
+            </Field>
+            <Field>
+              <Label htmlFor={fieldId("gender")}>Giới tính</Label>
+              <NativeSelect
+                key={values.gender}
+                id={fieldId("gender")}
+                name="gender"
+                required
+                defaultValue={values.gender}
+                className="w-full"
+                {...errorProps("gender")}
+              >
+                <NativeSelectOption value="">Chọn giới tính</NativeSelectOption>
+                <NativeSelectOption value="FEMALE">Nữ</NativeSelectOption>
+                <NativeSelectOption value="MALE">Nam</NativeSelectOption>
+                <NativeSelectOption value="OTHER">Khác</NativeSelectOption>
+              </NativeSelect>
+              {errorText("gender")}
+            </Field>
+            <Field>
+              <Label htmlFor={fieldId("phone")}>
+                Số điện thoại (không bắt buộc)
+              </Label>
+              <Input
+                id={fieldId("phone")}
+                name="phone"
+                type="tel"
+                autoComplete="tel"
+                defaultValue={values.phone}
+                {...errorProps("phone")}
+              />
+              {errorText("phone")}
+            </Field>
+            <Field>
+              <label className="flex items-start gap-2">
+                <input
+                  name="consent"
+                  type="checkbox"
+                  required
+                  defaultChecked={values.consent}
+                  className="mt-1 size-4 accent-primary"
+                  {...errorProps("consent")}
+                />
+                <span>
+                  Tôi đã đọc và đồng ý với{" "}
+                  <Link href="/privacy" target="_blank" className="underline">
+                    chính sách xử lý dữ liệu
+                  </Link>
+                  , gồm cả dữ liệu sức khỏe.
+                </span>
+              </label>
+              {errorText("consent")}
+            </Field>
+            <SubmitButton size="lg">Đăng ký</SubmitButton>
+          </FormFieldset>
         </form>
       )}
       {state.sent && (

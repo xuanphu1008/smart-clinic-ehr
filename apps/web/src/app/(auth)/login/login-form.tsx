@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useActionState, useId } from "react";
+import { FormFieldset } from "@/components/form-fieldset";
 import { SubmitButton } from "@/components/submit-button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -33,35 +34,37 @@ export function LoginForm() {
     <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-6 py-16">
       <h1 className="text-2xl font-semibold">Đăng nhập</h1>
       <form action={formAction} className="flex flex-col gap-4">
-        <div role="alert" className="text-destructive">
-          {state.message || (
-            <Suspense>
-              <UrlError />
-            </Suspense>
-          )}
-        </div>
-        <Field>
-          <Label htmlFor={fieldId("email")}>Email</Label>
-          <Input
-            id={fieldId("email")}
-            name="email"
-            type="email"
-            autoComplete="username"
-            required
-            defaultValue={state.email}
-          />
-        </Field>
-        <Field>
-          <Label htmlFor={fieldId("password")}>Mật khẩu</Label>
-          <Input
-            id={fieldId("password")}
-            name="password"
-            type="password"
-            autoComplete="current-password"
-            required
-          />
-        </Field>
-        <SubmitButton size="lg">Đăng nhập</SubmitButton>
+        <FormFieldset state={state}>
+          <div role="alert" className="text-destructive">
+            {state.message || (
+              <Suspense>
+                <UrlError />
+              </Suspense>
+            )}
+          </div>
+          <Field>
+            <Label htmlFor={fieldId("email")}>Email</Label>
+            <Input
+              id={fieldId("email")}
+              name="email"
+              type="email"
+              autoComplete="username"
+              required
+              defaultValue={state.email}
+            />
+          </Field>
+          <Field>
+            <Label htmlFor={fieldId("password")}>Mật khẩu</Label>
+            <Input
+              id={fieldId("password")}
+              name="password"
+              type="password"
+              autoComplete="current-password"
+              required
+            />
+          </Field>
+          <SubmitButton size="lg">Đăng nhập</SubmitButton>
+        </FormFieldset>
       </form>
       <p>
         <Link href="/forgot-password" className="underline">
