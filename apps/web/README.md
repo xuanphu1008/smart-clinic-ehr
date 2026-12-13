@@ -19,7 +19,8 @@ Route group chỉ để tổ chức mã; quyền truy cập thật do RLS ở CS
 |---|---|
 | `/` | Trang đầu |
 | `/register`, `/login` | Đăng ký bệnh nhân, đăng nhập (nhóm `(auth)`) |
-| `/auth/confirm` | Nhận liên kết xác nhận email |
+| `/auth/confirm` | Trang đặt mật khẩu từ liên kết trong thư (xác nhận email, đặt lại mật khẩu) |
+| `/forgot-password` | Yêu cầu thư đặt lại mật khẩu |
 | `/privacy` | Chính sách dữ liệu. Sửa nội dung thì tăng `POLICY_VERSION`, xem `docs/06-compliance/README.md` |
 | `/patient`, `/reception`, `/doctor`, `/admin` | Bốn cổng; layout dùng `RoleGate` để đưa người sai vai trò về cổng của họ |
 

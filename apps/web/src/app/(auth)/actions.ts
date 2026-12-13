@@ -1,12 +1,15 @@
 "use server";
 
+import { randomBytes } from "node:crypto";
 import {
+  emailSchema,
   fetchCurrentUser,
   HOME_PATH_BY_ROLE,
   loginSchema,
   POLICY_VERSION,
   registerSchema,
 } from "@smart-clinic/shared";
+import { isAuthRetryableFetchError } from "@supabase/supabase-js";
 import { redirect } from "next/navigation";
 import { fieldErrors, type FormState } from "@/lib/form";
 import { createClient, createCookielessClient } from "@/lib/supabase/server";
@@ -24,7 +27,6 @@ const LOGIN_UNAVAILABLE = "Không đăng nhập được lúc này. Vui lòng th
 export type RegisterValues = {
   fullName: string;
   email: string;
-  password: string;
   dateOfBirth: string;
   gender: string;
   phone: string;
@@ -36,7 +38,6 @@ export type RegisterState = FormState<RegisterValues> & { sent: boolean };
 const EMPTY_REGISTER_VALUES: RegisterValues = {
   fullName: "",
   email: "",
-  password: "",
   dateOfBirth: "",
   gender: "",
   phone: "",
@@ -92,17 +93,13 @@ export async function register(
   const values: RegisterValues = {
     fullName: text("fullName"),
     email: text("email"),
-    password: "",
     dateOfBirth: text("dateOfBirth"),
     gender: text("gender"),
     phone: text("phone"),
     consent: formData.get("consent") === "on",
   };
 
-  const input = registerSchema.safeParse({
-    ...values,
-    password: text("password"),
-  });
+  const input = registerSchema.safeParse(values);
   if (!input.success) {
     return {
       sent: false,
@@ -112,11 +109,11 @@ export async function register(
     };
   }
 
-  const { fullName, email, password, dateOfBirth, gender, phone, consent } =
+  const { fullName, email, dateOfBirth, gender, phone, consent } =
     input.data;
   const { error } = await createCookielessClient().auth.signUp({
     email,
-    password,
+    password: randomBytes(32).toString("base64url"),
     options: {
       data: {
         full_name: fullName,
@@ -154,4 +151,34 @@ export async function register(
 export async function logout() {
   const supabase = await createClient();
   await supabase.auth.signOut({ scope: "local" });
+}
+
+export type ResetState = { email: string; sent: boolean; message: string };
+
+const RESET_SENT =
+  "Nếu email này có tài khoản, thư đặt lại mật khẩu đang được gửi.";
+
+export async function requestPasswordReset(
+  _previous: ResetState,
+  formData: FormData,
+): Promise<ResetState> {
+  const email = String(formData.get("email") ?? "").trim();
+  const parsed = emailSchema.safeParse(email);
+  if (!parsed.success) {
+    return { email, sent: false, message: parsed.error.issues[0].message };
+  }
+
+  const { error } = await createCookielessClient().auth.resetPasswordForEmail(
+    email,
+  );
+  if (isAuthRetryableFetchError(error)) {
+    return {
+      email,
+      sent: false,
+      message: "Không gửi được lúc này. Vui lòng thử lại sau.",
+    };
+  }
+  if (error) console.error("reset:", error.code);
+
+  return { email: "", sent: true, message: RESET_SENT };
 }

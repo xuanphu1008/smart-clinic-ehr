@@ -5,23 +5,32 @@ import {
   emailHtml,
   emailsTo,
   findAccount,
+  linkInEmail,
   randomEmail,
   randomPassword,
+  refreshStatus,
+  refreshTokenOf,
   setActive,
+  signUpDirect,
+  staff,
 } from './support/local-stack';
 
 const FULL_NAME = 'Trần Đăng Ký';
 const CHECK_INBOX = 'Kiểm tra hộp thư để xác nhận email.';
 const CONSENT_REQUIRED = 'Bạn cần đồng ý với chính sách xử lý dữ liệu.';
 const CONFIRM_FAILED = 'Liên kết xác nhận không hợp lệ hoặc đã hết hạn.';
+const INVALID_LINK = 'Liên kết không hợp lệ hoặc đã hết hạn.';
+const WRONG_LOGIN = 'Email hoặc mật khẩu không đúng.';
+const RESET_SENT = 'Nếu email này có tài khoản, thư đặt lại mật khẩu đang được gửi.';
+const CONFIRM_SUBJECT = 'Xác nhận email Smart Clinic';
+const RECOVERY_SUBJECT = 'Đặt lại mật khẩu Smart Clinic';
 
 const newAccount = (): Account => ({ email: randomEmail(), password: randomPassword() });
 
-async function fillForm(page: Page, { email, password }: Account) {
+async function fillForm(page: Page, { email }: Account) {
   await page.goto('/register');
   await page.getByLabel('Họ và tên').fill(FULL_NAME);
   await page.getByLabel('Email').fill(email);
-  await page.getByLabel('Mật khẩu').fill(password);
   await page.getByLabel('Ngày sinh').fill('1990-02-28');
   await page.getByLabel('Giới tính').selectOption('FEMALE');
   await page.getByLabel('Số điện thoại').fill('0901234567');
@@ -59,21 +68,58 @@ async function confirmationLink(email: string) {
   return href!;
 }
 
+async function setPassword(page: Page, link: string, password: string, buttonName: string, consent = true) {
+  await page.goto(link);
+  await page.getByLabel('Mật khẩu').fill(password);
+  if (consent && (await page.getByRole('checkbox').count()) > 0) {
+    await page.getByRole('checkbox').check();
+  }
+  await page.getByRole('button', { name: buttonName }).click();
+}
+
+const confirmEmail = (page: Page, link: string, password: string) =>
+  setPassword(page, link, password, 'Xác nhận và đăng nhập');
+
+async function requestReset(page: Page, email: string) {
+  await page.goto('/forgot-password');
+  await page.getByLabel('Email').fill(email);
+  const reply = page.waitForResponse((candidate) => candidate.request().method() === 'POST');
+  await page.getByRole('button', { name: 'Gửi thư đặt lại mật khẩu' }).click();
+  const response = await reply;
+  await expect(page.getByRole('status')).not.toHaveText('');
+  return {
+    status: response.status(),
+    setCookie: await response.headerValue('set-cookie'),
+    text: await page.locator('main').innerText(),
+    cookies: (await page.context().cookies()).map(({ name }) => name),
+  };
+}
+
 async function hasSession(page: Page) {
   return (await page.context().cookies()).some(({ name }) => /^sb-.+-auth-token(\.\d+)?$/.test(name));
 }
 
 test('đăng ký trọn vẹn', async ({ page }) => {
   const account = newAccount();
+  await page.goto('/register');
+  await expect(page.getByLabel('Mật khẩu')).toHaveCount(0);
   await register(page, account);
   await expect(page).toHaveURL('/register');
   expect(await hasSession(page)).toBe(false);
 
   const { subject, html } = await confirmationEmail(account.email);
-  expect(subject).toBe('Xác nhận email Smart Clinic');
+  expect(subject).toBe(CONFIRM_SUBJECT);
   expect(/<img|src=|url\(/i.test(html)).toBe(false);
 
-  await page.goto(await confirmationLink(account.email));
+  const link = await confirmationLink(account.email);
+  for (let visit = 0; visit < 2; visit++) {
+    await page.goto(link);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Xác nhận email');
+    await expect(page.getByText('Nếu bạn không đăng ký tài khoản này, hãy đóng trang.')).toBeVisible();
+    expect(await hasSession(page)).toBe(false);
+  }
+
+  await confirmEmail(page, link, account.password);
   await expect(page).toHaveURL('/patient');
   await expect(page.getByText(FULL_NAME, { exact: true })).toBeVisible();
 
@@ -89,18 +135,166 @@ test('đăng ký trọn vẹn', async ({ page }) => {
       phone: '0901234567',
     },
   ]);
-  expect(consents).toEqual([{ purpose: 'HEALTH_DATA_PROCESSING', policy_version: '2026-12' }]);
+  expect(consents).toEqual([
+    { purpose: 'HEALTH_DATA_PROCESSING', policy_version: '2026-12' },
+    { purpose: 'HEALTH_DATA_PROCESSING', policy_version: '2026-12' },
+  ]);
+
+  await page.getByRole('button', { name: 'Đăng xuất' }).click();
+  await expect(page).toHaveURL('/login');
+  await login(page, account);
+  await expect(page).toHaveURL('/patient');
+});
+
+test('người đăng ký trước mất quyền', async ({ page }) => {
+  const owner = newAccount();
+  const stranger = { email: owner.email, password: randomPassword() };
+  await signUpDirect(stranger);
+
+  await confirmEmail(page, await confirmationLink(owner.email), owner.password);
+  await expect(page).toHaveURL('/patient');
+  await page.getByRole('button', { name: 'Đăng xuất' }).click();
+  await expect(page).toHaveURL('/login');
+
+  await login(page, stranger);
+  await expect(alert(page)).toHaveText(WRONG_LOGIN);
+  expect(await hasSession(page)).toBe(false);
+  await login(page, owner);
+  await expect(page).toHaveURL('/patient');
 });
 
 test('chưa xác nhận thì chưa đăng nhập được', async ({ page }) => {
   const account = newAccount();
-  await register(page, account);
+  await signUpDirect(account);
 
   await login(page, { ...account, password: 'sai-mat-khau' });
-  await expect(alert(page)).toHaveText('Email hoặc mật khẩu không đúng.');
+  await expect(alert(page)).toHaveText(WRONG_LOGIN);
   await login(page, account);
   await expect(alert(page)).toHaveText('Email chưa được xác nhận. Vui lòng kiểm tra hộp thư.');
   expect(await hasSession(page)).toBe(false);
+});
+
+test('mật khẩu sai quy tắc không dùng mất mã', async ({ page }) => {
+  const account = newAccount();
+  await register(page, account);
+  const link = await confirmationLink(account.email);
+
+  const tooShort = '1234567';
+  const tooLong = `${'ế'.repeat(24)}a`;
+  expect(Buffer.byteLength(tooLong)).toBe(73);
+  const longest = 'ế'.repeat(24);
+  expect(Buffer.byteLength(longest)).toBe(72);
+
+  await page.goto(link);
+  await page.getByLabel('Mật khẩu').fill(tooShort);
+  await page.getByRole('button', { name: 'Xác nhận và đăng nhập' }).click();
+  await expect(page.getByLabel('Mật khẩu')).toHaveAccessibleDescription('Mật khẩu cần ít nhất 8 ký tự.');
+  await expect(page.getByRole('checkbox')).toHaveAccessibleDescription(CONSENT_REQUIRED);
+
+  await page.getByLabel('Mật khẩu').fill(tooLong);
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Xác nhận và đăng nhập' }).click();
+  await expect(page.getByLabel('Mật khẩu')).toHaveAccessibleDescription(
+    'Mật khẩu quá dài. Vui lòng dùng mật khẩu ngắn hơn.',
+  );
+  await expect(page.getByLabel('Mật khẩu')).toHaveValue('');
+  expect(await hasSession(page)).toBe(false);
+  expect((await findAccount(account.email)).consents).toHaveLength(1);
+
+  await page.getByLabel('Mật khẩu').fill(longest);
+  await page.getByRole('checkbox').check();
+  await page.getByRole('button', { name: 'Xác nhận và đăng nhập' }).click();
+  await expect(page).toHaveURL('/patient');
+  await page.getByRole('button', { name: 'Đăng xuất' }).click();
+  await login(page, { email: account.email, password: longest });
+  await expect(page).toHaveURL('/patient');
+});
+
+test('quên mật khẩu trọn vẹn', async ({ page }) => {
+  const account = await createPatient();
+  const oldRefreshToken = await refreshTokenOf(account);
+  const fresh = randomPassword();
+
+  expect((await requestReset(page, account.email)).text).toContain(RESET_SENT);
+  const link = await linkInEmail(account.email, RECOVERY_SUBJECT);
+  await page.goto(link);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Đặt lại mật khẩu');
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await page.getByLabel('Mật khẩu mới').fill(fresh);
+  await page.getByRole('button', { name: 'Đặt mật khẩu' }).click();
+  await expect(page).toHaveURL('/patient');
+  expect((await findAccount(account.email)).consents).toHaveLength(1);
+
+  await page.getByRole('button', { name: 'Đăng xuất' }).click();
+  await login(page, account);
+  await expect(alert(page)).toHaveText(WRONG_LOGIN);
+  await login(page, { email: account.email, password: fresh });
+  await expect(page).toHaveURL('/patient');
+  expect(await refreshStatus(oldRefreshToken)).toBeGreaterThanOrEqual(400);
+});
+
+test('quên mật khẩu không lộ email', async ({ browser }) => {
+  const existing = await createPatient();
+  const cases = [
+    { name: 'có tài khoản', email: existing.email },
+    { name: 'có tài khoản, gửi lần hai', email: existing.email },
+    { name: 'không có tài khoản', email: randomEmail() },
+  ];
+  const seen = [];
+  for (const { email } of cases) {
+    const context = await browser.newContext();
+    seen.push(await requestReset(await context.newPage(), email));
+    await context.close();
+  }
+  expect(seen[0]!.text).toContain(RESET_SENT);
+  expect(seen[1]).toEqual(seen[0]);
+  expect(seen[2]).toEqual(seen[0]);
+  expect(await emailsTo(existing.email)).toHaveLength(1);
+});
+
+test('nhân viên đặt lại mật khẩu', async ({ page }) => {
+  const { email } = await staff('receptionist');
+  const fresh = randomPassword();
+  const before = (await findAccount(email)).consents.length;
+
+  await requestReset(page, email);
+  await setPassword(page, await linkInEmail(email, RECOVERY_SUBJECT), fresh, 'Đặt mật khẩu');
+  await expect(page).toHaveURL('/reception');
+  expect((await findAccount(email)).consents).toHaveLength(before);
+  expect(before).toBe(0);
+});
+
+test('type lạ thì không có ô mật khẩu và không dùng mất mã', async ({ page }) => {
+  const account = newAccount();
+  await register(page, account);
+  const link = await confirmationLink(account.email);
+
+  for (const forged of [
+    link.replace('type=email', 'type=signup'),
+    link.replace('type=email', 'type=magiclink'),
+    link.replace('type=email', 'type='),
+    link.replace('&type=email', ''),
+    '/auth/confirm?type=email',
+    '/auth/confirm',
+  ]) {
+    await page.goto(forged);
+    await expect(page.getByText(INVALID_LINK)).toBeVisible();
+    await expect(page.getByLabel('Mật khẩu')).toHaveCount(0);
+    await expect(page.getByRole('link', { name: 'Đăng nhập' })).toHaveAttribute('href', '/login');
+    await expect(page.getByRole('link', { name: 'Quên mật khẩu' })).toHaveAttribute('href', '/forgot-password');
+  }
+  expect(await hasSession(page)).toBe(false);
+
+  await page.goto(link);
+  await page.getByLabel('Mật khẩu').fill(account.password);
+  await page.getByRole('checkbox').check();
+  await page.locator('input[name="type"]').evaluate((input: HTMLInputElement) => (input.value = 'signup'));
+  await page.getByRole('button', { name: 'Xác nhận và đăng nhập' }).click();
+  await expect(page).toHaveURL('/login?error=confirm');
+  expect(await hasSession(page)).toBe(false);
+
+  await confirmEmail(page, link, account.password);
+  await expect(page).toHaveURL('/patient');
 });
 
 test('không đồng ý chính sách thì máy chủ từ chối', async ({ page }) => {
@@ -123,7 +317,7 @@ test('không đồng ý chính sách thì máy chủ từ chối', async ({ page
 });
 
 test('dữ liệu sai thì báo lỗi cạnh đúng ô và giữ các ô khác', async ({ page }) => {
-  const account = { email: randomEmail(), password: '1234567' };
+  const account = newAccount();
   const tomorrow = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(Date.now() + 86_400_000);
   await fillForm(page, account);
   await page.getByLabel('Ngày sinh').fill(tomorrow);
@@ -131,10 +325,9 @@ test('dữ liệu sai thì báo lỗi cạnh đúng ô và giữ các ô khác',
 
   for (let attempt = 0; attempt < 2; attempt++) {
     await submit(page);
-    await expect(page.getByLabel('Mật khẩu')).toHaveAccessibleDescription('Mật khẩu cần ít nhất 8 ký tự.');
     await expect(page.getByLabel('Ngày sinh')).toHaveAccessibleDescription('Ngày sinh phải từ 01/01/1900 đến hôm nay.');
     await expect(page.getByLabel('Số điện thoại')).toHaveAccessibleDescription('Số điện thoại không hợp lệ.');
-    await expect(page.locator('[aria-invalid="true"]')).toHaveCount(3);
+    await expect(page.locator('[aria-invalid="true"]')).toHaveCount(2);
 
     await expect(page.getByLabel('Họ và tên')).toHaveValue(FULL_NAME);
     await expect(page.getByLabel('Email')).toHaveValue(account.email);
@@ -142,8 +335,6 @@ test('dữ liệu sai thì báo lỗi cạnh đúng ô và giữ các ô khác',
     await expect(page.getByLabel('Giới tính')).toHaveValue('FEMALE');
     await expect(page.getByLabel('Số điện thoại')).toHaveValue('12345');
     await expect(page.getByRole('checkbox')).toBeChecked();
-    await expect(page.getByLabel('Mật khẩu')).toHaveValue('');
-    await page.getByLabel('Mật khẩu').fill(account.password);
   }
   await expect(page).toHaveURL('/register');
   expect((await findAccount(account.email)).users).toEqual([]);
@@ -154,7 +345,7 @@ test('email đã có tài khoản thì hiện như đăng ký mới', async ({ p
   const newAccountPage = await page.locator('main').innerText();
 
   const existing = await createPatient();
-  await register(page, { email: existing.email, password: randomPassword() });
+  await register(page, { email: existing.email, password: '' });
   expect(await page.locator('main').innerText()).toBe(newAccountPage);
   expect(await page.context().cookies()).toEqual([]);
 
@@ -168,23 +359,6 @@ test('email đã có tài khoản thì hiện như đăng ký mới', async ({ p
   await expect(page).toHaveURL('/patient');
 });
 
-test('mật khẩu quá 72 byte thì báo lỗi ở ô mật khẩu, đúng 72 byte thì đăng ký được', async ({ page }) => {
-  const tooLong = { email: randomEmail(), password: `${'ế'.repeat(24)}a` };
-  expect(tooLong.password.length).toBeLessThan(72);
-  expect(Buffer.byteLength(tooLong.password)).toBe(73);
-  await fillForm(page, tooLong);
-  await submit(page);
-  await expect(page.getByLabel('Mật khẩu')).toHaveAccessibleDescription(
-    'Mật khẩu quá dài. Vui lòng dùng mật khẩu ngắn hơn.',
-  );
-  expect((await findAccount(tooLong.email)).users).toEqual([]);
-
-  const longest = { email: randomEmail(), password: 'ế'.repeat(24) };
-  expect(Buffer.byteLength(longest.password)).toBe(72);
-  await register(page, longest);
-  expect((await findAccount(longest.email)).users).toHaveLength(1);
-});
-
 test('họ tên quá 200 ký tự thì báo lỗi ở ô họ tên, đúng 200 ký tự thì đăng ký được', async ({ page }) => {
   const account = newAccount();
   await fillForm(page, account);
@@ -195,7 +369,6 @@ test('họ tên quá 200 ký tự thì báo lỗi ở ô họ tên, đúng 200 k
   expect((await findAccount(account.email)).users).toEqual([]);
 
   await page.getByLabel('Họ và tên').fill(`  ${'ế'.repeat(200)}  `);
-  await page.getByLabel('Mật khẩu').fill(account.password);
   await submit(page);
   await expect(page.getByRole('status')).toHaveText(CHECK_INBOX);
   expect((await findAccount(account.email)).profiles[0].full_name).toBe('ế'.repeat(200));
@@ -206,7 +379,7 @@ test('đăng ký lại ngay email chưa xác nhận thì trả lời giống h�
   const pages = await Promise.all(
     [1, 2].map(async () => {
       const page = await (await browser.newContext()).newPage();
-      await fillForm(page, { email, password: randomPassword() });
+      await fillForm(page, { email, password: '' });
       return page;
     }),
   );
@@ -235,52 +408,24 @@ test('đăng ký lại ngay email chưa xác nhận thì trả lời giống h�
   await Promise.all(pages.map((page) => page.context().close()));
 });
 
-test('mở liên kết xác nhận lần hai', async ({ page }) => {
+test('mở liên kết đã dùng', async ({ page }) => {
   const account = newAccount();
   await register(page, account);
   const link = await confirmationLink(account.email);
 
-  await page.goto(`${link}&next=//example.com`);
+  await confirmEmail(page, `${link}&next=//example.com`, account.password);
   await expect(page).toHaveURL('/patient');
   await page.getByRole('button', { name: 'Đăng xuất' }).click();
   await expect(page).toHaveURL('/login');
 
-  await page.goto(link);
+  await confirmEmail(page, link, randomPassword());
   await expect(page).toHaveURL('/login?error=confirm');
   await expect(alert(page)).toHaveText(CONFIRM_FAILED);
-
-  await page.getByLabel('Email').fill(account.email);
-  await page.getByLabel('Mật khẩu').fill(account.password);
-  await page.getByRole('button', { name: 'Đăng nhập' }).click();
-  await expect(page).toHaveURL('/patient');
-  await expect(page.getByText(FULL_NAME, { exact: true })).toBeVisible();
-});
-
-test('liên kết xác nhận sai thì về đường dẫn cố định, không lưu đệm', async ({ request }) => {
-  for (const query of [
-    '',
-    '?type=email',
-    '?token_hash=sai&type=email&next=//example.com',
-    '?token_hash=sai&type=recovery&next=https://example.com',
-  ]) {
-    const response = await request.get(`/auth/confirm${query}`, { maxRedirects: 0 });
-    expect(response.status()).toBe(303);
-    expect(response.headers()['location']).toBe('/login?error=confirm');
-    expect(response.headers()['cache-control']).toContain('no-store');
-  }
-});
-
-test('loại liên kết khác email bị từ chối và không dùng mất mã', async ({ page }) => {
-  const account = newAccount();
-  await register(page, account);
-  const link = await confirmationLink(account.email);
-
-  await page.goto(link.replace('type=email', 'type=signup'));
-  await expect(page).toHaveURL('/login?error=confirm');
   expect(await hasSession(page)).toBe(false);
 
-  await page.goto(link);
+  await login(page, account);
   await expect(page).toHaveURL('/patient');
+  await expect(page.getByText(FULL_NAME, { exact: true })).toBeVisible();
 });
 
 test('tài khoản bị khóa trước khi xác nhận', async ({ page }) => {
@@ -289,7 +434,7 @@ test('tài khoản bị khóa trước khi xác nhận', async ({ page }) => {
   const { users } = await findAccount(account.email);
   await setActive(users[0].id, false);
 
-  await page.goto(await confirmationLink(account.email));
+  await confirmEmail(page, await confirmationLink(account.email), account.password);
   await expect(page).toHaveURL('/login?error=locked');
   await expect(alert(page)).toHaveText('Tài khoản đã bị khóa. Vui lòng liên hệ phòng khám.');
   expect(await hasSession(page)).toBe(false);

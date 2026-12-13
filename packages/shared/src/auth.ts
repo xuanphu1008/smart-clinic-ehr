@@ -20,7 +20,6 @@ export const POLICY_VERSION = '2026-12';
 export type RegisterInput = {
   fullName: string;
   email: string;
-  password: string;
   dateOfBirth: string;
   gender: 'MALE' | 'FEMALE' | 'OTHER';
   phone?: string;
@@ -31,16 +30,19 @@ function todayInVietnam() {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 }
 
+export const emailSchema: z.ZodType<string> = z.email('Email không hợp lệ.');
+
+export const passwordSchema: z.ZodType<string> = z
+  .string()
+  .min(8, 'Mật khẩu cần ít nhất 8 ký tự.')
+  .refine(
+    (value) => new TextEncoder().encode(value).length <= 72,
+    'Mật khẩu quá dài. Vui lòng dùng mật khẩu ngắn hơn.',
+  );
+
 export const registerSchema: z.ZodType<RegisterInput> = z.object({
   fullName: z.string().trim().min(1, 'Vui lòng nhập họ và tên.').max(200, 'Họ và tên quá dài.'),
   email: z.email('Email không hợp lệ.'),
-  password: z
-    .string()
-    .min(8, 'Mật khẩu cần ít nhất 8 ký tự.')
-    .refine(
-      (value) => new TextEncoder().encode(value).length <= 72,
-      'Mật khẩu quá dài. Vui lòng dùng mật khẩu ngắn hơn.',
-    ),
   dateOfBirth: z.iso
     .date('Vui lòng nhập ngày sinh hợp lệ.')
     .refine((value) => value >= '1900-01-01' && value <= todayInVietnam(), 'Ngày sinh phải từ 01/01/1900 đến hôm nay.'),
@@ -67,4 +69,11 @@ export async function fetchCurrentUser(client: SupabaseClient<Database>): Promis
   if (error) throw error;
 
   return user && { id: user.id, fullName: user.full_name, role: user.role };
+}
+
+export async function recordHealthConsent(client: SupabaseClient<Database>, userId: string): Promise<void> {
+  const { error } = await client
+    .from('user_consents')
+    .insert({ user_id: userId, purpose: 'HEALTH_DATA_PROCESSING', policy_version: POLICY_VERSION });
+  if (error) throw error;
 }

@@ -154,3 +154,62 @@ export async function emailsTo(email: string): Promise<{ ID: string; Subject: st
 export async function emailHtml(id: string): Promise<string> {
   return (await mailpit(`/api/v1/message/${id}`)).HTML;
 }
+
+async function authRequest(pathname: string, body: object) {
+  const { apiUrl, publishableKey } = localStack();
+  return fetch(`${apiUrl}/auth/v1${pathname}`, {
+    method: 'POST',
+    headers: { apikey: publishableKey, 'content-type': 'application/json' },
+    body: JSON.stringify(body),
+  });
+}
+
+export async function signUpDirect({ email, password }: Account) {
+  const response = await authRequest('/signup', {
+    email,
+    password,
+    data: {
+      full_name: 'Người Đăng Ký Trước',
+      date_of_birth: '1990-01-01',
+      gender: 'MALE',
+      consent_health_data: true,
+      policy_version: '2026-12',
+    },
+  });
+  if (!response.ok) {
+    throw new Error(`signup: HTTP ${response.status}`);
+  }
+}
+
+export async function refreshTokenOf({ email, password }: Account): Promise<string> {
+  const response = await authRequest('/token?grant_type=password', { email, password });
+  if (!response.ok) {
+    throw new Error(`token: HTTP ${response.status}`);
+  }
+  return (await response.json()).refresh_token;
+}
+
+export async function refreshStatus(refreshToken: string): Promise<number> {
+  return (await authRequest('/token?grant_type=refresh_token', { refresh_token: refreshToken })).status;
+}
+
+export async function linkInEmail(email: string, subject: string): Promise<string> {
+  let id: string | undefined;
+  await waitUntil(async () => {
+    id = (await emailsTo(email)).find((message) => message.Subject === subject)?.ID;
+    return id !== undefined;
+  });
+  const href = (await emailHtml(id!)).match(/href="([^"]+)"/)?.[1]?.replaceAll('&amp;', '&');
+  if (!href?.startsWith('http://localhost:3000/auth/confirm?token_hash=')) {
+    throw new Error('Thư không có liên kết xác nhận');
+  }
+  return href;
+}
+
+async function waitUntil(check: () => Promise<boolean>) {
+  for (let attempt = 0; attempt < 50; attempt++) {
+    if (await check()) return;
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  throw new Error('Không thấy thư trong Mailpit');
+}

@@ -12,6 +12,8 @@ import { login } from "../actions";
 const URL_ERRORS: Partial<Record<string, string>> = {
   locked: "Tài khoản đã bị khóa. Vui lòng liên hệ phòng khám.",
   confirm: "Liên kết xác nhận không hợp lệ hoặc đã hết hạn.",
+  password:
+    "Email đã được xác nhận nhưng chưa đặt được mật khẩu. Vui lòng dùng Quên mật khẩu.",
   unavailable: "Chưa mở được tài khoản lúc này. Vui lòng đăng nhập lại sau.",
 };
 
@@ -59,6 +61,11 @@ export function LoginForm() {
         </Field>
         <SubmitButton size="lg">Đăng nhập</SubmitButton>
       </form>
+      <p>
+        <Link href="/forgot-password" className="underline">
+          Quên mật khẩu?
+        </Link>
+      </p>
       <p>
         Chưa có tài khoản?{" "}
         <Link href="/register" className="underline">

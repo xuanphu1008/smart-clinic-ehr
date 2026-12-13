@@ -1,0 +1,46 @@
+"use client";
+
+import Link from "next/link";
+import { useActionState } from "react";
+import { SubmitButton } from "@/components/submit-button";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { requestPasswordReset } from "../actions";
+
+export function ForgotPasswordForm() {
+  const [state, formAction] = useActionState(requestPasswordReset, {
+    email: "",
+    sent: false,
+    message: "",
+  });
+
+  return (
+    <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-6 py-16">
+      <h1 className="text-2xl font-semibold">Quên mật khẩu</h1>
+      <div role="status">{state.sent && state.message}</div>
+      <form action={formAction} noValidate className="flex flex-col gap-4">
+        <div role="alert" className="text-destructive">
+          {!state.sent && state.message}
+        </div>
+        <Field>
+          <Label htmlFor="email">Email</Label>
+          <Input
+            id="email"
+            name="email"
+            type="email"
+            autoComplete="username"
+            required
+            defaultValue={state.email}
+          />
+        </Field>
+        <SubmitButton size="lg">Gửi thư đặt lại mật khẩu</SubmitButton>
+      </form>
+      <p>
+        <Link href="/login" className="underline">
+          Đăng nhập
+        </Link>
+      </p>
+    </main>
+  );
+}

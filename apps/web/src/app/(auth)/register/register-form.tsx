@@ -20,7 +20,6 @@ export function RegisterForm() {
     values: {
       fullName: "",
       email: "",
-      password: "",
       dateOfBirth: "",
       gender: "",
       phone: "",
@@ -73,18 +72,6 @@ export function RegisterForm() {
               {...errorProps("email")}
             />
             {errorText("email")}
-          </Field>
-          <Field>
-            <Label htmlFor="password">Mật khẩu (ít nhất 8 ký tự)</Label>
-            <Input
-              id="password"
-              name="password"
-              type="password"
-              autoComplete="new-password"
-              required
-              {...errorProps("password")}
-            />
-            {errorText("password")}
           </Field>
           <Field>
             <Label htmlFor="dateOfBirth">Ngày sinh</Label>
@@ -151,6 +138,15 @@ export function RegisterForm() {
           </Field>
           <SubmitButton size="lg">Đăng ký</SubmitButton>
         </form>
+      )}
+      {state.sent && (
+        <p>
+          Đã có tài khoản?{" "}
+          <Link href="/forgot-password" className="underline">
+            Dùng Quên mật khẩu
+          </Link>
+          .
+        </p>
       )}
       <p>
         Đã có tài khoản?{" "}
