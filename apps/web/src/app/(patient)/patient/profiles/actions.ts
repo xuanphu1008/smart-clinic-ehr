@@ -4,17 +4,16 @@ import {
   createProfile,
   deleteProfile,
   errorMessage,
-  fetchProfile,
-  isProfileId,
   profileSchema,
   selfProfileSchema,
   updateProfile,
 } from "@smart-clinic/shared";
 import { revalidatePath } from "next/cache";
-import { notFound, redirect } from "next/navigation";
+import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { fieldErrors, type FormState } from "@/lib/form";
 import { createClient } from "@/lib/supabase/server";
+import { ownedProfile } from "./owned-profile";
 
 export type ProfileValues = {
   fullName: string;
@@ -40,18 +39,6 @@ function readValues(formData: FormData): ProfileValues {
     phone: text("phone"),
     insuranceNumber: text("insuranceNumber"),
   };
-}
-
-async function ownedProfile(
-  supabase: Awaited<ReturnType<typeof createClient>>,
-  userId: string,
-  formData: FormData,
-) {
-  const profileId = formData.get("profileId");
-  const profile =
-    isProfileId(profileId) && (await fetchProfile(supabase, userId, profileId));
-  if (!profile || !profile.isOwner) notFound();
-  return profile;
 }
 
 export async function createProfileAction(

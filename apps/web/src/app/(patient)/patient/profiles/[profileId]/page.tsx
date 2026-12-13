@@ -1,5 +1,6 @@
 import {
   fetchProfile,
+  fetchProfileHealth,
   GENDER_LABELS,
   RELATIONSHIP_LABELS,
 } from "@smart-clinic/shared";
@@ -13,6 +14,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { DeleteProfileButton } from "../delete-profile-button";
+import { HealthSections } from "./health-sections";
 
 export const metadata: Metadata = {
   title: "Hồ sơ – Smart Clinic",
@@ -44,8 +46,10 @@ async function ProfileDetail({
 }) {
   const { profileId } = await params;
   const user = await requireRole("patient");
-  const profile = await fetchProfile(await createClient(), user.id, profileId);
+  const supabase = await createClient();
+  const profile = await fetchProfile(supabase, user.id, profileId);
   if (!profile) notFound();
+  const health = await fetchProfileHealth(supabase, profile.id);
 
   const dateOfBirth = profile.dateOfBirth.split("-").reverse().join("/");
 
@@ -88,6 +92,11 @@ async function ProfileDetail({
           </dl>
         </CardContent>
       </Card>
+      <HealthSections
+        health={health}
+        profileId={profile.id}
+        canEdit={profile.isOwner}
+      />
       {profile.isOwner && profile.relationship !== "self" && (
         <div>
           <DeleteProfileButton profileId={profile.id} fullName={profile.fullName} />

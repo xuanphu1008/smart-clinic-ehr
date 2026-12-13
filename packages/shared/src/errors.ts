@@ -15,6 +15,7 @@ const MESSAGES: Record<string, string> = {
   MEASURE_OUT_OF_RANGE: 'Chiều cao từ 30 đến 250 cm, cân nặng từ 0,5 đến 300 kg.',
   ONSET_DATE_IN_FUTURE: ONSET,
   ONSET_DATE_TOO_EARLY: ONSET,
+  INGREDIENT_NOT_FOUND: 'Hoạt chất không còn trong danh sách. Vui lòng tải lại trang.',
   MEMBER_EMAIL_NOT_FOUND: 'Không có tài khoản bệnh nhân nào đã xác nhận email này.',
   MEMBER_IS_OWNER: 'Đây là email của chính bạn.',
   MEMBER_ALREADY_LINKED: 'Người này đã được mời hoặc đã liên kết.',

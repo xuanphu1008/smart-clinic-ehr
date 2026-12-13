@@ -15,6 +15,19 @@ export {
 } from './auth';
 export type { CurrentUser, RegisterInput } from './auth';
 export { errorMessage } from './errors';
+export {
+  allergySchema,
+  conditionSchema,
+  deleteAllergy,
+  deleteCondition,
+  fetchIngredients,
+  fetchProfileHealth,
+  healthInfoSchema,
+  saveAllergy,
+  saveCondition,
+  saveHealthInfo,
+} from './health';
+export type { Allergy, AllergyInput, Condition, ConditionInput, HealthInfoInput, ProfileHealth } from './health';
 export { BLOOD_TYPE_LABELS, GENDER_LABELS, RELATIONSHIP_LABELS, SEVERITY_LABELS } from './labels';
 export {
   createProfile,

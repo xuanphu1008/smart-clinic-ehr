@@ -101,6 +101,11 @@ export function expireShareDenials() {
   runFixture('expire-share-denials.sql');
 }
 
+export function writeDatabase(sql: string) {
+  localStack();
+  supabase('db', 'query', sql);
+}
+
 export function readDatabase(sql: string) {
   localStack();
   const output = JSON.parse(supabase('db', 'query', '--read-only', '-o', 'json', sql));
