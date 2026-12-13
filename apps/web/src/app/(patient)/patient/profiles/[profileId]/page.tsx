@@ -1,5 +1,6 @@
 import {
   fetchProfile,
+  fetchIngredients,
   fetchProfileHealth,
   GENDER_LABELS,
   RELATIONSHIP_LABELS,
@@ -14,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { DeleteProfileButton } from "../delete-profile-button";
+import { Row } from "./detail-row";
 import { HealthSections } from "./health-sections";
 
 export const metadata: Metadata = {
@@ -30,15 +32,6 @@ export default function Page({
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-wrap justify-between gap-x-4">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 [overflow-wrap:anywhere]">{value}</dd>
-    </div>
-  );
-}
-
 async function ProfileDetail({
   params,
 }: {
@@ -50,6 +43,11 @@ async function ProfileDetail({
   const profile = await fetchProfile(supabase, user.id, profileId);
   if (!profile) notFound();
   const health = await fetchProfileHealth(supabase, profile.id);
+  const ingredientNames = health.allergies.some((a) => a.ingredientId)
+    ? Object.fromEntries(
+        (await fetchIngredients(supabase)).map(({ id, name }) => [id, name]),
+      )
+    : {};
 
   const dateOfBirth = profile.dateOfBirth.split("-").reverse().join("/");
 
@@ -94,6 +92,7 @@ async function ProfileDetail({
       </Card>
       <HealthSections
         health={health}
+        ingredientNames={ingredientNames}
         profileId={profile.id}
         canEdit={profile.isOwner}
       />

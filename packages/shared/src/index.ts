@@ -22,6 +22,7 @@ export {
   deleteCondition,
   fetchIngredients,
   fetchProfileHealth,
+  formatDecimal,
   healthInfoSchema,
   saveAllergy,
   saveCondition,

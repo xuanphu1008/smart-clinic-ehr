@@ -1,13 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useId } from "react";
+import { useActionState } from "react";
 import {
   GENDER_LABELS,
   RELATIONSHIP_LABELS,
 } from "@smart-clinic/shared";
+import { FormFieldset } from "@/components/form-fieldset";
 import { FreshOnVisit } from "@/components/fresh-on-visit";
 import { SubmitButton } from "@/components/submit-button";
+import { useFieldIds } from "@/components/use-field-ids";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -43,27 +45,17 @@ function ProfileFormFields({
   isSelf,
   cancelHref,
 }: ProfileFormProps) {
-  const formId = useId();
-  const fieldId = (name: string) => `${formId}-${name}`;
   const [state, formAction] = useActionState(
     profileId ? updateProfileAction : createProfileAction,
     { message: "", errors: {}, values: initial },
   );
   const { errors, values } = state;
 
-  const errorProps = (name: keyof ProfileValues) => ({
-    "aria-invalid": name in errors,
-    "aria-describedby": name in errors ? fieldId(`${name}-error`) : undefined,
-  });
-  const errorText = (name: keyof ProfileValues) =>
-    errors[name] && (
-      <p id={fieldId(`${name}-error`)} className="text-sm text-destructive">
-        {errors[name]}
-      </p>
-    );
+  const { fieldId, errorProps, errorText } = useFieldIds<ProfileValues>(errors);
 
   return (
-    <form action={formAction} noValidate className="flex flex-col gap-4">
+    <form action={formAction} noValidate>
+      <FormFieldset state={state}>
       {profileId && <input type="hidden" name="profileId" value={profileId} />}
       <div role="alert" className="text-destructive">
         {state.message}
@@ -163,6 +155,7 @@ function ProfileFormFields({
           <Link href={cancelHref}>Hủy</Link>
         </Button>
       </div>
+      </FormFieldset>
     </form>
   );
 }

@@ -1,5 +1,6 @@
 import {
   BLOOD_TYPE_LABELS,
+  formatDecimal,
   SEVERITY_LABELS,
   type Allergy,
   type Condition,
@@ -10,11 +11,12 @@ import { useId } from "react";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Row } from "./detail-row";
 
 const UNDECLARED = "Chưa khai báo";
 
 const decimal = (value: number, unit: string) =>
-  `${String(value).replace(".", ",")} ${unit}`;
+  `${formatDecimal(value)} ${unit}`;
 
 function Section({
   title,
@@ -46,15 +48,6 @@ function Section({
   );
 }
 
-function Row({ label, value }: { label: string; value: string }) {
-  return (
-    <div className="flex flex-wrap justify-between gap-x-4">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="min-w-0 [overflow-wrap:anywhere]">{value}</dd>
-    </div>
-  );
-}
-
 function Item({
   editHref,
   editLabel,
@@ -80,7 +73,15 @@ function Item({
   );
 }
 
-function AllergyItem({ allergy, base }: { allergy: Allergy; base: string | null }) {
+function AllergyItem({
+  allergy,
+  ingredientName,
+  base,
+}: {
+  allergy: Allergy;
+  ingredientName: string | undefined;
+  base: string | null;
+}) {
   return (
     <Item
       editHref={base ? `${base}/allergies/${allergy.id}` : ""}
@@ -91,6 +92,9 @@ function AllergyItem({ allergy, base }: { allergy: Allergy; base: string | null 
       <div className="flex flex-wrap gap-1">
         {allergy.severity && (
           <Badge variant="secondary">{SEVERITY_LABELS[allergy.severity]}</Badge>
+        )}
+        {ingredientName !== undefined && ingredientName !== allergy.allergenText && (
+          <Badge variant="outline">Hoạt chất: {ingredientName}</Badge>
         )}
         {allergy.ingredientId === null && (
           <Badge variant="outline">Chưa đối chiếu được</Badge>
@@ -134,10 +138,12 @@ function ConditionItem({
 
 export function HealthSections({
   health,
+  ingredientNames,
   profileId,
   canEdit,
 }: {
   health: ProfileHealth;
+  ingredientNames: Record<string, string>;
   profileId: string;
   canEdit: boolean;
 }) {
@@ -178,7 +184,14 @@ export function HealthSections({
         ) : (
           <ul className="flex flex-col gap-3">
             {health.allergies.map((allergy) => (
-              <AllergyItem key={allergy.id} allergy={allergy} base={base} />
+              <AllergyItem
+                key={allergy.id}
+                allergy={allergy}
+                ingredientName={
+                  allergy.ingredientId ? ingredientNames[allergy.ingredientId] : undefined
+                }
+                base={base}
+              />
             ))}
           </ul>
         )}

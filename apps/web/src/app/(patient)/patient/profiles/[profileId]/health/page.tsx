@@ -1,4 +1,4 @@
-import { BLOOD_TYPE_LABELS, fetchProfile, fetchProfileHealth } from "@smart-clinic/shared";
+import { fetchProfile, fetchProfileHealth, formatDecimal } from "@smart-clinic/shared";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
@@ -21,7 +21,7 @@ export default function Page({
 }
 
 const decimal = (value: number | null) =>
-  value === null ? "" : String(value).replace(".", ",");
+  value === null ? "" : formatDecimal(value);
 
 async function EditHealth({
   params,
@@ -42,7 +42,7 @@ async function EditHealth({
         profileId={profile.id}
         cancelHref={`/patient/profiles/${profile.id}`}
         initial={{
-          bloodType: health.bloodType in BLOOD_TYPE_LABELS ? health.bloodType : "UNKNOWN",
+          bloodType: health.bloodType,
           heightCm: decimal(health.heightCm),
           weightKg: decimal(health.weightKg),
         }}

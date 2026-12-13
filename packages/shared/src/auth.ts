@@ -26,7 +26,7 @@ export type RegisterInput = {
   consent: true;
 };
 
-function todayInVietnam() {
+export function todayInVietnam() {
   return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 }
 

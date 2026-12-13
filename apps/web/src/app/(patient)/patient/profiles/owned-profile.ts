@@ -1,9 +1,9 @@
-import { fetchProfile, isProfileId } from "@smart-clinic/shared";
+import { type Database, fetchProfile, isProfileId } from "@smart-clinic/shared";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { notFound } from "next/navigation";
 
 export async function ownedProfile(
-  supabase: SupabaseClient,
+  supabase: SupabaseClient<Database>,
   userId: string,
   formData: FormData,
 ) {

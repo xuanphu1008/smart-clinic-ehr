@@ -1,10 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useActionState, useId } from "react";
+import { useActionState } from "react";
 import { BLOOD_TYPE_LABELS, SEVERITY_LABELS } from "@smart-clinic/shared";
+import { BadInputFlag } from "@/components/bad-input-flag";
+import { FormFieldset } from "@/components/form-fieldset";
 import { FreshOnVisit } from "@/components/fresh-on-visit";
 import { SubmitButton } from "@/components/submit-button";
+import { useFieldIds } from "@/components/use-field-ids";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -21,24 +24,6 @@ import {
   type ConditionValues,
   type HealthValues,
 } from "./health-actions";
-
-type Errors<V> = Partial<Record<keyof V, string>>;
-
-function useFieldIds<V>(errors: Errors<V>) {
-  const formId = useId();
-  const fieldId = (name: string) => `${formId}-${name}`;
-  const errorProps = (name: keyof V & string) => ({
-    "aria-invalid": name in errors,
-    "aria-describedby": name in errors ? fieldId(`${name}-error`) : undefined,
-  });
-  const errorText = (name: keyof V & string) =>
-    errors[name] && (
-      <p id={fieldId(`${name}-error`)} className="text-sm text-destructive">
-        {errors[name]}
-      </p>
-    );
-  return { fieldId, errorProps, errorText };
-}
 
 function Actions({ cancelHref }: { cancelHref: string }) {
   return (
@@ -81,7 +66,8 @@ function HealthInfoFields({
   );
 
   return (
-    <form action={formAction} noValidate className="flex flex-col gap-4">
+    <form action={formAction} noValidate>
+      <FormFieldset state={state}>
       <input type="hidden" name="profileId" value={profileId} />
       <div role="alert" className="text-destructive">
         {state.message}
@@ -131,6 +117,7 @@ function HealthInfoFields({
         {errorText("weightKg")}
       </Field>
       <Actions cancelHref={cancelHref} />
+      </FormFieldset>
     </form>
   );
 }
@@ -166,7 +153,8 @@ function AllergyFields({
   );
 
   return (
-    <form action={formAction} noValidate className="flex flex-col gap-4">
+    <form action={formAction} noValidate>
+      <FormFieldset state={state}>
       <input type="hidden" name="profileId" value={profileId} />
       {recordId && <input type="hidden" name="recordId" value={recordId} />}
       <div role="alert" className="text-destructive">
@@ -235,6 +223,7 @@ function AllergyFields({
         {errorText("severity")}
       </Field>
       <Actions cancelHref={cancelHref} />
+      </FormFieldset>
     </form>
   );
 }
@@ -270,10 +259,20 @@ function ConditionFields({
   );
 
   return (
-    <form action={formAction} noValidate className="flex flex-col gap-4">
+    <form action={formAction} noValidate>
+      <FormFieldset state={state}>
       <input type="hidden" name="profileId" value={profileId} />
       {recordId && <input type="hidden" name="recordId" value={recordId} />}
-      {icd10Code && <input type="hidden" name="icd10Code" value={icd10Code} />}
+      {icd10Code && (
+        <>
+          <input type="hidden" name="icd10Code" value={icd10Code} />
+          <input
+            type="hidden"
+            name="originalText"
+            value={initial.conditionText}
+          />
+        </>
+      )}
       <div role="alert" className="text-destructive">
         {state.message}
       </div>
@@ -300,9 +299,11 @@ function ConditionFields({
           defaultValue={values.onsetDate}
           {...errorProps("onsetDate")}
         />
+        <BadInputFlag name="onsetDate" />
         {errorText("onsetDate")}
       </Field>
       <Actions cancelHref={cancelHref} />
+      </FormFieldset>
     </form>
   );
 }

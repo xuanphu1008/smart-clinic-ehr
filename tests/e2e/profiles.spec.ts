@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
+import { configuredDelay, delayActions } from './support/actions';
 import { type Account, adminRequest, createPatient, PATIENT_NAME, readDatabase, setActive, staff } from './support/local-stack';
 
 const NOT_FOUND = 'Không tìm thấy trang';
@@ -9,6 +10,8 @@ const BAD_PHONE = 'Số điện thoại không hợp lệ.';
 
 const markDocument = (page: Page) => page.evaluate(() => Object.assign(window, { documentMarker: 1 }));
 const documentMarker = (page: Page) => page.evaluate(() => (window as unknown as { documentMarker?: number }).documentMarker);
+
+test.beforeEach(({ page }) => delayActions(page, configuredDelay()));
 
 const field = (page: Page, label: string) => page.getByLabel(label).filter({ visible: true });
 

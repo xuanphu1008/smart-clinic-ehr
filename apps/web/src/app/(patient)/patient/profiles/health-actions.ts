@@ -15,7 +15,7 @@ import {
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
-import { fieldErrors, type FormState } from "@/lib/form";
+import { badInputErrors, fieldErrors, type FormState } from "@/lib/form";
 import { createClient } from "@/lib/supabase/server";
 import type { DeleteState } from "./actions";
 import { ownedProfile } from "./owned-profile";
@@ -133,15 +133,20 @@ export async function saveConditionAction(
   };
 
   const input = conditionSchema.safeParse(values);
-  if (!input.success) {
-    return {
-      message: INVALID,
-      errors: fieldErrors<ConditionValues>(input.error.issues),
-      values,
-    };
+  const errors = {
+    ...(input.success ? {} : fieldErrors<ConditionValues>(input.error.issues)),
+    ...badInputErrors<ConditionValues>(formData, {
+      onsetDate: "Ngày khởi phát không hợp lệ.",
+    }),
+  };
+  if (!input.success || Object.keys(errors).length > 0) {
+    return { message: INVALID, errors, values };
   }
 
-  const icd10Code = text(formData, "icd10Code") || null;
+  const icd10Code =
+    text(formData, "originalText") === input.data.conditionText
+      ? text(formData, "icd10Code") || null
+      : null;
 
   try {
     await saveCondition(supabase, profileId, input.data, recordId, recordId ? icd10Code : null);

@@ -13,3 +13,14 @@ export function fieldErrors<V>(
   }
   return errors;
 }
+
+export function badInputErrors<V>(
+  formData: FormData,
+  messages: Partial<Record<keyof V, string>>,
+): Partial<Record<keyof V, string>> {
+  const errors: Partial<Record<keyof V, string>> = {};
+  for (const name of Object.keys(messages) as (keyof V & string)[]) {
+    if (formData.get(`badInput:${name}`) === "1") errors[name] = messages[name];
+  }
+  return errors;
+}

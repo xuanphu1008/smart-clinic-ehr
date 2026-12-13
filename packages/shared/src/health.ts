@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
+import { todayInVietnam } from './auth';
 import { Constants, type Database } from './database.types';
 
 type BloodType = Database['public']['Enums']['blood_type'];
@@ -92,8 +93,8 @@ export async function fetchIngredients(client: SupabaseClient<Database>): Promis
   return data;
 }
 
-function todayInVietnam() {
-  return new Intl.DateTimeFormat('sv-SE', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+export function formatDecimal(value: number) {
+  return String(value).replace('.', ',');
 }
 
 const HEIGHT_MESSAGE = 'Chiều cao từ 30 đến 250 cm, tối đa một chữ số thập phân.';

@@ -41,6 +41,9 @@ async function EditAllergy({ params }: { params: Params }) {
   ]);
   const allergy = health.allergies.find(({ id }) => id === recordId);
   if (!allergy || allergy.source === "DOCTOR") notFound();
+  const ingredientName = ingredients.find(
+    ({ id }) => id === allergy.ingredientId,
+  )?.name;
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
@@ -52,7 +55,8 @@ async function EditAllergy({ params }: { params: Params }) {
         cancelHref={`/patient/profiles/${profile.id}`}
         initial={{
           ingredientId: allergy.ingredientId ?? "",
-          allergenText: allergy.allergenText,
+          allergenText:
+            allergy.allergenText === ingredientName ? "" : allergy.allergenText,
           reaction: allergy.reaction ?? "",
           severity: allergy.severity ?? "",
         }}
