@@ -1,12 +1,13 @@
-import { NextResponse, type NextRequest } from "next/server";
+import type { NextRequest } from "next/server";
 
 export function GET(request: NextRequest) {
-  const locked = request.nextUrl.searchParams.get("error") === "locked";
-  if (request.headers.get("sec-fetch-dest") === "empty") {
+  if (!request.headers.get("accept")?.includes("text/html")) {
     return new Response(null);
   }
 
-  return NextResponse.redirect(
-    new URL(locked ? "/login?error=locked" : "/login", request.url),
-  );
+  const locked = request.nextUrl.searchParams.get("error") === "locked";
+  return new Response(null, {
+    status: 307,
+    headers: { Location: locked ? "/login?error=locked" : "/login" },
+  });
 }

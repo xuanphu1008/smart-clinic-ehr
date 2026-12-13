@@ -7,6 +7,9 @@ const FUTURE_DATE = 'Ngày sinh phải từ 01/01/1900 đến hôm nay.';
 const BAD_INSURANCE = 'Số thẻ BHYT gồm 10 đến 15 chữ và số.';
 const BAD_PHONE = 'Số điện thoại không hợp lệ.';
 
+const markDocument = (page: Page) => page.evaluate(() => Object.assign(window, { documentMarker: 1 }));
+const documentMarker = (page: Page) => page.evaluate(() => (window as unknown as { documentMarker?: number }).documentMarker);
+
 const field = (page: Page, label: string) => page.getByLabel(label).filter({ visible: true });
 
 async function signIn(page: Page, { email, password }: Account) {
@@ -180,10 +183,13 @@ test('bị khóa giữa phiên khi bấm liên kết', async ({ page }) => {
   await expect(page.getByRole('heading', { level: 1, name: PATIENT_NAME })).toBeVisible();
   await page.getByRole('link', { name: 'Hồ sơ gia đình' }).click();
   await expect(profileLink).toBeVisible();
+  await page.waitForLoadState('networkidle');
   await setActive(patient.id, false);
+  await markDocument(page);
 
   await profileLink.click();
   await expect(page).toHaveURL('/login?error=locked');
+  expect(await documentMarker(page)).toBeUndefined();
   await expect(page.locator('form').getByRole('alert')).toHaveText(LOCKED);
   const names = (await page.context().cookies()).map(({ name }) => name).filter((name) => name.startsWith('sb-'));
   expect(names).toEqual([]);
@@ -205,12 +211,50 @@ test('bị khóa giữa phiên khi gửi biểu mẫu', async ({ page }) => {
   await login(page, patient);
   await page.getByRole('link', { name: 'Thêm hồ sơ' }).click();
   await fillProfile(page, { name: 'Bé Khóa', dateOfBirth: '2020-05-05', relationship: 'child' });
+  await page.waitForLoadState('networkidle');
   await setActive(patient.id, false);
+  await markDocument(page);
   await page.getByRole('button', { name: 'Lưu' }).click();
   await expect(page).toHaveURL('/login?error=locked');
+  expect(await documentMarker(page)).toBeUndefined();
   await expect(page.getByText('Bé Khóa')).toHaveCount(0);
   const names = (await page.context().cookies()).map(({ name }) => name).filter((name) => name.startsWith('sb-'));
   expect(names).toEqual([]);
+});
+
+test('phiên hết hạn khi bấm liên kết', async ({ page }) => {
+  await login(page, await createPatient());
+  await page.getByRole('link', { name: 'Thêm hồ sơ' }).click();
+  await page.getByRole('link', { name: 'Hủy' }).click();
+  await page.waitForLoadState('networkidle');
+  await page.context().clearCookies();
+  await markDocument(page);
+  await page.getByRole('link', { name: new RegExp(PATIENT_NAME) }).click();
+  await expect(page).toHaveURL('/login');
+  expect(await documentMarker(page)).toBeUndefined();
+  await page.goBack();
+  await expect(page).toHaveURL(/\/login/);
+  await expect(page.getByText(PATIENT_NAME)).toHaveCount(0);
+});
+
+test.describe('địa chỉ kết thúc phiên', () => {
+  const html = { accept: 'text/html' };
+
+  for (const [query, location] of [['', '/login'], ['?error=locked', '/login?error=locked'], ['?error=khac', '/login']]) {
+    test(`chuyển tiếp tương đối ${query || 'không lỗi'}`, async ({ request }) => {
+      for (const extra of [{}, { host: 'example.invalid:9' }] as Record<string, string>[]) {
+        const response = await request.get(`/auth/end${query}`, { maxRedirects: 0, headers: { ...html, ...extra } });
+        expect(response.status()).toBe(307);
+        expect(response.headers().location).toBe(location);
+      }
+    });
+  }
+
+  test('yêu cầu nạp ngầm nhận phản hồi rỗng', async ({ request }) => {
+    const response = await request.get('/auth/end?error=locked', { maxRedirects: 0, headers: { accept: '*/*' } });
+    expect(response.status()).toBe(200);
+    expect(await response.text()).toBe('');
+  });
 });
 
 test('điện thoại không có thanh cuộn ngang', async ({ page }) => {

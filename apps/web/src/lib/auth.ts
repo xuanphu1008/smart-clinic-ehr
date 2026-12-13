@@ -10,10 +10,10 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 
 async function endSession(error?: "locked"): Promise<never> {
-  const fromClient = (await headers()).get("sec-fetch-dest") === "empty";
+  const isPageLoad = (await headers()).get("accept")?.includes("text/html");
   const login = error ? `/login?error=${error}` : "/login";
 
-  redirect(fromClient ? `/auth/end${error ? `?error=${error}` : ""}` : login);
+  redirect(isPageLoad ? login : `/auth/end${error ? `?error=${error}` : ""}`);
 }
 
 export async function requireRole(role: AppRole): Promise<CurrentUser> {
