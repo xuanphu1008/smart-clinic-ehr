@@ -1,6 +1,7 @@
 import {
   type ProfileSummary,
   RELATIONSHIP_LABELS,
+  fetchInvitations,
   fetchProfiles,
 } from "@smart-clinic/shared";
 import type { Metadata } from "next";
@@ -9,6 +10,7 @@ import { Suspense } from "react";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
+import { Invitations } from "./profiles/invitations";
 
 export const metadata: Metadata = {
   title: "Hồ sơ gia đình – Smart Clinic",
@@ -42,7 +44,11 @@ function ProfileLink({ profile }: { profile: ProfileSummary }) {
 
 async function ProfileList() {
   const user = await requireRole("patient");
-  const profiles = await fetchProfiles(await createClient(), user.id);
+  const supabase = await createClient();
+  const [profiles, invitations] = await Promise.all([
+    fetchProfiles(supabase, user.id),
+    fetchInvitations(supabase),
+  ]);
   const own = profiles.filter((profile) => profile.isOwner);
   const shared = profiles.filter((profile) => !profile.isOwner);
 
@@ -54,6 +60,7 @@ async function ProfileList() {
           <Link href="/patient/profiles/new">Thêm hồ sơ</Link>
         </Button>
       </div>
+      <Invitations invitations={invitations} />
       <ul className="flex flex-col gap-2">
         {own.map((profile) => (
           <ProfileLink key={profile.id} profile={profile} />

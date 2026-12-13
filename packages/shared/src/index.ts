@@ -30,6 +30,8 @@ export {
   saveHealthInfo,
 } from './health';
 export type { Allergy, AllergyInput, Condition, ConditionInput, HealthInfoInput, ProfileHealth } from './health';
+export { fetchInvitations, fetchMembers, inviteMember, respondInvitation, revokeMember } from './members';
+export type { Invitation, Member } from './members';
 export { BLOOD_TYPE_LABELS, GENDER_LABELS, RELATIONSHIP_LABELS, SEVERITY_LABELS } from './labels';
 export {
   createProfile,

@@ -96,6 +96,15 @@ async function ProfileDetail({
         profileId={profile.id}
         canEdit={profile.isOwner}
       />
+      {profile.isOwner && (
+        <div>
+          <Button asChild variant="outline">
+            <Link href={`/patient/profiles/${profile.id}/sharing`}>
+              Thành viên và chia sẻ
+            </Link>
+          </Button>
+        </div>
+      )}
       {profile.isOwner && profile.relationship !== "self" && (
         <div>
           <DeleteProfileButton profileId={profile.id} fullName={profile.fullName} />
