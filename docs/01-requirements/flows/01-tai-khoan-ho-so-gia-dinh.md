@@ -47,7 +47,7 @@
 1. Nhập email, họ tên, ngày sinh, giới tính (SĐT tùy chọn); đánh dấu đồng ý chính sách xử lý dữ liệu. Biểu mẫu không có ô mật khẩu: máy chủ tự sinh một mật khẩu ngẫu nhiên.
 2. Supabase Auth tạo người dùng, gửi email xác nhận.
 3. Trigger tạo dòng `users` (vai trò `patient`), hồ sơ `self`, và bản ghi `user_consents`, trong cùng một giao dịch. Lỗi bất kỳ bước nào thì đăng ký thất bại.
-4. Liên kết trong thư mở trang `/auth/confirm`. Mở trang không dùng mã; chủ email đặt mật khẩu, đánh dấu đồng ý lần hai rồi bấm nút thì mã mới bị dùng. Đặt mật khẩu xong, mật khẩu ngẫu nhiên của lần đăng ký đầu và mọi phiên cũ mất hiệu lực, hệ thống ghi thêm một dòng `user_consents` và đưa vào cổng bệnh nhân.
+4. Liên kết trong thư mở trang `/auth/confirm`. Mở trang không dùng mã; chủ email đặt mật khẩu, đánh dấu đồng ý lần hai rồi bấm nút thì mã mới bị dùng. Đặt mật khẩu xong, mật khẩu ngẫu nhiên của lần đăng ký đầu và mọi phiên cũ mất hiệu lực, hệ thống ghi thêm một dòng `user_consents` và đưa vào cổng bệnh nhân. Trang xác nhận email có câu nhắc: "Sau khi đăng nhập, hãy kiểm tra họ tên và ngày sinh trong hồ sơ. Nếu đã đăng ký nhiều lần, hệ thống giữ thông tin của lần đầu." (không hiện ở loại đặt lại mật khẩu). Lý do: đăng ký lại bằng email chưa xác nhận không ghi đè họ tên và ngày sinh của lần đầu.
 
 Mật khẩu từ 8 ký tự, không quá 72 byte. Lý do bước 4: đã thử trên Auth cục bộ, mật khẩu của người đăng ký trước vẫn dùng được sau khi chủ email xác nhận; đặt mật khẩu ở trang xác nhận làm mật khẩu đó hết hiệu lực. Dòng đồng ý lần hai là bằng chứng của chính chủ email.
 
@@ -80,7 +80,7 @@ Ràng buộc: mỗi tài khoản đúng một hồ sơ `self` còn hiệu lực.
 5. Chủ hồ sơ xem danh sách qua `list_profile_members`: chỉ thấy họ tên người được mời sau khi họ chấp nhận, trước đó chỉ thấy email. Người được mời xem lời mời qua `list_my_invitations`.
 6. Chủ hồ sơ bị khóa hoặc không còn là bệnh nhân thì thành viên cũng ngừng xem được; mở khóa thì quyền tự trở lại.
 
-Ngoại lệ: email không có tài khoản và email của nhân viên cùng trả một lỗi `MEMBER_EMAIL_NOT_FOUND`, để không lộ email nhân viên (vẫn biết được email nào có tài khoản bệnh nhân); mời trùng; người thân từ chối. Chủ hồ sơ mời lại người đã từ chối hoặc đã bị thu hồi được, không giới hạn số lần; chưa có cách chặn người mời, và thành viên không tự rời hồ sơ được (`../../90-decisions-pending.md` mục 22 và 23). Trang hồ sơ mà thành viên đã mở không đóng khi bị thu hồi: nội dung đổi ở lần tải kế tiếp; quay lại bằng nút Back thì trang tải lại.
+Ngoại lệ: email không có tài khoản và email của nhân viên cùng trả một lỗi `MEMBER_EMAIL_NOT_FOUND`, để không lộ email nhân viên (vẫn biết được email nào có tài khoản bệnh nhân); mời trùng; người thân từ chối. Chủ hồ sơ mời lại người đã từ chối hoặc đã bị thu hồi được, không giới hạn số lần; chưa có cách chặn người mời, và thành viên không tự rời hồ sơ được (`../../90-decisions-pending.md` mục 22 và 23). Trang hồ sơ mà thành viên đã mở không đóng khi bị thu hồi: nội dung đổi ở lần tải kế tiếp; nút Back trong ứng dụng có thể hiện lại trang đã tải cho tới lần tải kế tiếp, chỉ khi quay lại từ ngoài ứng dụng thì trang mới tải lại.
 
 ### UC-06 Chuyển hồ sơ đang xem (FR-01.2)
 Hồ sơ đang xem nằm trong đường dẫn `/patient/profiles/[profileId]`, giao diện không giữ trạng thái chọn hồ sơ; mọi truy vấn kèm `profile_id`; RLS chỉ trả dữ liệu hồ sơ người dùng có quyền. Hồ sơ của người khác, hoặc không có, đều hiện "Không tìm thấy". Chỉ mở một hồ sơ mới ghi nhật ký đọc; mở danh sách `/patient` thì không.

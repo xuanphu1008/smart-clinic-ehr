@@ -13,8 +13,8 @@
 | Nơi đặt logic nghiệp vụ | Xong (2026-12-12) | n/a | `../02-architecture/adr/0002-business-logic-placement.md` |
 | Skill vercel-labs (4 skill) | Xong (2026-12-12), đã nằm trong `.claude/skills/` | n/a | `.claude/skills/SOURCES.md` |
 | Chỉnh cấu trúc thư mục | Xong (2026-12-12) | `../03-plans/2026-12-12-dieu-chinh-cau-truc-thu-muc.md` | `../02-architecture/repository-structure.md` |
-| Phase 1: khởi tạo mã nguồn | Xong (2026-12-12), đã gộp vào `main`, chưa push | `../03-plans/2026-12-12-phase-1-khoi-tao-ma-nguon.md` | |
-| Phase 2: dữ liệu sức khỏe, chia sẻ hồ sơ, đăng nhập web | Xong (2026-12-13), đã gộp vào `main`, chưa push. Đã qua kiểm tra cuối phase và rà soát toàn nhánh | `../03-plans/2026-12-12-phase-2-suc-khoe-chia-se-dang-nhap.md` | Task 8 (nạp ICD-10) bỏ qua vì chưa có tệp, xem `../90-decisions-pending.md` mục 14 |
+| Phase 1: khởi tạo mã nguồn | Xong (2026-12-12), đã gộp vào `main`, đã push (`origin/main` ở `9b70478`) | `../03-plans/2026-12-12-phase-1-khoi-tao-ma-nguon.md` | |
+| Phase 2: dữ liệu sức khỏe, chia sẻ hồ sơ, đăng nhập web | Xong (2026-12-13), đã gộp vào `main`, đã push (`origin/main` ở `9b70478`). Đã qua kiểm tra cuối phase và rà soát toàn nhánh | `../03-plans/2026-12-12-phase-2-suc-khoe-chia-se-dang-nhap.md` | Task 8 (nạp ICD-10) bỏ qua vì chưa có tệp, xem `../90-decisions-pending.md` mục 14 |
 | Phase 3: giao diện hồ sơ gia đình, dữ liệu sức khỏe, chia sẻ | Xong (2026-12-13) trên nhánh `feat/phase-3-giao-dien-ho-so-suc-khoe`, **chưa gộp vào `main`**, pull request https://github.com/xuanphu1008/smart-clinic-ehr/pull/1 đang mở. Đã qua kiểm tra cuối phase | `../03-plans/2026-12-13-phase-3-giao-dien-ho-so-suc-khoe.md` | |
 | Phân tích luồng nghiệp vụ, thiết kế CSDL | **Xong**: luồng 1–5 và thiết kế CSDL đã chốt (2026-12-12) | | `../01-requirements/flows/`, `../02-architecture/database-design.md` |
 
@@ -58,19 +58,25 @@
   - Web: shadcn/ui (chép vào kho), đăng ký không mật khẩu, trang xác nhận có nút bấm và đặt mật khẩu, quên mật khẩu, trang lỗi tiếng Việt, danh sách và chi tiết hồ sơ, chỉ số, dị ứng, bệnh nền, thành viên và lời mời, liên kết chia sẻ kèm mã QR, trang `/share`. `/privacy` lên `2026-12.2`. SRS 2.2.
   - Mục 15, 17, 19 của `../90-decisions-pending.md` đã làm xong. Mục mới 21 đến 23 và điểm 18.6 đến 18.9 chờ người dùng.
   - Sửa lệch: `/privacy` mục 3 ghi quản trị viên đọc được thông tin tài khoản, các lần đồng ý, nhật ký truy cập (khớp RLS của `users`, `user_consents`, `audit_logs`).
-- **2026-12-13**: kiểm tra cuối Phase 3 từ trạng thái sạch, tất cả đạt (đọc mã thoát từng lệnh): `npm ci`, lint, typecheck, `check:functions`, build web, pgTAP 765/765 (12 tệp), Playwright 120/120 (6 tệp), expo-doctor 20/20; `db:reset` trước pgTAP và sau Playwright. Quét bí mật (`sb_secret_`, `service_role`, `eyJ`) trong tệp git theo dõi, `apps/web/.next/static` và `git log 9d18c7f..HEAD -p`: không có khóa thật. Đi hết các màn hình chỉ bằng bàn phím ở chế độ sáng và tối: kết quả ở báo cáo Task 9.
+- **2026-12-13**: kiểm tra cuối Phase 3 từ trạng thái sạch, tất cả đạt (đọc mã thoát từng lệnh): `npm ci`, lint, typecheck, `check:functions`, build web, pgTAP 765/765 (12 tệp), Playwright 120/120 (6 tệp), expo-doctor 20/20; `db:reset` trước pgTAP và sau Playwright. Quét bí mật (`sb_secret_`, `service_role`, `eyJ`) trong tệp git theo dõi, `apps/web/.next/static` và `git log 9d18c7f..HEAD -p`: không có khóa thật. Đi hết các màn hình chỉ bằng bàn phím ở chế độ sáng và tối: mọi điểm dừng có dấu tiêu điểm nhìn thấy và theo thứ tự đọc, hộp thoại giữ tiêu điểm bên trong và trả về nút mở khi đóng, lỗi lưu đưa tiêu điểm về ô sai đầu tiên; sửa thêm một lỗi: sau khi gửi lỗi bằng bàn phím ở đăng ký, đăng nhập, quên mật khẩu, xác nhận thì tiêu điểm về ô sai hoặc thông báo.
+- **2026-12-13**: rà soát toàn nhánh Phase 3 xong; đợt sửa duy nhất đã làm hết mọi điểm:
+  - Biểu mẫu đăng ký, đăng nhập, quên mật khẩu, xác nhận bọc `FreshOnVisit` (trước đó đi sang Đăng nhập rồi quay lại vẫn thấy "Kiểm tra hộp thư" hay thông báo sai cũ). Trang xác nhận email (không phải đặt lại mật khẩu) có câu nhắc kiểm tra họ tên, ngày sinh vì đăng ký lại giữ thông tin lần đầu.
+  - Hộp thoại xóa đóng khi trang bị ẩn (Back rồi mở lại bản ghi không còn thấy hộp thoại mở). Trang 404 "Về trang chính" về `/patient`.
+  - Hồ sơ đã có tên dài hơn 200 ký tự vẫn sửa ô khác và xóa được; tên mới hoặc đổi vẫn bị từ chối (`FULL_NAME_TOO_LONG`), định nghĩa lại `guard_family_profile` ở `health_input_rules`. Ngày khởi phát có nhãn "Khởi phát".
+  - Dùng chung `Row`, `INVALID`, `GONE`, `useFieldIds`; xóa `ui/alert.tsx`, `ui/textarea.tsx`. Sửa ba câu tài liệu nói Back luôn tải lại trang sau khi thu hồi; ghi thứ tự triển khai (migration, function, web); sửa "chưa push" của Phase 1, 2.
+  - Kiểm tra sau đợt sửa, đạt cả (đọc mã thoát từng lệnh): lint, typecheck, `check:functions`, build web, Playwright 124/124, pgTAP 770/770; `db:reset` trước và sau.
 
 ## Việc kế tiếp
 1. Người dùng quyết định gộp nhánh `feat/phase-3-giao-dien-ho-so-suc-khoe` vào `main`. Kho GitHub là kho công khai: kiểm tra trước khi push thêm.
 2. Còn chờ ở `../90-decisions-pending.md`: mục 14 cần tệp ICD-10; mục 20 (quyền bác sĩ với mục tự khai) chốt trước phase đặt lịch; mục 7, 13, 16, 18, 21, 22, 23.
-4. Việc phụ: ponytail, context-mode, GitHub (xem `../90-decisions-pending.md`).
+3. Việc phụ: ponytail, context-mode, GitHub (xem `../90-decisions-pending.md`).
 
 ## Lưu ý cho phase sau
 - `cacheComponents` và `partialPrefetching` đang bật (mặc định của create-next-app): đọc cookie phải nằm trong `Suspense`.
 - Trang trong cổng có hiển thị dữ liệu phải tự gọi `requireRole()`: quy tắc ở `../02-architecture/repository-structure.md`.
 - Sửa nội dung `/privacy` thì tăng `POLICY_VERSION`: `../06-compliance/README.md`.
 - Mỗi form dùng `useActionState` phải bọc `FreshOnVisit` và lấy mã phần tử từ `useId()`: `cacheComponents` giữ các trang cũ ở dạng ẩn, form không được hiện lại dữ liệu cũ.
-- Trang có dữ liệu cá nhân bị làm trống khi rời trang (`reload-on-restore.tsx` ở cổng, `/share`), để Back không hiện lại dữ liệu.
+- Trang có dữ liệu cá nhân bị làm trống khi rời khỏi tài liệu (`reload-on-restore.tsx` ở cổng, `/share`), để Back từ ngoài ứng dụng không hiện lại dữ liệu. Back trong ứng dụng có thể hiện trang đã tải cho tới lần tải kế tiếp, kể cả sau khi quyền bị thu hồi.
 - Hai thẻ cùng sửa một mục: lần lưu sau ghi đè, chưa chốt (`../90-decisions-pending.md` mục 21). Mời lại không giới hạn và thành viên không tự rời hồ sơ: mục 22, 23.
 - `/share` không bọc `FreshOnVisit`: nếu Next ẩn rồi hiện lại trang khi chuyển trang trong ứng dụng, bộ đếm ngược bắt đầu lại từ đầu.
 - Test thường dùng chung tài khoản nhân viên nên có thể chập chờn khi chạy song song (đặt lại mật khẩu của `staff('receptionist')`); chạy lại là qua.

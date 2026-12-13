@@ -34,7 +34,7 @@
 |---|---|---|
 | `id` | uuid | PK |
 | `owner_user_id` | uuid | FK `users`; trống với hồ sơ vãng lai |
-| `full_name` | text | not null, không quá 200 ký tự (`FULL_NAME_TOO_LONG`) |
+| `full_name` | text | not null, không quá 200 ký tự (`FULL_NAME_TOO_LONG`), chỉ kiểm khi thêm mới hoặc khi tên đổi: hồ sơ đã có tên dài hơn vẫn sửa các ô khác và xóa được |
 | `date_of_birth` | date | not null, không ở tương lai |
 | `gender` | `gender` | not null |
 | `relationship` | `relationship` | not null |
@@ -44,7 +44,7 @@
 | `deleted_at` | timestamptz | xóa mềm |
 | `created_at`, `updated_at` | timestamptz | |
 
-Check: `owner_user_id` hoặc `phone` phải có. Chỉ mục duy nhất một phần: mỗi `owner_user_id` một hồ sơ `self` khi `deleted_at` trống. Cột `allergies`, `chronic_conditions` của SRS chuyển sang `profile_allergies`, `profile_conditions`; `blood_type` chuyển sang `profile_health_info` (4.13), nên lễ tân và quản trị viên không đọc được nhóm máu. Sửa `full_name` của hồ sơ `self` thì trigger `family_profiles_sync_self_name` cập nhật luôn `users.full_name`. Trigger của `users` cũng từ chối `full_name` dài quá 200 ký tự khi giá trị đổi, vì `list_my_invitations` hiện giá trị này cho người được mời.
+Check: `owner_user_id` hoặc `phone` phải có. Chỉ mục duy nhất một phần: mỗi `owner_user_id` một hồ sơ `self` khi `deleted_at` trống. Cột `allergies`, `chronic_conditions` của SRS chuyển sang `profile_allergies`, `profile_conditions`; `blood_type` chuyển sang `profile_health_info` (4.13), nên lễ tân và quản trị viên không đọc được nhóm máu. Sửa `full_name` của hồ sơ `self` thì trigger `family_profiles_sync_self_name` cập nhật luôn `users.full_name`. Trigger của `users` cũng từ chối `full_name` dài quá 200 ký tự khi giá trị đổi (trigger của `family_profiles` kiểm khi thêm mới hoặc đổi tên, được định nghĩa lại ở `health_input_rules`), vì `list_my_invitations` hiện giá trị này cho người được mời.
 
 ### 3.3 `profile_devices`
 `id`, `profile_id` (FK), `device_name`, `expo_push_token`, `platform` (`device_platform`), `is_active`, `registered_by` (FK `users`), `updated_at`. Unique (`profile_id`, `expo_push_token`) để một máy nhận thông báo của nhiều hồ sơ. `registered_by` quyết định máy nào nhắc từng liều (luồng 4 mục 4): hồ sơ có thành viên liên kết `ACTIVE` thì máy do thành viên đăng ký nhắc liều, máy do chủ hồ sơ đăng ký nhận cảnh báo quên uống; hồ sơ không có thành viên thì máy của chủ hồ sơ nhắc liều. Hàm `get_reminder_schedule(expo_push_token, from, to)` trả các liều máy gọi phải nhắc.

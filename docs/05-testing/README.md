@@ -5,8 +5,8 @@ Cập nhật 2026-12-13 (Phase 3). Trang này chỉ ghi những gì đã có tro
 ## Có gì
 | Loại | Nơi | Số lượng | Lệnh |
 |---|---|---|---|
-| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 12 tệp, 765 test | `npm run db:test` |
-| Đầu-cuối (Playwright) | `tests/e2e/` | 6 tệp, 120 test | `npm run test:e2e` |
+| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 12 tệp, 770 test | `npm run db:test` |
+| Đầu-cuối (Playwright) | `tests/e2e/` | 6 tệp, 124 test | `npm run test:e2e` |
 | Kiểm kiểu Edge Function (Deno) | `supabase/functions/` | 1 function | `npm run check:functions` |
 | Kiểm kiểu và lint TypeScript | toàn kho | | `npm run typecheck`, `npm run lint` |
 
