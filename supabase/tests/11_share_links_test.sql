@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(95);
+select plan(107);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"FEMALE","phone":"0900000001","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -128,6 +128,7 @@ select is(public.view_shared_profile(E' \t','h5'),'{"status":"INVALID"}'::jsonb,
 reset role;
 select results_eq($$select metadata, count(*)::int from public.audit_logs where action='SHARE_VIEW' and metadata->>'ip_hash'='h5' group by metadata$$,$$values ('{"result":"DENIED","ip_hash":"h5"}'::jsonb,7)$$,'expired_or_revoked_or_unknown: every denied try is audited');
 select is((select view_count from public.profile_share_links where id=(current_setting('test.l1')::jsonb->>'id')::uuid),1,'denied view does not count');
+select results_eq($$select coalesce(entity_id,'-')||'/'||coalesce(profile_id::text,'-') from public.audit_logs where action='SHARE_VIEW' and metadata->>'ip_hash'='h5' order by id$$,$$values ((current_setting('test.l3')::jsonb->>'id')||'/'||current_setting('test.a_self')),((current_setting('test.l1')::jsonb->>'id')||'/'||current_setting('test.a_child')),('-/-'),('-/-'),('-/-'),('-/-'),('-/-')$$,'dead_link_is_named: expired and revoked rows name their link and profile, unknown and malformed stay unnamed');
 
 set local role service_role;
 select is(public.view_shared_profile(current_setting('test.t2'),null),'{"status":"INVALID"}'::jsonb,'blank_input: valid token with null ip hash is refused');
@@ -136,6 +137,7 @@ select is((select count(*)::int from generate_series(1,8) where public.view_shar
 select is(public.view_shared_profile(current_setting('test.t2'),null),'{"status":"RATE_LIMITED"}'::jsonb,'blank_input: all blank ip hashes share one limit');
 reset role;
 select results_eq($$select metadata, count(*)::int from public.audit_logs where action='SHARE_VIEW' and btrim(metadata->>'ip_hash') is not distinct from '' group by metadata$$,$$values ('{"result":"DENIED","ip_hash":""}'::jsonb,10)$$,'blank_input: audited under an empty ip hash');
+select is_empty($$select 1 from public.audit_logs where action='SHARE_VIEW' and btrim(metadata->>'ip_hash')='' and entity_id is not null$$,'blank_input: blank ip hash rows never name a link');
 
 set local role service_role;
 select is((select count(*)::int from generate_series(1,9) where public.view_shared_profile(repeat('0',64),'h2')='{"status":"INVALID"}'),9,'rate_limit: 9 wrong tries from h2');
@@ -161,16 +163,28 @@ set local role service_role;
 select is(public.view_shared_profile(current_setting('test.t2'),'h2')->>'status','OK','rate_limit: h2 allowed again after 16 minutes');
 reset role;
 
+set local role service_role;
+select is((select count(*)::int from generate_series(1,12) where public.view_shared_profile(current_setting('test.t1'),'d1')='{"status":"INVALID"}'),12,'dead_link_not_counted: revoked link opened 12 times is INVALID every time');
+select is(public.view_shared_profile(current_setting('test.t2'),'d1')->>'status','OK','dead_link_not_counted: a valid link from the same ip hash still works');
+select is((select count(*)::int from generate_series(1,9) where public.view_shared_profile(repeat('1',64),'d2')='{"status":"INVALID"}'),9,'unknown_still_limited: 9 unknown codes');
+select is((select count(*)::int from generate_series(1,12) where public.view_shared_profile(current_setting('test.t1'),'d2')='{"status":"INVALID"}'),12,'dead_link_not_counted: dead tries mixed with unknown ones');
+select is(public.view_shared_profile(current_setting('test.t2'),'d2')->>'status','OK','unknown_still_limited: 9 unknown plus 12 dead is still allowed');
+select is(public.view_shared_profile(repeat('1',64),'d2'),'{"status":"INVALID"}'::jsonb,'unknown_still_limited: 10th unknown');
+select is(public.view_shared_profile(current_setting('test.t2'),'d2'),'{"status":"RATE_LIMITED"}'::jsonb,'unknown_still_limited: then a valid code is limited');
+reset role;
+select results_eq($$select count(*)::int from public.audit_logs where action='SHARE_VIEW' and metadata->>'ip_hash'='d1' and entity_id=(current_setting('test.l1')::jsonb->>'id') and profile_id=current_setting('test.a_child')::uuid and metadata->>'result'='DENIED'$$,array[12],'dead_link_is_named: 12 rows name the revoked link and its profile');
+
 update public.users set is_active=false where id='11111111-1111-1111-1111-111111111111';
 set local role service_role;
 select is(public.view_shared_profile(current_setting('test.t2'),'h4'),'{"status":"INVALID"}'::jsonb,'link_dies_with_locked_owner');
 reset role;
+select results_eq($$select entity_id||'/'||profile_id::text from public.audit_logs where action='SHARE_VIEW' and metadata->>'ip_hash'='h4' and metadata->>'result'='DENIED'$$,$$values ((current_setting('test.l2')::jsonb->>'id')||'/'||current_setting('test.a_child'))$$,'dead_link_is_named: locked owner row names the link');
 update public.users set is_active=true where id='11111111-1111-1111-1111-111111111111';
 update public.users set role='receptionist' where id='11111111-1111-1111-1111-111111111111';
 set local role service_role;
 select is(public.view_shared_profile(current_setting('test.t2'),'h6'),'{"status":"INVALID"}'::jsonb,'link_dies_with_owner_role_change: owner is now staff');
 reset role;
-select results_eq($$select entity_id, profile_id, metadata from public.audit_logs where action='SHARE_VIEW' and metadata->>'ip_hash'='h6'$$,$$values (null::text,null::uuid,'{"result":"DENIED","ip_hash":"h6"}'::jsonb)$$,'link_dies_with_owner_role_change: one DENIED row');
+select results_eq($$select entity_id, profile_id, metadata from public.audit_logs where action='SHARE_VIEW' and metadata->>'ip_hash'='h6'$$,$$values (current_setting('test.l2')::jsonb->>'id',current_setting('test.a_child')::uuid,'{"result":"DENIED","ip_hash":"h6"}'::jsonb)$$,'link_dies_with_owner_role_change: one DENIED row names the link');
 update public.users set role='patient' where id='11111111-1111-1111-1111-111111111111';
 set local role service_role;
 select is(public.view_shared_profile(current_setting('test.t2'),'h4')->>'status','OK','link works again when the owner is unlocked');
@@ -183,6 +197,7 @@ set local role service_role;
 set local request.jwt.claims = '{"role":"service_role"}';
 select is(public.view_shared_profile(current_setting('test.t2'),'h4'),'{"status":"INVALID"}'::jsonb,'link_dies_with_profile');
 reset role;
+select results_eq($$select entity_id||'/'||profile_id::text from public.audit_logs where action='SHARE_VIEW' and metadata->>'ip_hash'='h4' and metadata->>'result'='DENIED' order by id$$,$$values ((current_setting('test.l2')::jsonb->>'id')||'/'||current_setting('test.a_child')),((current_setting('test.l2')::jsonb->>'id')||'/'||current_setting('test.a_child'))$$,'dead_link_is_named: soft-deleted profile row names the link');
 
 select * from finish();
 rollback;

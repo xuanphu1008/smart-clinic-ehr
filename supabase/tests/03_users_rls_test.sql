@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(36);
+select plan(39);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"MALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -33,6 +33,9 @@ select results_eq($$update public.users set phone='0900000001' returning 1$$, ar
 select is_empty($$update public.users set full_name='X' where id='22222222-2222-2222-2222-222222222222' returning 1$$,'patient cannot update another user');
 select throws_ok($$delete from public.users where id='11111111-1111-1111-1111-111111111111'$$,'42501',null,'patient cannot delete user');
 select throws_ok($$insert into public.users (id,email,full_name) values ('99999999-9999-9999-9999-999999999999','x@test.local','X')$$,'42501',null,'patient cannot insert user');
+select throws_ok($$update public.users set full_name=repeat('x',201) where id='11111111-1111-1111-1111-111111111111'$$,'P0001','FULL_NAME_TOO_LONG','full_name_limit: 201 refused');
+select lives_ok($$update public.users set full_name=repeat('x',200) where id='11111111-1111-1111-1111-111111111111'$$,'full_name_limit: 200 accepted');
+select lives_ok($$update public.users set full_name='Nguoi Dung A' where id='11111111-1111-1111-1111-111111111111'$$,'full_name_limit: name restored');
 reset role;
 select results_eq($$select full_name from public.users where id in ('11111111-1111-1111-1111-111111111111','22222222-2222-2222-2222-222222222222') order by email$$, array['Nguoi Dung A','Nguoi Dung B'],'user rows unchanged after denied writes');
 select results_eq($$select phone||'/'||(created_at = now())::text||'/'||(updated_at = now())::text from public.users where id='11111111-1111-1111-1111-111111111111'$$, array['0900000001/true/true'],'A row keeps id and timestamps');

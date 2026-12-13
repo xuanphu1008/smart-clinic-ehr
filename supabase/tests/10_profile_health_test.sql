@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(146);
+select plan(164);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"FEMALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -210,6 +210,29 @@ select throws_ok($$select public.get_profile_health(current_setting('test.a_chil
 set local request.jwt.claims = '{"sub":"66666666-6666-6666-6666-666666666666","role":"authenticated","user_role":"patient"}';
 select throws_ok($$select public.get_profile_health(current_setting('test.a_child')::uuid)$$,'P0001','PROFILE_NOT_FOUND','deleted_profile_blocked: member cannot read');
 reset role;
+
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","user_role":"patient"}';
+select set_config('test.n_al',(select count(*)::text from public.profile_allergies),true);
+select set_config('test.n_co',(select count(*)::text from public.profile_conditions),true);
+select lives_ok($$select public.save_profile_allergy(current_setting('test.a_self')::uuid,'Blank reaction',null,E' \n\t')$$,'reaction_blank_is_null: whitespace reaction accepted');
+select is((select reaction from public.profile_allergies where allergen_text='Blank reaction'),null,'reaction_blank_is_null: stored as null');
+select lives_ok($$select public.save_profile_allergy(current_setting('test.a_self')::uuid,'Padded',null,'  Noi man  ')$$,'reaction_trimmed: accepted');
+select is((select reaction from public.profile_allergies where allergen_text='Padded'),'Noi man','reaction_trimmed: stored trimmed');
+select lives_ok($$select public.save_profile_allergy(current_setting('test.a_self')::uuid,repeat('a',200),null,repeat('r',500))$$,'text_limits: 200 and 500 accepted');
+select throws_ok($$select public.save_profile_allergy(current_setting('test.a_self')::uuid,repeat('a',201))$$,'P0001','TEXT_TOO_LONG','text_limits: allergen 201');
+select throws_ok($$select public.save_profile_allergy(current_setting('test.a_self')::uuid,'X',null,repeat('r',501))$$,'P0001','TEXT_TOO_LONG','text_limits: reaction 501');
+select throws_ok($$select public.save_profile_allergy(current_setting('test.a_self')::uuid,'X',null,repeat('r',501),p_id=>(select id from public.profile_allergies where allergen_text='Padded'))$$,'P0001','TEXT_TOO_LONG','text_limits: reaction 501 on update');
+select is((select reaction from public.profile_allergies where allergen_text='Padded'),'Noi man','text_limits: refused update left row unchanged');
+select lives_ok($$select public.save_profile_condition(current_setting('test.a_self')::uuid,repeat('c',200))$$,'text_limits: condition 200 accepted');
+select throws_ok($$select public.save_profile_condition(current_setting('test.a_self')::uuid,repeat('c',201))$$,'P0001','TEXT_TOO_LONG','text_limits: condition 201');
+select is((select count(*)::int from public.profile_allergies),current_setting('test.n_al')::int+3,'text_limits: refused allergy calls added no row');
+select is((select count(*)::int from public.profile_conditions),current_setting('test.n_co')::int+1,'text_limits: refused condition call added no row');
+select throws_ok($$select public.save_profile_condition(current_setting('test.a_self')::uuid,'Early',null,date '1899-12-31')$$,'P0001','ONSET_DATE_TOO_EARLY','onset_lower_bound: 1899-12-31');
+select lives_ok($$select public.save_profile_condition(current_setting('test.a_self')::uuid,'Early ok',null,date '1900-01-01')$$,'onset_lower_bound: 1900-01-01');
+select throws_ok($$select public.save_profile_condition(current_setting('test.a_self')::uuid,'Future',null,(now() at time zone 'Asia/Ho_Chi_Minh')::date+1)$$,'P0001','ONSET_DATE_IN_FUTURE','onset_lower_bound: future still refused');
+set local request.jwt.claims = '{"sub":"22222222-2222-2222-2222-222222222222","role":"authenticated","user_role":"patient"}';
+select throws_ok($$select public.save_profile_allergy(current_setting('test.a_self')::uuid,repeat('a',201),null,repeat('r',501))$$,'P0001','NOT_PROFILE_OWNER','limits_checked_after_owner: allergy');
+select throws_ok($$select public.save_profile_condition(current_setting('test.a_self')::uuid,repeat('c',201),null,date '1800-01-01')$$,'P0001','NOT_PROFILE_OWNER','limits_checked_after_owner: condition');
 
 select * from finish();
 rollback;
