@@ -64,9 +64,10 @@ begin
     raise exception 'NOT_PROFILE_OWNER' using errcode = 'P0001';
   end if;
   return query
-  select m.id, u.email, case when m.status = 'ACTIVE' then u.full_name end, m.status, m.invited_at, m.accepted_at
+  select m.id, a.email::text, case when m.status = 'ACTIVE' then u.full_name end, m.status, m.invited_at, m.accepted_at
   from public.profile_members m
   join public.users u on u.id = m.user_id
+  join auth.users a on a.id = m.user_id
   where m.profile_id = p_profile_id and m.status in ('INVITED', 'ACTIVE')
   order by m.invited_at, m.id;
 end;
@@ -119,7 +120,7 @@ begin
       end if;
     end if;
   end if;
-  if char_length(btrim(new.full_name)) > 200 then
+  if char_length(new.full_name) > 200 then
     raise exception 'FULL_NAME_TOO_LONG' using errcode = 'P0001';
   end if;
   if new.date_of_birth > (now() at time zone 'Asia/Ho_Chi_Minh')::date then
@@ -140,7 +141,7 @@ begin
   return new;
 end;
 $$;
-revoke execute on function private.sync_self_profile_name() from public;
+revoke execute on function private.sync_self_profile_name() from public, anon, authenticated, service_role;
 
 create trigger family_profiles_sync_self_name
 after update of full_name on public.family_profiles
