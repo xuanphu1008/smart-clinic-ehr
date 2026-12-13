@@ -7,6 +7,7 @@ insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('22222222-2222-2222-2222-222222222222','b@test.local','{"full_name":"Nguoi Dung B","date_of_birth":"1991-01-01","gender":"FEMALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
 ('55555555-5555-5555-5555-555555555555','e@test.local','{}','{"app_role":"admin","full_name":"Quan Tri E"}'),
 ('88888888-8888-8888-8888-888888888888','f@test.local','{}','{"app_role":"admin","full_name":"Quan Tri F"}');
+update auth.users set email_confirmed_at = now() where email_confirmed_at is null;
 insert into public.family_profiles (owner_user_id,full_name,date_of_birth,gender,relationship) values ('11111111-1111-1111-1111-111111111111','Con A','2018-05-05','FEMALE','child');
 select set_config('test.a_child',(select id::text from public.family_profiles where full_name='Con A'),true);
 select set_config('test.a_consent',(select id::text from public.user_consents where user_id='11111111-1111-1111-1111-111111111111'),true);

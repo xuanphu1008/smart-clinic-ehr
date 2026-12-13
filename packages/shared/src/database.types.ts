@@ -331,6 +331,16 @@ isOneToOne: false
 "invite_profile_member":
 { Args: { "p_email": string,"p_profile_id": string }; Returns: string
                            },
+"list_my_invitations":
+{ Args: Record<PropertyKey, never>; Returns: {
+              "id": string,"invited_at": string,"owner_full_name": string,"profile_full_name": string
+            }[]
+                           },
+"list_profile_members":
+{ Args: { "p_profile_id": string }; Returns: {
+              "accepted_at": string,"email": string,"full_name": string,"id": string,"invited_at": string,"status": Database["public"]['Enums']["member_status"]
+            }[]
+                           },
 "respond_profile_invitation":
 { Args: { "p_accept": boolean,"p_member_id": string }; Returns: Database["public"]['Enums']["member_status"]
                            },

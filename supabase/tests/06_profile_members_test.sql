@@ -9,6 +9,7 @@ insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('33333333-3333-3333-3333-333333333333','r@test.local','{}','{"app_role":"receptionist","full_name":"Le Tan R"}'),
 ('44444444-4444-4444-4444-444444444444','doctor@test.local','{}','{"app_role":"doctor","full_name":"Bac Si D"}'),
 ('55555555-5555-5555-5555-555555555555','e@test.local','{}','{"app_role":"admin","full_name":"Quan Tri E"}');
+update auth.users set email_confirmed_at = now() where email_confirmed_at is null;
 insert into public.family_profiles (owner_user_id,full_name,date_of_birth,gender,relationship) values
 ('11111111-1111-1111-1111-111111111111','Con A','2015-05-05','MALE','child'),
 ('22222222-2222-2222-2222-222222222222','Con B','2016-06-06','FEMALE','child');
@@ -261,6 +262,7 @@ reset role;
 select results_eq($$select user_id::text from public.profile_members where profile_id=current_setting('test.a_self')::uuid and status='INVITED' order by 1$$, array['66666666-6666-6666-6666-666666666666'],'new address links the account that changed email');
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('77777777-7777-7777-7777-777777777777','m@test.local','{"full_name":"Nguoi Moi N","date_of_birth":"1990-01-01","gender":"MALE","consent_health_data":true,"policy_version":"2026-12"}','{}');
+update auth.users set email_confirmed_at = now() where email_confirmed_at is null;
 
 reset role;
 set local role authenticated;
