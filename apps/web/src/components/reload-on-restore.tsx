@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect } from "react";
+import { useLayoutEffect } from "react";
 
 export function ReloadOnRestore() {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = document.documentElement;
     const blank = () => {
       root.style.visibility = "hidden";

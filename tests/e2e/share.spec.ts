@@ -97,6 +97,7 @@ test('mã đúng trả bản tóm tắt, thu hồi thì hết hiệu lực', asy
   const body = await response.json();
   expect(body).toEqual({
     expires_at: expect.any(String),
+    expires_in_seconds: expect.any(Number),
     profile: {
       full_name: PATIENT_NAME,
       birth_year: 1990,
@@ -114,6 +115,9 @@ test('mã đúng trả bản tóm tắt, thu hồi thì hết hiệu lực', asy
     },
   });
   expect(Date.parse(body.expires_at)).toBe(Date.parse(link.expires_at));
+  expect(Number.isInteger(body.expires_in_seconds)).toBe(true);
+  expect(body.expires_in_seconds).toBeGreaterThan(1700);
+  expect(body.expires_in_seconds).toBeLessThanOrEqual(1800);
   const views = viewsFrom(`metadata ->> 'result' = 'OK' and entity_id = '${link.id}'`);
   expect(views).toEqual([{ ip_hash: expect.stringMatching(/^[0-9a-f]{64}$/) }]);
 
@@ -365,7 +369,7 @@ test('mã không lên máy chủ web, không có cookie, không có thông tin p
   await viewer.page.goto(address);
   await viewButton(viewer.page).click();
   await expect(viewer.page.getByRole('heading', { name: PATIENT_NAME })).toBeVisible();
-  await viewer.page.waitForLoadState('networkidle', { timeout: 5000 }).catch(() => undefined);
+  await viewer.page.waitForTimeout(1500);
 
   const inspected = await Promise.all(
     seen.map(async (request) => ({
@@ -619,7 +623,7 @@ test('hết hạn thì trang tạo và trang xem bỏ dữ liệu', async ({ bro
   await viewer.context.close();
 });
 
-test('rời trang thì trang xem xóa dữ liệu, bấm lại mới tải', async ({ browser }) => {
+test('rời trang thì trang xem xóa dữ liệu, câu trả lời đến muộn bị bỏ, bấm lại mới tải', async ({ browser }) => {
   const owner = await ownerSession(browser);
   const profileId = selfProfileId(owner.owner.id);
   await openSharing(owner.page, profileId);
@@ -634,6 +638,32 @@ test('rời trang thì trang xem xóa dữ liệu, bấm lại mới tải', asy
   await expect(viewButton(viewer.page)).toBeVisible();
   expect(calls).toEqual(['POST']);
   expect(viewCount(profileId)).toBe(1);
+
+  let release!: () => void;
+  const gate = new Promise<void>((resolve) => {
+    release = resolve;
+  });
+  let held = false;
+  await viewer.page.route('**/functions/v1/view-shared-profile', async (route) => {
+    if (route.request().method() === 'POST' && !held) {
+      held = true;
+      await gate;
+    }
+    await route.continue();
+  });
+  await viewButton(viewer.page).click();
+  await expect(viewButton(viewer.page)).toBeDisabled();
+  await viewer.page.evaluate(() => window.dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+  const answered = viewer.page.waitForResponse((r) => r.url().includes('/functions/v1/view-shared-profile') && r.request().method() === 'POST');
+  release();
+  expect((await answered).status()).toBe(200);
+  await expect(viewButton(viewer.page)).toBeEnabled();
+  await expect(viewer.page.getByRole('heading', { name: PATIENT_NAME })).toHaveCount(0);
+  expect(viewCount(profileId)).toBe(2);
+
+  await viewButton(viewer.page).click();
+  await expect(viewer.page.getByRole('heading', { name: PATIENT_NAME })).toBeVisible();
+  expect(viewCount(profileId)).toBe(3);
   await owner.context.close();
   await viewer.context.close();
 });
@@ -723,24 +753,74 @@ test('tên hoạt chất dài tự xuống dòng ở màn hình điện thoại'
   await viewer.context.close();
 });
 
-test('ngày hết hạn sai dạng thì không tải được', async ({ browser }) => {
-  const viewer = await anonymous(browser);
+test('ngày hết hạn hoặc thời gian còn lại sai dạng thì không tải được', async ({ browser }) => {
   const profile = { full_name: 'Tên Thử', birth_year: 1990, blood_type: 'UNKNOWN', allergies: [], conditions: [] };
+  const valid = { expires_at: '2026-12-13T09:50:45.000166+00:00', expires_in_seconds: 100, profile };
+  const bodies: object[] = [
+    { ...valid, expires_at: 'không phải ngày' },
+    { expires_at: valid.expires_at, profile },
+    { ...valid, expires_in_seconds: -1 },
+    { ...valid, expires_in_seconds: '100' },
+    { ...valid, expires_in_seconds: 1.5 },
+    { ...valid, expires_in_seconds: null },
+  ];
+  const viewer = await anonymous(browser);
+  let body: object = valid;
   await viewer.page.route('**/functions/v1/view-shared-profile', (route) =>
     route.request().method() === 'OPTIONS'
       ? route.fulfill({ status: 204, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': 'POST' } })
       : route.fulfill({
           status: 200,
-          body: JSON.stringify({ expires_at: 'không phải ngày', profile }),
+          body: JSON.stringify(body),
           headers: { 'access-control-allow-origin': '*', 'content-type': 'application/json' },
         }),
   );
   await viewer.page.goto(`/share#${randomToken()}`);
-  await viewButton(viewer.page).click();
-  await expect(viewer.page.getByText(UNAVAILABLE_TEXT)).toBeVisible();
-  await expect(viewer.page.getByText('Tên Thử')).toHaveCount(0);
+  for (const next of bodies) {
+    body = next;
+    await viewer.page.reload();
+    await viewButton(viewer.page).click();
+    await expect(viewer.page.getByText(UNAVAILABLE_TEXT)).toBeVisible();
+    await expect(viewer.page.getByText('Tên Thử')).toHaveCount(0);
+  }
   await viewer.context.close();
 });
+
+for (const offset of [40, -40]) {
+  test(`đồng hồ thiết bị lệch ${offset} phút: trang xem vẫn hiện dữ liệu rồi bỏ đúng lúc`, async ({ browser }) => {
+    const owner = await ownerSession(browser);
+    await openSharing(owner.page, selfProfileId(owner.owner.id));
+    const address = await createLink(owner.page);
+    const viewer = await anonymous(browser);
+    await viewer.context.clock.install({ time: new Date(Date.now() + offset * 60_000) });
+    await viewer.page.goto(address);
+    await viewButton(viewer.page).click();
+    await expect(viewer.page.getByRole('heading', { name: PATIENT_NAME })).toBeVisible();
+    await viewer.context.clock.fastForward('25:00');
+    await expect(viewer.page.getByRole('heading', { name: PATIENT_NAME })).toBeVisible();
+    await viewer.context.clock.fastForward('06:00');
+    await expect(viewer.page.getByText(INVALID_TEXT)).toBeVisible();
+    await expect(viewer.page.getByRole('heading', { name: PATIENT_NAME })).toHaveCount(0);
+    await owner.context.close();
+    await viewer.context.close();
+  });
+
+  test(`đồng hồ thiết bị lệch ${offset} phút: trang tạo vẫn hiện địa chỉ và QR rồi bỏ đúng lúc`, async ({ browser }) => {
+    const owner = await ownerSession(browser);
+    await owner.context.clock.install({ time: new Date(Date.now() + offset * 60_000) });
+    await openSharing(owner.page, selfProfileId(owner.owner.id));
+    await createLink(owner.page);
+    const qr = owner.page.locator('svg:has(title)').filter({ hasText: QR_TITLE });
+    await expect(qr).toHaveCount(1);
+    await owner.context.clock.fastForward('25:00');
+    await expect(owner.page.getByLabel('Địa chỉ liên kết')).toBeVisible();
+    await expect(qr).toHaveCount(1);
+    await owner.context.clock.fastForward('06:00');
+    await expect(owner.page.getByLabel('Địa chỉ liên kết')).toHaveCount(0);
+    await expect(qr).toHaveCount(0);
+    await owner.context.close();
+  });
+}
 
 async function captureAction(page: Page, trigger: () => Promise<void>) {
   const requested = page.waitForRequest((r) => r.method() === 'POST' && 'next-action' in r.headers());

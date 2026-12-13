@@ -30,7 +30,13 @@ export function ShareLinkForm(props: Props) {
   );
 }
 
-const NOTHING: CreateLinkResult = { message: "", id: "", token: "", expiresAt: "" };
+const NOTHING: CreateLinkResult = {
+  message: "",
+  id: "",
+  token: "",
+  expiresAt: "",
+  expiresInSeconds: 0,
+};
 
 function ShareLinkFields({ profileId, liveLinkIds }: Props) {
   const [state, setState] = useState(NOTHING);
@@ -82,6 +88,7 @@ function ShareLinkFields({ profileId, liveLinkIds }: Props) {
           key={state.token}
           token={state.token}
           expiresAt={state.expiresAt}
+          expiresInSeconds={state.expiresInSeconds}
         />
       )}
     </div>
@@ -91,9 +98,11 @@ function ShareLinkFields({ profileId, liveLinkIds }: Props) {
 function CreatedLink({
   token,
   expiresAt,
+  expiresInSeconds,
 }: {
   token: string;
   expiresAt: string;
+  expiresInSeconds: number;
 }) {
   const address = `${window.location.origin}/share#${token}`;
   const heading = useRef<HTMLHeadingElement>(null);
@@ -101,7 +110,8 @@ function CreatedLink({
   const [expired, setExpired] = useState(false);
   const { fieldId } = useFieldIds<{ address: string }>({});
 
-  useExpiry(expiresAt, () => setExpired(true));
+  const [countdown] = useState({ seconds: expiresInSeconds });
+  useExpiry(countdown, () => setExpired(true));
 
   useEffect(() => {
     heading.current?.focus();

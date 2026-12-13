@@ -50,8 +50,14 @@ const viewSharedProfile = withSupabase({ auth: 'publishable', cors: 'disabled' }
   if (error) return internalError(error.code || 'RPC_FAILED');
 
   switch (data?.status) {
-    case 'OK':
-      return Response.json({ expires_at: data.expires_at, profile: data.profile });
+    case 'OK': {
+      const remaining = Math.floor((Date.parse(data.expires_at) - Date.now()) / 1000);
+      return Response.json({
+        expires_at: data.expires_at,
+        expires_in_seconds: Number.isFinite(remaining) ? Math.max(0, remaining) : 0,
+        profile: data.profile,
+      });
+    }
     case 'INVALID':
       return fail(404, 'SHARE_LINK_INVALID');
     case 'RATE_LIMITED':

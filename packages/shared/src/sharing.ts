@@ -29,7 +29,7 @@ export type SharedProfile = {
 };
 
 export type SharedProfileResult =
-  | { status: 'OK'; expiresAt: string; profile: SharedProfile }
+  | { status: 'OK'; expiresAt: string; expiresInSeconds: number; profile: SharedProfile }
   | { status: 'INVALID' | 'RATE_LIMITED' | 'UNAVAILABLE' };
 
 const TOKEN_FORMAT = /^[A-Za-z0-9_-]{43}$/;
@@ -53,6 +53,7 @@ const createdRows = z.tuple([z.object({ id: z.guid(), token: z.string().regex(TO
 
 const sharedShape = z.object({
   expires_at: isoTime,
+  expires_in_seconds: z.number().int().nonnegative(),
   profile: z.object({
     full_name: z.string(),
     birth_year: z.number().int(),
@@ -172,6 +173,7 @@ export async function viewSharedProfile({
     return {
       status: 'OK',
       expiresAt: parsed.data.expires_at,
+      expiresInSeconds: parsed.data.expires_in_seconds,
       profile: {
         fullName: profile.full_name,
         birthYear: profile.birth_year,

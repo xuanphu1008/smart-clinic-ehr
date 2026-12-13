@@ -10,7 +10,7 @@ import {
   type SharedProfile,
   type SharedProfileResult,
 } from "@smart-clinic/shared";
-import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -46,12 +46,23 @@ function Viewer({ token }: { token: string }) {
   const [pending, setPending] = useState(false);
   const busy = useRef(false);
   const messageRef = useRef<HTMLParagraphElement>(null);
-  const expiresAt = result?.status === "OK" ? result.expiresAt : null;
+  const generation = useRef(0);
+  const countdown = useMemo(
+    () => (result?.status === "OK" ? { seconds: result.expiresInSeconds } : null),
+    [result],
+  );
 
-  useExpiry(expiresAt, () => setResult({ status: "INVALID" }));
+  useExpiry(countdown, () => setResult({ status: "INVALID" }));
 
   useEffect(() => {
-    const clear = () => flushSync(() => setResult(null));
+    const clear = () => {
+      generation.current += 1;
+      busy.current = false;
+      flushSync(() => {
+        setResult(null);
+        setPending(false);
+      });
+    };
     window.addEventListener("pagehide", clear);
     return () => window.removeEventListener("pagehide", clear);
   }, []);
@@ -64,11 +75,13 @@ function Viewer({ token }: { token: string }) {
     if (busy.current) return;
     busy.current = true;
     setPending(true);
+    const mine = generation.current;
     const answer = await viewSharedProfile({
       supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL!,
       publishableKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
       token,
     });
+    if (mine !== generation.current) return;
     setResult(answer);
     setPending(false);
     busy.current = false;

@@ -18,12 +18,13 @@ export type CreateLinkResult = {
   id: string;
   token: string;
   expiresAt: string;
+  expiresInSeconds: number;
 };
 
 const GONE = "Mục này không còn. Vui lòng tải lại trang.";
 const DURATIONS = { "30": 30, "1440": 1440 } as const;
 
-const FAILED = { id: "", token: "", expiresAt: "" };
+const FAILED = { id: "", token: "", expiresAt: "", expiresInSeconds: 0 };
 
 export async function createShareLinkAction(
   formData: FormData,
@@ -49,7 +50,8 @@ export async function createShareLinkAction(
   }
 
   revalidatePath("/patient", "layout");
-  return { message: "", ...created };
+  const remaining = Math.floor((Date.parse(created.expiresAt) - Date.now()) / 1000);
+  return { message: "", ...created, expiresInSeconds: Math.max(0, remaining) };
 }
 
 export async function revokeShareLinkAction(
