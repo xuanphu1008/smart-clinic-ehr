@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { RemovalHeading } from "@/components/focus-on-removal";
 import { Badge } from "@/components/ui/badge";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -55,7 +56,12 @@ async function Sharing({
         <InviteForm profileId={profile.id} />
       </section>
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">Người được chia sẻ</h2>
+        <RemovalHeading
+          ids={members.map((member) => member.id)}
+          className="text-lg font-semibold"
+        >
+          Người được chia sẻ
+        </RemovalHeading>
         {members.length === 0 ? (
           <p className="text-muted-foreground">Chưa mời ai.</p>
         ) : (
@@ -84,7 +90,8 @@ async function Sharing({
                 <RevokeMemberButton
                   profileId={profile.id}
                   memberId={member.id}
-                  label={member.fullName ?? member.email}
+                  email={member.email}
+                  fullName={member.fullName}
                   invited={member.status === "INVITED"}
                 />
               </li>

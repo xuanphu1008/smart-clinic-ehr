@@ -17,7 +17,7 @@ import type { DeleteState } from "./actions";
 import { ownedProfile } from "./owned-profile";
 
 export type InviteValues = { email: string };
-export type InviteFormState = FormState<InviteValues>;
+export type InviteFormState = FormState<InviteValues> & { sentTo: string };
 export type RespondState = { message: string };
 
 const GONE = "Mục này không còn. Vui lòng tải lại trang.";
@@ -39,17 +39,18 @@ export async function inviteMemberAction(
         { path: ["email"], message: input.error.issues[0].message },
       ]),
       values,
+      sentTo: "",
     };
   }
 
   try {
     await inviteMember(supabase, profile.id, input.data);
   } catch (error) {
-    return { message: errorMessage(error), errors: {}, values };
+    return { message: errorMessage(error), errors: {}, values, sentTo: "" };
   }
 
   revalidatePath("/patient", "layout");
-  return { message: "", errors: {}, values: { email: "" } };
+  return { message: "", errors: {}, values: { email: "" }, sentTo: input.data };
 }
 
 export async function revokeMemberAction(
@@ -61,13 +62,12 @@ export async function revokeMemberAction(
   const profile = await ownedProfile(supabase, user.id, formData);
   const memberId = formData.get("memberId");
 
-  const members = await fetchMembers(supabase, profile.id);
-  if (!isProfileId(memberId) || !members.some((m) => m.id === memberId)) {
-    revalidatePath("/patient", "layout");
-    return { message: GONE };
-  }
-
   try {
+    const members = await fetchMembers(supabase, profile.id);
+    if (!isProfileId(memberId) || !members.some((m) => m.id === memberId)) {
+      revalidatePath("/patient", "layout");
+      return { message: GONE };
+    }
     await revokeMember(supabase, memberId);
   } catch (error) {
     return { message: errorMessage(error) };

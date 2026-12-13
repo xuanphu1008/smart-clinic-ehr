@@ -55,7 +55,9 @@ async function ProfileList() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Hồ sơ gia đình</h1>
+        <h1 id="patient-title" tabIndex={-1} className="text-2xl font-semibold">
+          Hồ sơ gia đình
+        </h1>
         <Button asChild>
           <Link href="/patient/profiles/new">Thêm hồ sơ</Link>
         </Button>

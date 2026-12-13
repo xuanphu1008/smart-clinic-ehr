@@ -1,7 +1,8 @@
 "use client";
 
-import { useActionState } from "react";
+import { useActionState, useRef } from "react";
 import type { Invitation } from "@smart-clinic/shared";
+import { useFocusOnRemoval } from "@/components/focus-on-removal";
 import { FormFieldset } from "@/components/form-fieldset";
 import { FreshOnVisit } from "@/components/fresh-on-visit";
 import { Button } from "@/components/ui/button";
@@ -20,11 +21,19 @@ function InvitationList({ invitations }: { invitations: Invitation[] }) {
     message: "",
   });
 
+  const heading = useRef<HTMLHeadingElement>(null);
+  useFocusOnRemoval(
+    invitations.map((invitation) => invitation.id),
+    () => (heading.current ?? document.getElementById("patient-title"))?.focus(),
+  );
+
   if (invitations.length === 0 && !state.message) return null;
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-lg font-semibold">Lời mời</h2>
+      <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold">
+        Lời mời
+      </h2>
       <div role="alert" className="text-sm text-destructive">
         {state.message}
       </div>

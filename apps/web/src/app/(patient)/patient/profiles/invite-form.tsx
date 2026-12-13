@@ -23,6 +23,7 @@ function InviteFields({ profileId }: { profileId: string }) {
     message: "",
     errors: {},
     values: { email: "" },
+    sentTo: "",
   });
   const { fieldId, errorProps, errorText } = useFieldIds<{ email: string }>(
     state.errors,
@@ -34,6 +35,9 @@ function InviteFields({ profileId }: { profileId: string }) {
         <input type="hidden" name="profileId" value={profileId} />
         <div role="alert" className="text-sm text-destructive">
           {state.message}
+        </div>
+        <div role="status" className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
+          {state.sentTo && `Đã gửi lời mời tới ${state.sentTo}.`}
         </div>
         <Field>
           <Label htmlFor={fieldId("email")}>Email người được mời</Label>
