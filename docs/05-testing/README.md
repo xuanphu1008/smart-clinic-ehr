@@ -5,7 +5,7 @@ Cập nhật 2026-12-23 (Phase 5A). Trang này chỉ ghi những gì đã có tr
 ## Có gì
 | Loại | Nơi | Số lượng | Lệnh |
 |---|---|---|---|
-| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 17 tệp, 925 test | `npm run db:test` |
+| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 18 tệp, 927 test | `npm run db:test` |
 | Đặt lịch đồng thời (Postgres thật) | `scripts/concurrent-booking.mjs` | 1 kịch bản | `npm run test:concurrency` |
 | Đầu-cuối (Playwright) | `tests/e2e/` | 10 tệp, 143 test | `npm run test:e2e` |
 | Kiểm kiểu Edge Function (Deno) | `supabase/functions/` | 1 function | `npm run check:functions` |
@@ -45,6 +45,7 @@ npm run db:test
 | `15` | `doctor_schedules`, `doctor_schedule_exceptions`, `appointments`, `notification_outbox`, `is_treating_doctor`, view `appointments_for_reception` |
 | `16` | RPC lịch hẹn: `get_available_slots`, `book_appointment`, máy trạng thái (`check_in`, `call_patient`, `send_to_testing`, `complete_appointment`, `cancel_appointment`, `mark_no_shows`), quản trị ca làm việc và ngày nghỉ |
 | `17` | View `doctors_directory` (không có `license_number`), trigger `appointments_guard_note` giới hạn `symptoms_note` 500 ký tự qua `book_appointment` |
+| `18` | `book_appointment` từ chối `DOCTOR_INACTIVE` khi tài khoản bác sĩ bị khóa (`users.is_active = false`) dù `doctors.is_active` còn true; mở khóa thì đặt lại được |
 
 ## Playwright
 ```
