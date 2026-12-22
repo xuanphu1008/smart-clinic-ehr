@@ -33,7 +33,7 @@ select set_config('test.date3',(current_setting('test.today')::date + 3)::text,t
 select set_config('test.date_far',(current_setting('test.today')::date + 31)::text,true);
 select set_config('test.dow1',(extract(dow from current_setting('test.today')::date + 1))::int::text,true);
 select set_config('test.dow2',(extract(dow from current_setting('test.today')::date + 2))::int::text,true);
-select set_config('test.near_ts',((now() at time zone 'Asia/Ho_Chi_Minh') + interval '1 hour')::text,true);
+select set_config('test.near_ts',(case when (now() at time zone 'Asia/Ho_Chi_Minh')::time > time '22:00' then (now() at time zone 'Asia/Ho_Chi_Minh') - interval '1 hour' else (now() at time zone 'Asia/Ho_Chi_Minh') + interval '1 hour' end)::text,true);
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"55555555-5555-5555-5555-555555555555","role":"authenticated","user_role":"admin"}';
