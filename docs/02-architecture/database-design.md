@@ -55,6 +55,8 @@ Check: `owner_user_id` hoặc `phone` phải có. Chỉ mục duy nhất một p
 ### 3.5 `doctors`
 `id`, `user_id` (FK, unique), `specialty_id` (FK), `degree`, `license_number` (unique), `experience_years` (≥ 0), `room_number`, `consultation_fee` (≥ 0), `bio`, `is_active`.
 
+View `doctors_directory` (thêm Phase 5A): ghép `doctors` với `users.full_name` và `specialties.code`/`name`, không có `license_number`. Tạo với `security_invoker = false` vì bệnh nhân không đọc được `users` của người khác qua RLS; hàng rào duy nhất là `where (select private.app_role()) is not null` (mọi vai trò đã đăng nhập). Dùng cho giao diện chọn bác sĩ khi đặt lịch và trang quản trị bác sĩ; trang quản trị sửa thông tin (cần `license_number`) đọc thẳng bảng `doctors` (đã có quyền `select` đầy đủ cho `authenticated` từ Phase 4) thay vì qua view.
+
 ### 3.6 `doctor_schedules`
 `id`, `doctor_id`, `day_of_week` (0–6), `start_time`, `end_time` (> `start_time`, và `end_time − start_time` chia hết cho `slot_duration_minutes`), `slot_duration_minutes` (15, 20, 30), `max_patients_per_slot` (≥ 1), `is_active`, `updated_at`. Ca của cùng bác sĩ cùng thứ không được chồng giờ (kiểm tra trong hàm quản trị). Sửa ca không được làm lịch `CONFIRMED` trong tương lai rơi ra ngoài ca, không giảm `max_patients_per_slot` dưới số đã đặt.
 
@@ -66,7 +68,7 @@ Check: `owner_user_id` hoặc `phone` phải có. Chỉ mục duy nhất một p
 | `profile_id`, `doctor_id` | uuid | FK, not null |
 | `appointment_date` | date | not null |
 | `slot_start_time`, `slot_end_time` | time | not null, end > start |
-| `symptoms_note` | text | lễ tân không thấy |
+| `symptoms_note` | text | lễ tân không thấy; tối đa 500 ký tự (trigger `appointments_guard_note`, thêm Phase 5A) |
 | `queue_number` | int | cấp khi check-in; unique (`doctor_id`, `appointment_date`, `queue_number`) |
 | `status` | `appointment_status` | `PENDING` (dự phòng), `CONFIRMED`, `CHECKED_IN`, `IN_CONSULTATION`, `TESTING`, `COMPLETED`, `CANCELLED`, `NO_SHOW` |
 | `booked_by` | uuid | FK `users` |
@@ -81,7 +83,7 @@ Hàm: `get_available_slots`, `book_appointment` (khóa tư vấn theo slot), `ca
 
 View `appointments_for_reception`: mọi cột trừ `symptoms_note`, kèm họ tên hồ sơ và bác sĩ; dùng cho lễ tân và quản trị viên. Tạo với `security_invoker = false` (chạy bằng quyền chủ view, bỏ qua RLS của `appointments`), vì lễ tân không có policy đọc `appointments` theo hồ sơ hay theo bác sĩ; hàng rào truy cập duy nhất của view là mệnh đề `where (select private.app_role()) in ('receptionist','admin')` ngay trong định nghĩa view.
 
-Realtime: trigger phát Broadcast rút gọn lên kênh riêng tư `appointment:<id>` và `queue:<doctor_id>:<ngày>` (không tên, không `symptoms_note`); chính sách trên `realtime.messages` cho phép kênh `appointment:` với người xem được hồ sơ, kênh `queue:` với lễ tân và bác sĩ đó.
+Realtime: trigger phát Broadcast rút gọn lên kênh riêng tư `appointment:<id>` và `queue:<doctor_id>:<ngày>` (không tên, không `symptoms_note`); chính sách trên `realtime.messages` cho phép kênh `appointment:` với người xem được hồ sơ, kênh `queue:` với lễ tân và bác sĩ đó. **Chưa xây** (quyết định 2026-12-22): web dùng tải lại định kỳ, Realtime để ở phase di động; xem `../01-requirements/flows/02-dat-lich-hang-doi.md` và `../90-decisions-pending.md`.
 
 ### 3.8 `medical_records`
 | Cột | Kiểu | Ràng buộc |

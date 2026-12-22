@@ -59,5 +59,9 @@ Phase 2 (2026-12-13, đã gộp vào `main`): `supabase/functions/view-shared-pr
 
 Phase 3 (2026-12-13, đã gộp vào `main`): giao diện hồ sơ gia đình, dữ liệu sức khỏe, thành viên, liên kết chia sẻ và trang `/share` trong `apps/web`; `packages/shared` có thêm `errors`, `labels`, `profiles`, `health`, `members`, `sharing`; `supabase/templates/recovery.html`. `apps/web/src/components/ui/` là các thành phần shadcn/ui sao chép vào kho (nền Radix, kiểu `radix-nova`, cấu hình ở `apps/web/components.json`), không phải gói chạy lúc chạy. Phụ thuộc web thêm: `radix-ui`, `class-variance-authority`, `cn`, `lucide-react`, `tw-animate-css`, `qrcode.react` 4.2.0.
 
+Phase 4 (2026-12-13, nằm thẳng trên `main`, chưa push lên `origin`): tầng dữ liệu đặt lịch hẹn — 4 migration (`staff_accounts`, `doctors_directory`, `appointments`, `appointments_rpc`), `scripts/concurrent-booking.mjs`. Chưa có giao diện.
+
+Phase 5A (2026-12-23, nằm thẳng trên `main`): migration `appointments_read` (view `doctors_directory`, trigger `appointments_guard_note`); `packages/shared` thêm `appointments`; giao diện quản trị viên (`(admin)/admin/staff`, `(admin)/admin/doctors`, ca làm việc và ngày nghỉ theo bác sĩ) và giao diện bệnh nhân (`(patient)/patient/appointments`, đặt lịch, phiếu khám, hủy lịch) trong `apps/web`. `apps/web/src/components/ui/textarea.tsx` chép lại từ shadcn (đã xóa ở Phase 3 vì chưa dùng). Giao diện lễ tân và bác sĩ để Phase 5B.
+
 ## Chưa làm
-Dự án Python (`services/ai`), `supabase/seed.sql`, `scripts/`, các Edge Function gửi thông báo đẩy và việc theo lịch.
+Dự án Python (`services/ai`), `supabase/seed.sql`, các Edge Function gửi thông báo đẩy và việc theo lịch, giao diện lễ tân và bác sĩ (Phase 5B), Supabase Realtime và client trong trình duyệt (phase di động).

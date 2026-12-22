@@ -16,7 +16,8 @@
 | Phase 1: khởi tạo mã nguồn | Xong (2026-12-12), đã gộp vào `main`, đã push (`origin/main` ở `9b70478`) | `../03-plans/2026-12-12-phase-1-khoi-tao-ma-nguon.md` | |
 | Phase 2: dữ liệu sức khỏe, chia sẻ hồ sơ, đăng nhập web | Xong (2026-12-13), đã gộp vào `main`, đã push (`origin/main` ở `9b70478`). Đã qua kiểm tra cuối phase và rà soát toàn nhánh | `../03-plans/2026-12-12-phase-2-suc-khoe-chia-se-dang-nhap.md` | Task 8 (nạp ICD-10) bỏ qua vì chưa có tệp, xem `../90-decisions-pending.md` mục 14 |
 | Phase 3: giao diện hồ sơ gia đình, dữ liệu sức khỏe, chia sẻ | Xong (2026-12-13), đã gộp vào `main` (pull request https://github.com/xuanphu1008/smart-clinic-ehr/pull/1). Đã qua kiểm tra cuối phase và rà soát toàn nhánh | `../03-plans/2026-12-13-phase-3-giao-dien-ho-so-suc-khoe.md` | |
-| Phase 4: tầng dữ liệu đặt lịch hẹn | Xong (2026-12-13) trên nhánh `feat/phase-4-lich-hen-du-lieu`, chưa gộp vào `main`. Chỉ CSDL + RPC, giao diện 4 vai trò để ở Phase 5 | `../03-plans/2026-12-13-phase-4-lich-hen-du-lieu.md` | Mục 7, 20 của `../90-decisions-pending.md` đã chốt; mục mới 24 (điều kiện "bệnh án đã ký" của `complete_appointment`, chờ luồng 3) |
+| Phase 4: tầng dữ liệu đặt lịch hẹn | Xong (2026-12-13), nằm thẳng trên `main` (không qua nhánh riêng), chưa push lên `origin`. Chỉ CSDL + RPC, giao diện 4 vai trò để ở Phase 5 | `../03-plans/2026-12-13-phase-4-lich-hen-du-lieu.md` | Mục 7, 20 của `../90-decisions-pending.md` đã chốt; mục mới 24 (điều kiện "bệnh án đã ký" của `complete_appointment`, chờ luồng 3) |
+| Phase 5A: giao diện đặt lịch (quản trị thiết lập, bệnh nhân đặt) | Xong (2026-12-23) trên nhánh `feat/phase-5a-giao-dien-dat-lich`, chưa gộp vào `main`. Giao diện lễ tân, bác sĩ, màn hình phòng chờ để Phase 5B | `../03-plans/2026-12-22-phase-5a-giao-dien-dat-lich.md` | Mục mới 25 (Realtime để phase di động, web dùng tải lại định kỳ) |
 | Phân tích luồng nghiệp vụ, thiết kế CSDL | **Xong**: luồng 1–5 và thiết kế CSDL đã chốt (2026-12-12) | | `../01-requirements/flows/`, `../02-architecture/database-design.md` |
 
 ## Nhật ký
@@ -74,12 +75,24 @@
   - Kiểm thử trong kho: pgTAP 16 tệp, 910 test (4 tệp, 140 test mới: `13_staff_accounts_test.sql`, `14_doctors_directory_test.sql`, `15_appointments_test.sql`, `16_appointments_rpc_test.sql`).
   - Rủi ro đã biết, chưa xử lý: `complete_appointment` chưa kiểm "bệnh án đã ký" vì `medical_records` (luồng 3) chưa xây; ghi mục 24 mới ở `../90-decisions-pending.md`.
 - **2026-12-13**: cập nhật tài liệu Phase 4 (Task 6): `database-design.md` (bảng bổ sung thứ 14 `staff_invitations`, mục 4.2 và ma trận mục 5 hết caveat "chưa có mã" với phần `is_treating_doctor` đã xây, ghi chú view `appointments_for_reception`), luồng 1 mục 3 (bác sĩ đang điều trị chỉ đọc, chỉ tạo mục nguồn `DOCTOR`, khớp ma trận RLS, đóng mục 20), `90-decisions-pending.md` (mục 7 và 20 chuyển "Đã chốt", thêm mục 24), `05-testing/README.md` (thêm `npm run test:concurrency`, 4 tệp pgTAP mới). **Chưa chạy**: kiểm tra từ trạng thái sạch, rà soát toàn nhánh cuối phase.
+- **2026-12-23**: trước khi làm Phase 5A, chạy kiểm tra từ trạng thái sạch cho Phase 4 (vì Phase 4 thực ra nằm thẳng trên `main`, không phải nhánh riêng như tài liệu ghi — đã sửa câu đó): `npm ci`, lint, typecheck, `check:functions`, build web, pgTAP đều đạt. Phát hiện và sửa một lỗi thật: fixture `16_appointments_rpc_test.sql` tính `test.near_ts` bằng `now() + 1 giờ` không tránh qua nửa đêm, có thể vi phạm ràng buộc `slot_end_time > slot_start_time` khi chạy gần 23h giờ Việt Nam; sửa co lại giờ khi gần nửa đêm, xác nhận lại 915/915 pgTAP và 124/124 Playwright. Commit thẳng lên `main` trước khi cắt nhánh `feat/phase-5a-giao-dien-dat-lich`.
+- **2026-12-23**: xong Phase 5A trên nhánh `feat/phase-5a-giao-dien-dat-lich` (chưa gộp vào `main`), theo `../03-plans/2026-12-22-phase-5a-giao-dien-dat-lich.md`:
+  - CSDL: 1 migration mới `appointments_read` (view `doctors_directory` không có `license_number`, trigger `appointments_guard_note` giới hạn `symptoms_note` 500 ký tự).
+  - `packages/shared`: thêm `appointments.ts` (hàm đọc/ghi lịch hẹn, bác sĩ, ca làm việc, ngày nghỉ, lời mời nhân viên; schema `staffInviteSchema`, `doctorSchema`/`editDoctorSchema`, `scheduleSchema`, `scheduleExceptionSchema`, `bookingSchema`); thêm câu lỗi tiếng Việt cho mọi mã lỗi RPC của Phase 4 vào `errors.ts`; thêm `APPOINTMENT_STATUS_LABELS`, `DAY_OF_WEEK_LABELS` vào `labels.ts`.
+  - Web — cổng quản trị: `/admin/staff` (mời, thu hồi lời mời nhân viên), `/admin/doctors` (danh sách, thêm, sửa hồ sơ bác sĩ), `/admin/doctors/[doctorId]/schedule` (ca làm việc, ngày nghỉ đột xuất kèm xác nhận hủy lịch đã đặt).
+  - Web — cổng bệnh nhân: `/patient/appointments` (danh sách, phiếu khám kèm mã QR, hủy lịch), `/patient/appointments/new` (ba bước qua tham số truy vấn: chuyên khoa → bác sĩ → chọn khung giờ bằng nút submit, không dùng trạng thái phía client).
+  - Sửa `confirm-dialog.tsx` (component dùng chung) thêm prop `children` để chèn ô nhập lý do hủy; không đổi hành vi các nơi dùng cũ.
+  - Chép lại `apps/web/src/components/ui/textarea.tsx` từ shadcn (đã xóa ở Phase 3 vì chưa dùng).
+  - Kiểm thử: pgTAP 17 tệp, 925 test (thêm `17_appointments_read_test.sql`); Playwright 10 tệp, 143 test (thêm `admin-staff.spec.ts` 4, `admin-doctors.spec.ts` 2, `admin-schedule.spec.ts` 5, `appointments.spec.ts` 8).
+  - Lệch có chủ ý so với SRS: FR-02.3 nói Realtime, Phase 5A/5B dùng tải lại định kỳ — ghi mục 25 mới ở `../90-decisions-pending.md`.
+  - Rủi ro đã biết: `admin-staff.spec.ts`/`admin-doctors.spec.ts`/`admin-schedule.spec.ts` dùng chung tài khoản `staff('admin')` nên có thể chập chờn khi các tệp này chạy song song khác worker (đã xác nhận bằng chạy lại `--workers=1`), cùng loại với vướng mắc đã biết của `staff('receptionist')`.
+  - **Chưa chạy**: rà soát toàn nhánh cuối phase bằng subagent `opus`.
 
 ## Việc kế tiếp
-1. Chạy kiểm tra từ trạng thái sạch và rà soát toàn nhánh cuối Phase 4 (chưa làm), rồi người dùng duyệt gộp `feat/phase-4-lich-hen-du-lieu` vào `main`.
-2. Phase 5: giao diện 4 vai trò cho lịch hẹn (đặt lịch, hàng đợi, lễ tân, bác sĩ, quản trị ca làm việc) — Phase 4 mới có tầng dữ liệu.
-3. Còn chờ ở `../90-decisions-pending.md`: mục 14 cần tệp ICD-10; mục 13, 16, 18, 21, 22, 23, 24 (mục 24 mới: `complete_appointment` chưa kiểm "bệnh án đã ký", xử lý khi làm phase khám bệnh).
-4. Việc phụ: ponytail, context-mode, GitHub (xem `../90-decisions-pending.md`).
+1. Rà soát toàn nhánh cuối Phase 5A bằng subagent `opus` (skill `code-review`), rồi người dùng duyệt gộp `feat/phase-5a-giao-dien-dat-lich` vào `main`.
+2. Phase 5B: giao diện lễ tân (check-in bằng mã, bảng điều phối, đặt hộ) và bác sĩ (hàng đợi, gọi/xét nghiệm/hoàn tất), màn hình phòng chờ, cập nhật bằng tải lại định kỳ.
+3. Còn chờ ở `../90-decisions-pending.md`: mục 14 cần tệp ICD-10; mục 13, 16, 18, 21, 22, 23, 24, 25 (mục 25 mới: xác nhận lại Realtime khi làm phase di động).
+4. Việc phụ: ponytail, context-mode, GitHub, đẩy `main` lên `origin` (hiện cục bộ đã vượt `origin/main`) (xem `../90-decisions-pending.md`).
 
 ## Lưu ý cho phase sau
 - `cacheComponents` và `partialPrefetching` đang bật (mặc định của create-next-app): đọc cookie phải nằm trong `Suspense`.
@@ -104,7 +117,11 @@
 - `config.jsonc` không tự áp lên môi trường hosted; mật khẩu tối thiểu 8 ký tự, bắt buộc xác nhận email và mẫu thư phải được đặt lại trên môi trường hosted.
 - Sau khi đổi vai trò, người dùng phải làm mới phiên đăng nhập thì mới có quyền mới (claim phải khớp `public.users.role`).
 - Gắn hồ sơ vãng lai vào tài khoản (UC-09) cần một RPC; hiện lễ tân sửa hồ sơ vãng lai nhưng giữ `owner_user_id` rỗng.
-- `npm audit` còn 3 cảnh báo mức moderate qua `@expo/fingerprint` (công cụ build, sửa cần nâng bản chính).
+- `npm audit` (2026-12-23): 13 cảnh báo (2 moderate, 11 high) qua `@expo/*` (công cụ build di động), tăng so với "3 moderate" ghi trước đây — chưa điều tra, sửa cần nâng bản chính (`npm audit fix --force`), ngoài phạm vi Phase 5A.
+- Tính ngày trong kịch bản Playwright phải dùng toàn bộ hàm UTC (`getUTCDay`/`setUTCDate`), không trộn với `toISOString()` sau khi dùng hàm giờ địa phương (`getDay`/`setDate`) — lệch múi giờ máy chạy test làm sai thứ trong tuần so với Postgres `extract(dow...)`. Fixture thời gian "gần bây giờ" nên né khoảng 1 giờ quanh nửa đêm giờ Việt Nam (xem sửa `16_appointments_rpc_test.sql`).
+- Chuyển trang ngay sau khi `redirect()` tới một route cùng dạng động (ví dụ `/admin/doctors/new` → `/admin/doctors/[id]`) có lúc để lại DOM cũ và mới chồng nhau một khoảnh khắc (PPR). Kịch bản Playwright tra cứu theo nhãn phải lọc `.filter({visible: true})` như `profiles.spec.ts` đã làm, không gọi `getByLabel` trần.
+- `ConfirmDialog` (`apps/web/src/components/confirm-dialog.tsx`) nay nhận thêm `children` để chèn ô nhập hiển thị (ví dụ lý do hủy lịch); các nơi dùng cũ không truyền children nên không đổi hành vi.
+- Nút submit đặt `name`/`value` riêng (không qua input ẩn) để một form mang nhiều lựa chọn mà không cần JavaScript đồng bộ trạng thái — dùng ở ngày nghỉ đột xuất (`cancelConfirmed`) và chọn khung giờ khi đặt lịch (`slot`).
 
 ## Vướng mắc
 - Chưa có.

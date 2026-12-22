@@ -1,13 +1,13 @@
 # Kiểm thử
 
-Cập nhật 2026-12-13 (Phase 4). Trang này chỉ ghi những gì đã có trong kho.
+Cập nhật 2026-12-23 (Phase 5A). Trang này chỉ ghi những gì đã có trong kho.
 
 ## Có gì
 | Loại | Nơi | Số lượng | Lệnh |
 |---|---|---|---|
-| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 16 tệp, 910 test | `npm run db:test` |
+| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 17 tệp, 925 test | `npm run db:test` |
 | Đặt lịch đồng thời (Postgres thật) | `scripts/concurrent-booking.mjs` | 1 kịch bản | `npm run test:concurrency` |
-| Đầu-cuối (Playwright) | `tests/e2e/` | 6 tệp, 124 test | `npm run test:e2e` |
+| Đầu-cuối (Playwright) | `tests/e2e/` | 10 tệp, 143 test | `npm run test:e2e` |
 | Kiểm kiểu Edge Function (Deno) | `supabase/functions/` | 1 function | `npm run check:functions` |
 | Kiểm kiểu và lint TypeScript | toàn kho | | `npm run typecheck`, `npm run lint` |
 
@@ -44,6 +44,7 @@ npm run db:test
 | `14` | `specialties`, `doctors`, quyền bác sĩ chỉ sửa `bio` của mình, quyền ghi đầy đủ của quản trị viên |
 | `15` | `doctor_schedules`, `doctor_schedule_exceptions`, `appointments`, `notification_outbox`, `is_treating_doctor`, view `appointments_for_reception` |
 | `16` | RPC lịch hẹn: `get_available_slots`, `book_appointment`, máy trạng thái (`check_in`, `call_patient`, `send_to_testing`, `complete_appointment`, `cancel_appointment`, `mark_no_shows`), quản trị ca làm việc và ngày nghỉ |
+| `17` | View `doctors_directory` (không có `license_number`), trigger `appointments_guard_note` giới hạn `symptoms_note` 500 ký tự qua `book_appointment` |
 
 ## Playwright
 ```
@@ -62,6 +63,12 @@ npm run test:e2e -- share.spec.ts
 | `health.spec.ts` | 21 | Chỉ số, dị ứng, bệnh nền: số kiểu Việt Nam, giới hạn, "Chưa khai báo", khóa biểu mẫu khi đang lưu, chỉ mở hồ sơ mới ghi nhật ký đọc |
 | `members.spec.ts` | 12 | Mời, chấp nhận, từ chối, thu hồi thành viên; gọi thẳng hành động; chủ bị khóa |
 | `share.spec.ts` | 31 | Edge Function `view-shared-profile` (xem, thu hồi, body sai, CORS, giới hạn số lần thử); tạo và thu hồi liên kết, mã QR; trang `/share`; đồng hồ thiết bị lệch; mã không lọt lên máy chủ web |
+| `admin-staff.spec.ts` | 4 | Mời nhân viên, đăng ký đúng email vào đúng cổng, mời trùng bị từ chối, thu hồi rồi mời lại, lễ tân gõ thẳng đường dẫn quản trị |
+| `admin-doctors.spec.ts` | 2 | Tạo hồ sơ bác sĩ từ tài khoản đã mời, sửa phòng, tắt nhận lịch, số chứng chỉ trùng bị từ chối |
+| `admin-schedule.spec.ts` | 5 | Thêm ca làm việc, ca chồng giờ, ca không chia hết khung giờ (lỗi chung, không vào trang lỗi), giảm số bệnh nhân mỗi khung giờ dưới số đã đặt, ngày nghỉ đụng lịch đã đặt phải xác nhận mới hủy |
+| `appointments.spec.ts` | 8 | Bệnh nhân xem danh sách và phiếu khám, hủy khi còn hơn/trong vòng 2 giờ, gõ thẳng đường dẫn phiếu của hồ sơ người khác; đặt lịch đầu-cuối, đặt trùng bác sĩ trong ngày, slot vừa hết chỗ, ghi chú quá dài |
+
+`admin-staff.spec.ts`, `admin-doctors.spec.ts` và `admin-schedule.spec.ts` dùng chung tài khoản nhân viên (`staff('admin')`, đặt lại mật khẩu mỗi lần gọi) nên có thể chập chờn khi hai tệp này chạy trên worker khác nhau cùng lúc (giống vướng mắc đã biết với `staff('receptionist')`); mỗi tệp tự chạy serial nội bộ (`test.describe.configure({mode:'serial'})`) nhưng đụng độ giữa tệp vẫn còn, chạy lại là qua.
 
 Trang đã mở không đóng khi quyền bị thu hồi: trang liên kết chia sẻ chỉ mất nội dung khi hết hạn (đếm từ thời gian còn lại do máy chủ gửi), khi rời trang, hoặc ở lần tải kế tiếp; trang hồ sơ của thành viên bị thu hồi đổi ở lần tải kế tiếp. Trang chứa dữ liệu cá nhân bị làm trống khi rời trang (`pagehide`) và tự tải lại khi Back khôi phục. Các test kiểm phần hết hạn, rời trang và Back. Việc trang đã mở vẫn còn sau khi bị thu hồi được ghi lại từ mã, không có test riêng.
 

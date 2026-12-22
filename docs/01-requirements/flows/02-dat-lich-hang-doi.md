@@ -1,9 +1,11 @@
 # Luồng 2: Đặt lịch khám chống trùng slot và điều phối hàng đợi (FR-02, FR-05.2)
 
-- **Ngày**: 2026-12-12
+- **Ngày**: 2026-12-12, cập nhật 2026-12-23 (Phase 5A)
 - **Trạng thái**: **đã chốt** (người dùng duyệt 2026-12-12, theo mặc định cả 10 câu)
 - **Căn cứ**: SRS 1.5 (FR-02, FR-05.2, mục 5 bảng 6, 7, 24), ADR-0002, luồng 1 đã chốt
 - **Tiêu chí của SRS**: hai yêu cầu đặt cùng slot cuối cùng lúc thì chỉ một thành công; lễ tân đổi trạng thái thì app bệnh nhân cập nhật dưới 2 giây.
+- **Tiến độ mã**: Phase 4 (2026-12-13) xong tầng dữ liệu (bảng, máy trạng thái, mọi hàm RPC). Phase 5A (2026-12-23) xong giao diện quản trị viên (nhân viên, hồ sơ bác sĩ, ca làm việc, ngày nghỉ) và giao diện bệnh nhân (đặt lịch, xem phiếu, hủy lịch). Giao diện lễ tân và bác sĩ (mục 1 bảng tác nhân), màn hình phòng chờ, cập nhật trực tiếp để ở Phase 5B.
+- **Web cập nhật bằng tải lại định kỳ (polling), không phải Realtime.** Mục 6 dưới đây mô tả thiết kế Broadcast ban đầu; quyết định 2026-12-22 chuyển nó sang **phase di động** (nơi tiêu chí "dưới 2 giây" của SRS thực sự áp dụng, và app di động không vướng mục 18.3 của `90-decisions-pending.md` vì không dùng cookie trình duyệt). Phase 5B (bảng điều phối của lễ tân, hàng đợi của bác sĩ, màn hình phòng chờ) tự làm mới bằng tải lại trang theo chu kỳ. Xem mục 90-decisions-pending.md mục mới.
 
 ## 1. Tác nhân và kênh
 | Tác nhân | Việc làm | Kênh |

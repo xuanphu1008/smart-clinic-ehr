@@ -1,6 +1,6 @@
 # Quyết định đang chờ
 
-Cập nhật lần cuối: 2026-12-13.
+Cập nhật lần cuối: 2026-12-22.
 
 | # | Quyết định | Trạng thái | Việc phải làm khi chốt |
 |---|---|---|---|
@@ -14,6 +14,7 @@ Cập nhật lần cuối: 2026-12-13.
 | 22 | Chủ hồ sơ mời lại cùng một người không giới hạn số lần sau khi họ từ chối hoặc bị thu hồi, và người được mời không có cách chặn người mời. | Chưa quyết | Phương án: (a) giữ như hiện nay; (b) giới hạn số lần mời mỗi người trong một khoảng thời gian; (c) thêm chức năng chặn người mời, cần bảng mới. |
 | 23 | Thành viên đã chấp nhận không tự rời hồ sơ được, chỉ chủ hồ sơ thu hồi. Luồng 1 mục 3 chỉ cho chủ hồ sơ thu hồi. | Chưa quyết | Phương án: (a) giữ như hiện nay; (b) thêm hàm cho thành viên tự rời, cần sửa luồng 1 UC-05 và `database-design.md` mục 4.1. |
 | 24 | Hiện trạng: `complete_appointment` (Phase 4) cho bác sĩ hoàn tất lịch khám tự do, chưa kiểm điều kiện "bệnh án đã ký" vì `medical_records` (luồng 3) chưa tồn tại. | Chưa quyết | Việc phải làm: khi làm phase khám bệnh (luồng 3), thêm điều kiện này vào `complete_appointment` nếu luồng 2 mục 4 vẫn yêu cầu nó. |
+| 25 | SRS (FR-02.3) nói màn hình phòng chờ và app di động cập nhật qua Supabase Realtime. Phase 5A/5B (giao diện web) chọn **tải lại định kỳ (polling)** thay vì Realtime, để Broadcast sang phase di động — vì web chưa có client Supabase trong trình duyệt (mục 18.3 chưa chốt) và tiêu chí "dưới 2 giây" của SRS áp dụng cho app di động, không áp dụng cho web. Đây là lệch có chủ ý so với văn bản, quyết định ngày 2026-12-22. | Đã chọn hướng, cần người dùng xác nhận lại khi làm phase di động | Khi làm phase di động: dựng Broadcast + chính sách `realtime.messages` theo thiết kế đã ghi ở `01-requirements/flows/02-dat-lich-hang-doi.md` mục 6 và `02-architecture/database-design.md`; xác nhận lại với người dùng là web tiếp tục dùng tải lại định kỳ hay cũng chuyển sang Realtime sau khi mục 18.3 được chốt. |
 
 ### Mục 18: trước khi triển khai
 | # | Hiện trạng | Phương án |
@@ -29,6 +30,7 @@ Cập nhật lần cuối: 2026-12-13.
 | 18.9 | Trang `/privacy` chưa có đầu mối liên hệ và thời hạn lưu dữ liệu (mục 8 của trang, chốt 2026-12-13). Thời hạn lưu cũng quyết định khi nào các dòng đã xóa (chỉ đặt `deleted_at`, dòng và nhật ký vẫn còn; mục 6 của trang nói đúng điều này) được xóa thật. | Người dùng cho biết đầu mối liên hệ và thời hạn lưu trước khi triển khai thật; sửa trang thì tăng `POLICY_VERSION`, cách làm ở `06-compliance/README.md`. Hai cách viết rà soát đề nghị, chưa áp dụng, người dùng chọn: (a) mục 4 nêu thêm rằng bản tóm tắt qua liên kết còn mang phản ứng và mức độ của từng dị ứng, mã ICD-10 của từng bệnh nền; (b) mục 3 nêu thêm rằng lễ tân và quản trị viên cũng thấy thông tin hành chính của hồ sơ đã xóa. |
 
 ## Đã chốt
+- 2026-12-22: **web dùng tải lại định kỳ, không dùng client Supabase trong trình duyệt ở Phase 5A/5B**: mục 18.3 vẫn chưa phải chốt (giống quyết định Phase 3 ở dòng dưới). Xem mục 25 (mới) cho quyết định Realtime để ở phase di động.
 - 2026-12-13: **mục 20 (quyền bác sĩ đang điều trị với dị ứng, bệnh nền)**, làm xong trong Phase 4: chốt theo ma trận RLS ở `database-design.md` mục 5 (phương án b) — bác sĩ đang điều trị chỉ đọc (qua `get_profile_health` nhận thêm `is_treating_doctor`), chưa có hàm tạo mục nguồn `DOCTOR` (để ở phase khám bệnh, luồng 3). Đã sửa luồng 1 mục 3 cho khớp.
 - 2026-12-13: **mục 7 (tạo tài khoản nhân viên)**, làm xong trong Phase 4: bảng `staff_invitations` (lời mời theo email, hạn 7 ngày), `invite_staff`/`revoke_staff_invitation` (chỉ quản trị viên); `private.handle_new_user()` tra bảng này khi đăng ký để gán vai trò và họ tên từ lời mời còn hạn, không còn coi người dùng chưa có lời mời là bệnh nhân một cách sai lệch. Đã sửa `database-design.md` mục 4 (bảng mới 4.14).
 - 2026-12-13: **mục 15 (đăng ký trước bằng email người khác)**, làm xong trong Phase 3 (M1 đến M4): biểu mẫu đăng ký bỏ ô mật khẩu; thư dẫn tới trang `/auth/confirm` có nút bấm, nơi chủ email đặt mật khẩu và đồng ý lần hai; quên mật khẩu dùng chung trang đó; `invite_profile_member` chỉ nhận tài khoản đã xác nhận email. Còn một khoảng hở rất hẹp khi Auth lỗi, ghi ở luồng 1 UC-01.
