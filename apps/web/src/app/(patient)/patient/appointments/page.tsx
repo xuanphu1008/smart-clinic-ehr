@@ -8,6 +8,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -65,9 +66,14 @@ async function AppointmentsPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-      <h1 id="appointments-title" tabIndex={-1} className="text-2xl font-semibold">
-        Lịch hẹn
-      </h1>
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 id="appointments-title" tabIndex={-1} className="text-2xl font-semibold">
+          Lịch hẹn
+        </h1>
+        <Button asChild>
+          <Link href="/patient/appointments/new">Đặt lịch khám</Link>
+        </Button>
+      </div>
       <section className="flex flex-col gap-2">
         <h2 className="text-lg font-semibold">Sắp tới</h2>
         {upcoming.length === 0 ? (

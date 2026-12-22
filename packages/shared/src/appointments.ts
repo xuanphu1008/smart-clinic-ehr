@@ -169,6 +169,12 @@ export const scheduleExceptionSchema = z
   });
 export type ScheduleExceptionFormInput = z.output<typeof scheduleExceptionSchema>;
 
+export const bookingSchema = z.object({
+  profileId: z.guid('Vui lòng chọn hồ sơ.'),
+  symptomsNote: z.string().trim().max(500, 'Ghi chú triệu chứng tối đa 500 ký tự.'),
+});
+export type BookingFormInput = z.output<typeof bookingSchema>;
+
 const DOCTOR_DIRECTORY_COLUMNS =
   'id, user_id, full_name, specialty_id, specialty_code, specialty_name, degree, experience_years, room_number, consultation_fee, bio, is_active';
 
@@ -458,6 +464,12 @@ export async function bookAppointment(
 export async function cancelAppointment(client: SupabaseClient<Database>, appointmentId: string, reason: string): Promise<void> {
   const { error } = await client.rpc('cancel_appointment', { p_id: appointmentId, p_reason: reason });
   if (error) throw error;
+}
+
+export async function fetchAppointmentIdByBookingCode(client: SupabaseClient<Database>, bookingCode: string): Promise<string> {
+  const { data, error } = await client.from('appointments').select('id').eq('booking_code', bookingCode).single();
+  if (error) throw error;
+  return data.id;
 }
 
 export async function fetchSchedules(client: SupabaseClient<Database>, doctorId: string): Promise<DoctorSchedule[]> {

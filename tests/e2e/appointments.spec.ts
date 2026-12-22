@@ -51,6 +51,15 @@ function insertFarAppointment(profileId: string, doctorId: string, symptomsNote?
   return bookingCode;
 }
 
+function insertScheduleAllDays(doctorId: string, maxPatientsPerSlot: number) {
+  for (let day = 0; day <= 6; day++) {
+    writeDatabase(
+      `insert into public.doctor_schedules (doctor_id, day_of_week, start_time, end_time, slot_duration_minutes, max_patients_per_slot)
+       values ('${doctorId}', ${day}, '06:00', '22:00', 30, ${maxPatientsPerSlot})`,
+    );
+  }
+}
+
 function insertNearAppointment(profileId: string, doctorId: string): string {
   const bookingCode = randomCode();
   writeDatabase(`
@@ -124,6 +133,113 @@ test('hủy lịch trong vòng 2 giờ bị từ chối', async ({ page }) => {
   const [row] = readDatabase(`select status from public.appointments where booking_code = '${bookingCode}'`);
   expect(row.status).toBe('CONFIRMED');
 });
+
+async function openBookingPage(page: Page, specialtyName: string, fullName: string) {
+  await page.goto('/patient/appointments/new');
+  await page.getByRole('link', { name: specialtyName, exact: true }).click();
+  await page.getByRole('link', { name: fullName, exact: false }).click();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(fullName);
+}
+
+test('đặt lịch khám đầu-cuối', async ({ page }) => {
+  const account = await createPatient();
+  const { doctorId, fullName, specialtyName } = createTestDoctor();
+  insertScheduleAllDays(doctorId, 5);
+
+  await login(page, account);
+  await openBookingPage(page, specialtyName, fullName);
+  await field(page, 'Hồ sơ đặt khám').selectOption({ index: 1 });
+  await field(page, 'Ghi chú triệu chứng (không bắt buộc)').fill('Dau dau keo dai');
+
+  const slotButtons = page.locator('button[name="slot"]:not([disabled])');
+  await expect(slotButtons.first()).toBeVisible();
+  await slotButtons.last().click();
+
+  await expect(page).toHaveURL(/\/patient\/appointments\/[0-9a-f-]+$/);
+  await expect(page.getByRole('heading', { name: 'Phiếu khám' })).toBeVisible();
+  const rows = readDatabase(`select status, symptoms_note from public.appointments where doctor_id = '${doctorId}'`);
+  expect(rows).toHaveLength(1);
+  expect(rows[0].status).toBe('CONFIRMED');
+  expect(rows[0].symptoms_note).toBe('Dau dau keo dai');
+});
+
+test('đặt lại cùng bác sĩ trong ngày bị từ chối', async ({ page }) => {
+  const account = await createPatient();
+  const { doctorId, fullName, specialtyName } = createTestDoctor();
+  insertScheduleAllDays(doctorId, 5);
+
+  await login(page, account);
+  await openBookingPage(page, specialtyName, fullName);
+  await field(page, 'Hồ sơ đặt khám').selectOption({ index: 1 });
+
+  const firstSlot = page.locator('button[name="slot"]:not([disabled])').last();
+  const firstValue = await firstSlot.getAttribute('value');
+  await firstSlot.click();
+  await expect(page).toHaveURL(/\/patient\/appointments\/[0-9a-f-]+$/);
+
+  const bookedDate = firstValue!.split('|')[0];
+  await openBookingPage(page, specialtyName, fullName);
+  await field(page, 'Hồ sơ đặt khám').selectOption({ index: 1 });
+  const sameDayOtherSlot = page
+    .locator(`button[name="slot"]:not([disabled])[value^="${bookedDate}|"]`)
+    .first();
+  await sameDayOtherSlot.click();
+
+  await expect(page.getByRole('alert').filter({ hasText: 'đã có lịch khám với bác sĩ này trong ngày' })).toBeVisible();
+  const rows = readDatabase(`select count(*)::int as n from public.appointments where doctor_id = '${doctorId}'`);
+  expect(rows[0].n).toBe(1);
+});
+
+test('slot vừa hết chỗ thì báo lỗi và danh sách slot cập nhật', async ({ page }) => {
+  const account = await createPatient();
+  const { doctorId, fullName, specialtyName } = createTestDoctor();
+  insertScheduleAllDays(doctorId, 1);
+
+  await login(page, account);
+  await openBookingPage(page, specialtyName, fullName);
+  await field(page, 'Hồ sơ đặt khám').selectOption({ index: 1 });
+
+  const targetButton = page.locator('button[name="slot"]:not([disabled])').last();
+  const targetValue = (await targetButton.getAttribute('value'))!;
+  const [targetDate, targetStart] = targetValue.split('|') as [string, string];
+
+  const competitor = await createPatient();
+  insertFarAppointmentAt(selfProfileId(competitor.id), doctorId, targetDate, targetStart);
+
+  await targetButton.click();
+
+  await expect(
+    page.getByRole('alert').filter({ hasText: 'Khung giờ vừa hết chỗ, vui lòng chọn giờ khác.' }),
+  ).toBeVisible();
+  await expect(page.locator(`button[name="slot"][value="${targetValue}"]`)).toBeDisabled();
+  const rows = readDatabase(`select count(*)::int as n from public.appointments where doctor_id = '${doctorId}' and status = 'CONFIRMED'`);
+  expect(rows[0].n).toBe(1);
+});
+
+test('ghi chú triệu chứng quá dài thì báo lỗi ở ô, không gọi RPC', async ({ page }) => {
+  const account = await createPatient();
+  const { doctorId, fullName, specialtyName } = createTestDoctor();
+  insertScheduleAllDays(doctorId, 5);
+
+  await login(page, account);
+  await openBookingPage(page, specialtyName, fullName);
+  await field(page, 'Hồ sơ đặt khám').selectOption({ index: 1 });
+  await field(page, 'Ghi chú triệu chứng (không bắt buộc)').fill('a'.repeat(501));
+  await page.locator('button[name="slot"]:not([disabled])').last().click();
+
+  await expect(page.getByText('Ghi chú triệu chứng tối đa 500 ký tự.')).toBeVisible();
+  const rows = readDatabase(`select count(*)::int as n from public.appointments where doctor_id = '${doctorId}'`);
+  expect(rows[0].n).toBe(0);
+});
+
+function insertFarAppointmentAt(profileId: string, doctorId: string, appointmentDate: string, slotStart: string) {
+  const bookingCode = randomCode();
+  writeDatabase(
+    `insert into public.appointments (booking_code, profile_id, doctor_id, appointment_date, slot_start_time, slot_end_time, status)
+     values ('${bookingCode}', '${profileId}', '${doctorId}', '${appointmentDate}', '${slotStart}', ('${slotStart}'::time + interval '30 minutes')::time, 'CONFIRMED')`,
+  );
+  return bookingCode;
+}
 
 test('gõ thẳng đường dẫn phiếu khám của hồ sơ người khác thì không thấy', async ({ page }) => {
   const viewer = await createPatient();

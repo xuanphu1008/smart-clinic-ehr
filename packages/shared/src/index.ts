@@ -17,12 +17,14 @@ export type { CurrentUser, RegisterInput } from './auth';
 export {
   addScheduleException,
   bookAppointment,
+  bookingSchema,
   cancelAppointment,
   createDoctor,
   deleteScheduleException,
   doctorSchema,
   editDoctorSchema,
   fetchAppointment,
+  fetchAppointmentIdByBookingCode,
   fetchAppointments,
   fetchAvailableSlots,
   fetchDoctor,
@@ -43,6 +45,7 @@ export {
 } from './appointments';
 export type {
   Appointment,
+  BookingFormInput,
   DaySlots,
   DoctorCandidate,
   DoctorDirectoryEntry,
