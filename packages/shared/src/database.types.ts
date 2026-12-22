@@ -133,6 +133,13 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "appointments_doctor_id_fkey";
+            columns: ["doctor_id"];
+            isOneToOne: false;
+            referencedRelation: "doctors_directory";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "appointments_profile_id_fkey";
             columns: ["profile_id"];
             isOneToOne: false;
@@ -225,6 +232,13 @@ export type Database = {
             referencedRelation: "doctors";
             referencedColumns: ["id"];
           },
+          {
+            foreignKeyName: "doctor_schedule_exceptions_doctor_id_fkey";
+            columns: ["doctor_id"];
+            isOneToOne: false;
+            referencedRelation: "doctors_directory";
+            referencedColumns: ["id"];
+          },
         ];
       };
       doctor_schedules: {
@@ -268,6 +282,13 @@ export type Database = {
             columns: ["doctor_id"];
             isOneToOne: false;
             referencedRelation: "doctors";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "doctor_schedules_doctor_id_fkey";
+            columns: ["doctor_id"];
+            isOneToOne: false;
+            referencedRelation: "doctors_directory";
             referencedColumns: ["id"];
           },
         ];
@@ -994,10 +1015,50 @@ export type Database = {
             referencedColumns: ["id"];
           },
           {
+            foreignKeyName: "appointments_doctor_id_fkey";
+            columns: ["doctor_id"];
+            isOneToOne: false;
+            referencedRelation: "doctors_directory";
+            referencedColumns: ["id"];
+          },
+          {
             foreignKeyName: "appointments_profile_id_fkey";
             columns: ["profile_id"];
             isOneToOne: false;
             referencedRelation: "family_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      doctors_directory: {
+        Row: {
+          bio: string | null;
+          consultation_fee: number;
+          degree: string | null;
+          experience_years: number;
+          full_name: string;
+          id: string;
+          is_active: boolean;
+          room_number: string | null;
+          specialty_code: string;
+          specialty_id: string;
+          specialty_name: string;
+          user_id: string;
+        };
+        ComputedFields: never;
+        Relationships: [
+          {
+            foreignKeyName: "doctors_specialty_id_fkey";
+            columns: ["specialty_id"];
+            isOneToOne: false;
+            referencedRelation: "specialties";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "doctors_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: true;
+            referencedRelation: "users";
             referencedColumns: ["id"];
           },
         ];
