@@ -33,3 +33,24 @@ export const SEVERITY_LABELS: Record<Enums['allergy_severity'], string> = {
   MODERATE: 'Vừa',
   SEVERE: 'Nặng',
 };
+
+export const APPOINTMENT_STATUS_LABELS: Record<Enums['appointment_status'], string> = {
+  PENDING: 'Chờ xử lý',
+  CONFIRMED: 'Đã xác nhận',
+  CHECKED_IN: 'Đã check-in',
+  IN_CONSULTATION: 'Đang khám',
+  TESTING: 'Đang xét nghiệm',
+  COMPLETED: 'Đã hoàn tất',
+  CANCELLED: 'Đã hủy',
+  NO_SHOW: 'Không đến',
+};
+
+export const DAY_OF_WEEK_LABELS: Record<number, string> = {
+  0: 'Chủ nhật',
+  1: 'Thứ Hai',
+  2: 'Thứ Ba',
+  3: 'Thứ Tư',
+  4: 'Thứ Năm',
+  5: 'Thứ Sáu',
+  6: 'Thứ Bảy',
+};

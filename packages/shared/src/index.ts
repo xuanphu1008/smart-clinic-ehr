@@ -14,6 +14,38 @@ export {
   registerSchema,
 } from './auth';
 export type { CurrentUser, RegisterInput } from './auth';
+export {
+  addScheduleException,
+  bookAppointment,
+  cancelAppointment,
+  createDoctor,
+  deleteScheduleException,
+  fetchAppointment,
+  fetchAppointments,
+  fetchAvailableSlots,
+  fetchDoctor,
+  fetchDoctorCandidates,
+  fetchDoctors,
+  fetchExceptions,
+  fetchSchedules,
+  fetchSpecialties,
+  fetchStaffInvitations,
+  inviteStaff,
+  revokeStaffInvitation,
+  saveDoctorSchedule,
+  updateDoctor,
+} from './appointments';
+export type {
+  Appointment,
+  DaySlots,
+  DoctorCandidate,
+  DoctorDirectoryEntry,
+  DoctorInput,
+  DoctorSchedule,
+  ScheduleException,
+  Specialty,
+  StaffInvitation,
+} from './appointments';
 export { errorMessage } from './errors';
 export {
   allergySchema,
@@ -32,7 +64,14 @@ export {
 export type { Allergy, AllergyInput, Condition, ConditionInput, HealthInfoInput, ProfileHealth } from './health';
 export { fetchInvitations, fetchMembers, inviteMember, respondInvitation, revokeMember } from './members';
 export type { Invitation, Member } from './members';
-export { BLOOD_TYPE_LABELS, GENDER_LABELS, RELATIONSHIP_LABELS, SEVERITY_LABELS } from './labels';
+export {
+  APPOINTMENT_STATUS_LABELS,
+  BLOOD_TYPE_LABELS,
+  DAY_OF_WEEK_LABELS,
+  GENDER_LABELS,
+  RELATIONSHIP_LABELS,
+  SEVERITY_LABELS,
+} from './labels';
 export {
   createProfile,
   deleteProfile,

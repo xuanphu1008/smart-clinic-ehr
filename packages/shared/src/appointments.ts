@@ -1,0 +1,459 @@
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { z } from 'zod';
+import { todayInVietnam } from './auth';
+import type { Database } from './database.types';
+
+type AppRole = Database['public']['Enums']['app_role'];
+type AppointmentStatus = Database['public']['Enums']['appointment_status'];
+
+export type Specialty = { id: string; code: string; name: string };
+
+export type DoctorDirectoryEntry = {
+  id: string;
+  userId: string;
+  fullName: string;
+  specialtyId: string;
+  specialtyCode: string;
+  specialtyName: string;
+  degree: string | null;
+  experienceYears: number;
+  roomNumber: string | null;
+  consultationFee: number;
+  bio: string | null;
+  isActive: boolean;
+};
+
+export type DoctorCandidate = { id: string; fullName: string; email: string };
+
+export type DaySlots = { date: string; slots: { start: string; end: string; remaining: number }[] };
+
+export type Appointment = {
+  id: string;
+  bookingCode: string;
+  profileId: string;
+  doctorId: string;
+  doctorFullName: string | null;
+  specialtyName: string | null;
+  appointmentDate: string;
+  slotStartTime: string;
+  slotEndTime: string;
+  symptomsNote: string | null;
+  queueNumber: number | null;
+  status: AppointmentStatus;
+  checkedInAt: string | null;
+  calledAt: string | null;
+  completedAt: string | null;
+  cancelledAt: string | null;
+  cancelReason: string | null;
+};
+
+export type DoctorSchedule = {
+  id: string;
+  doctorId: string;
+  dayOfWeek: number;
+  startTime: string;
+  endTime: string;
+  slotDurationMinutes: number;
+  maxPatientsPerSlot: number;
+  isActive: boolean;
+};
+
+export type ScheduleException = {
+  id: string;
+  doctorId: string;
+  exceptionDate: string;
+  startTime: string | null;
+  endTime: string | null;
+  reason: string;
+};
+
+export type StaffInvitation = {
+  id: string;
+  email: string;
+  role: AppRole;
+  fullName: string;
+  expiresAt: string;
+  consumedAt: string | null;
+};
+
+export type DoctorInput = {
+  userId: string;
+  specialtyId: string;
+  degree?: string | null;
+  licenseNumber?: string | null;
+  experienceYears: number;
+  roomNumber?: string | null;
+  consultationFee: number;
+  bio?: string | null;
+};
+
+const DOCTOR_DIRECTORY_COLUMNS =
+  'id, user_id, full_name, specialty_id, specialty_code, specialty_name, degree, experience_years, room_number, consultation_fee, bio, is_active';
+
+function toDoctorDirectoryEntry(
+  row: Database['public']['Views']['doctors_directory']['Row'],
+): DoctorDirectoryEntry {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    fullName: row.full_name,
+    specialtyId: row.specialty_id,
+    specialtyCode: row.specialty_code,
+    specialtyName: row.specialty_name,
+    degree: row.degree,
+    experienceYears: row.experience_years,
+    roomNumber: row.room_number,
+    consultationFee: row.consultation_fee,
+    bio: row.bio,
+    isActive: row.is_active,
+  };
+}
+
+export async function fetchSpecialties(client: SupabaseClient<Database>): Promise<Specialty[]> {
+  const { data, error } = await client.from('specialties').select('id, code, name').eq('is_active', true).order('name');
+  if (error) throw error;
+  return data;
+}
+
+export async function fetchDoctors(
+  client: SupabaseClient<Database>,
+  options: { specialtyId?: string; activeOnly?: boolean } = {},
+): Promise<DoctorDirectoryEntry[]> {
+  let query = client.from('doctors_directory').select(DOCTOR_DIRECTORY_COLUMNS);
+  if (options.specialtyId) query = query.eq('specialty_id', options.specialtyId);
+  if (options.activeOnly) query = query.eq('is_active', true);
+  const { data, error } = await query.order('full_name');
+  if (error) throw error;
+  return data.map(toDoctorDirectoryEntry);
+}
+
+export async function fetchDoctor(client: SupabaseClient<Database>, doctorId: string): Promise<DoctorDirectoryEntry | null> {
+  const { data, error } = await client
+    .from('doctors_directory')
+    .select(DOCTOR_DIRECTORY_COLUMNS)
+    .eq('id', doctorId)
+    .maybeSingle();
+  if (error) throw error;
+  return data && toDoctorDirectoryEntry(data);
+}
+
+export async function fetchDoctorCandidates(client: SupabaseClient<Database>): Promise<DoctorCandidate[]> {
+  const { data: assigned, error: assignedError } = await client.from('doctors').select('user_id');
+  if (assignedError) throw assignedError;
+
+  const excluded = assigned.map((row) => row.user_id);
+  let query = client.from('users').select('id, full_name, email').eq('role', 'doctor');
+  if (excluded.length > 0) query = query.not('id', 'in', `(${excluded.join(',')})`);
+  const { data, error } = await query.order('full_name');
+  if (error) throw error;
+  return data.map((row) => ({ id: row.id, fullName: row.full_name, email: row.email }));
+}
+
+function mapDoctorError(error: { code?: string; message?: string }): Error {
+  if (error.code === '23505' && error.message?.includes('license_number')) {
+    return new Error('LICENSE_NUMBER_TAKEN');
+  }
+  return error as unknown as Error;
+}
+
+export async function createDoctor(client: SupabaseClient<Database>, input: DoctorInput): Promise<string> {
+  const { data, error } = await client
+    .from('doctors')
+    .insert({
+      user_id: input.userId,
+      specialty_id: input.specialtyId,
+      degree: input.degree || null,
+      license_number: input.licenseNumber || null,
+      experience_years: input.experienceYears,
+      room_number: input.roomNumber || null,
+      consultation_fee: input.consultationFee,
+      bio: input.bio || null,
+    })
+    .select('id')
+    .single();
+  if (error) throw mapDoctorError(error);
+  return data.id;
+}
+
+export async function updateDoctor(
+  client: SupabaseClient<Database>,
+  doctorId: string,
+  input: DoctorInput & { isActive: boolean },
+): Promise<void> {
+  const { data, error } = await client
+    .from('doctors')
+    .update({
+      specialty_id: input.specialtyId,
+      degree: input.degree || null,
+      license_number: input.licenseNumber || null,
+      experience_years: input.experienceYears,
+      room_number: input.roomNumber || null,
+      consultation_fee: input.consultationFee,
+      bio: input.bio || null,
+      is_active: input.isActive,
+    })
+    .eq('id', doctorId)
+    .select('id');
+  if (error) throw mapDoctorError(error);
+  if (data.length === 0) throw new Error('DOCTOR_NOT_FOUND');
+}
+
+function addDays(date: string, days: number): string {
+  const parsed = new Date(`${date}T00:00:00Z`);
+  parsed.setUTCDate(parsed.getUTCDate() + days);
+  return parsed.toISOString().slice(0, 10);
+}
+
+const slotRows = z.array(
+  z.object({
+    slot_date: z.iso.date(),
+    slot_start: z.string(),
+    slot_end: z.string(),
+    remaining: z.number(),
+  }),
+);
+
+export async function fetchAvailableSlots(client: SupabaseClient<Database>, doctorId: string): Promise<DaySlots[]> {
+  const from = todayInVietnam();
+  const to = addDays(from, 30);
+  const { data, error } = await client.rpc('get_available_slots', { p_doctor_id: doctorId, p_from: from, p_to: to });
+  if (error) throw error;
+
+  const parsed = slotRows.safeParse(data);
+  if (!parsed.success) throw new Error('AVAILABLE_SLOTS_SHAPE');
+
+  const byDate = new Map<string, DaySlots['slots']>();
+  for (const row of parsed.data) {
+    const slots = byDate.get(row.slot_date) ?? [];
+    slots.push({ start: row.slot_start, end: row.slot_end, remaining: row.remaining });
+    byDate.set(row.slot_date, slots);
+  }
+
+  return [...byDate.entries()]
+    .filter(([, slots]) => slots.some((slot) => slot.remaining > 0))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([date, slots]) => ({ date, slots }));
+}
+
+const APPOINTMENT_COLUMNS =
+  'id, booking_code, profile_id, doctor_id, appointment_date, slot_start_time, slot_end_time, symptoms_note, queue_number, status, checked_in_at, called_at, completed_at, cancelled_at, cancel_reason';
+
+type AppointmentRow = Pick<
+  Database['public']['Tables']['appointments']['Row'],
+  | 'id'
+  | 'booking_code'
+  | 'profile_id'
+  | 'doctor_id'
+  | 'appointment_date'
+  | 'slot_start_time'
+  | 'slot_end_time'
+  | 'symptoms_note'
+  | 'queue_number'
+  | 'status'
+  | 'checked_in_at'
+  | 'called_at'
+  | 'completed_at'
+  | 'cancelled_at'
+  | 'cancel_reason'
+>;
+
+async function fetchDoctorNames(
+  client: SupabaseClient<Database>,
+  doctorIds: string[],
+): Promise<Map<string, { fullName: string; specialtyName: string }>> {
+  if (doctorIds.length === 0) return new Map();
+  const { data, error } = await client.from('doctors_directory').select('id, full_name, specialty_name').in('id', doctorIds);
+  if (error) throw error;
+  return new Map(data.map((row) => [row.id, { fullName: row.full_name, specialtyName: row.specialty_name }]));
+}
+
+function toAppointment(row: AppointmentRow, doctor: { fullName: string; specialtyName: string } | undefined): Appointment {
+  return {
+    id: row.id,
+    bookingCode: row.booking_code,
+    profileId: row.profile_id,
+    doctorId: row.doctor_id,
+    doctorFullName: doctor?.fullName ?? null,
+    specialtyName: doctor?.specialtyName ?? null,
+    appointmentDate: row.appointment_date,
+    slotStartTime: row.slot_start_time,
+    slotEndTime: row.slot_end_time,
+    symptomsNote: row.symptoms_note,
+    queueNumber: row.queue_number,
+    status: row.status,
+    checkedInAt: row.checked_in_at,
+    calledAt: row.called_at,
+    completedAt: row.completed_at,
+    cancelledAt: row.cancelled_at,
+    cancelReason: row.cancel_reason,
+  };
+}
+
+export async function fetchAppointments(client: SupabaseClient<Database>, profileIds: string[]): Promise<Appointment[]> {
+  if (profileIds.length === 0) return [];
+
+  const { data, error } = await client
+    .from('appointments')
+    .select(APPOINTMENT_COLUMNS)
+    .in('profile_id', profileIds)
+    .order('appointment_date', { ascending: false })
+    .order('slot_start_time', { ascending: false });
+  if (error) throw error;
+
+  const doctors = await fetchDoctorNames(client, [...new Set(data.map((row) => row.doctor_id))]);
+  return data.map((row) => toAppointment(row, doctors.get(row.doctor_id)));
+}
+
+export async function fetchAppointment(client: SupabaseClient<Database>, appointmentId: string): Promise<Appointment | null> {
+  const { data, error } = await client.from('appointments').select(APPOINTMENT_COLUMNS).eq('id', appointmentId).maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+
+  const doctors = await fetchDoctorNames(client, [data.doctor_id]);
+  return toAppointment(data, doctors.get(data.doctor_id));
+}
+
+export async function bookAppointment(
+  client: SupabaseClient<Database>,
+  input: { profileId: string; doctorId: string; date: string; slotStart: string; symptomsNote?: string | null },
+): Promise<string> {
+  const { data, error } = await client.rpc('book_appointment', {
+    p_profile_id: input.profileId,
+    p_doctor_id: input.doctorId,
+    p_date: input.date,
+    p_slot_start: input.slotStart,
+    p_symptoms_note: input.symptomsNote || undefined,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function cancelAppointment(client: SupabaseClient<Database>, appointmentId: string, reason: string): Promise<void> {
+  const { error } = await client.rpc('cancel_appointment', { p_id: appointmentId, p_reason: reason });
+  if (error) throw error;
+}
+
+export async function fetchSchedules(client: SupabaseClient<Database>, doctorId: string): Promise<DoctorSchedule[]> {
+  const { data, error } = await client
+    .from('doctor_schedules')
+    .select('id, doctor_id, day_of_week, start_time, end_time, slot_duration_minutes, max_patients_per_slot, is_active')
+    .eq('doctor_id', doctorId)
+    .order('day_of_week')
+    .order('start_time');
+  if (error) throw error;
+  return data.map((row) => ({
+    id: row.id,
+    doctorId: row.doctor_id,
+    dayOfWeek: row.day_of_week,
+    startTime: row.start_time,
+    endTime: row.end_time,
+    slotDurationMinutes: row.slot_duration_minutes,
+    maxPatientsPerSlot: row.max_patients_per_slot,
+    isActive: row.is_active,
+  }));
+}
+
+export async function saveDoctorSchedule(
+  client: SupabaseClient<Database>,
+  input: {
+    doctorId: string;
+    dayOfWeek: number;
+    startTime: string;
+    endTime: string;
+    slotDurationMinutes: number;
+    maxPatientsPerSlot: number;
+    id?: string;
+  },
+): Promise<string> {
+  const { data, error } = await client.rpc('save_doctor_schedule', {
+    p_doctor_id: input.doctorId,
+    p_day_of_week: input.dayOfWeek,
+    p_start_time: input.startTime,
+    p_end_time: input.endTime,
+    p_slot_duration_minutes: input.slotDurationMinutes,
+    p_max_patients_per_slot: input.maxPatientsPerSlot,
+    p_id: input.id,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function fetchExceptions(client: SupabaseClient<Database>, doctorId: string): Promise<ScheduleException[]> {
+  const { data, error } = await client
+    .from('doctor_schedule_exceptions')
+    .select('id, doctor_id, exception_date, start_time, end_time, reason')
+    .eq('doctor_id', doctorId)
+    .order('exception_date');
+  if (error) throw error;
+  return data.map((row) => ({
+    id: row.id,
+    doctorId: row.doctor_id,
+    exceptionDate: row.exception_date,
+    startTime: row.start_time,
+    endTime: row.end_time,
+    reason: row.reason,
+  }));
+}
+
+export async function addScheduleException(
+  client: SupabaseClient<Database>,
+  input: {
+    doctorId: string;
+    exceptionDate: string;
+    reason: string;
+    startTime?: string | null;
+    endTime?: string | null;
+    cancelConfirmed?: boolean;
+  },
+): Promise<string> {
+  const { data, error } = await client.rpc('add_schedule_exception', {
+    p_doctor_id: input.doctorId,
+    p_exception_date: input.exceptionDate,
+    p_reason: input.reason,
+    p_start_time: input.startTime || undefined,
+    p_end_time: input.endTime || undefined,
+    p_cancel_confirmed: input.cancelConfirmed ?? false,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function deleteScheduleException(client: SupabaseClient<Database>, exceptionId: string): Promise<void> {
+  const { error } = await client.rpc('delete_schedule_exception', { p_id: exceptionId });
+  if (error) throw error;
+}
+
+export async function fetchStaffInvitations(client: SupabaseClient<Database>): Promise<StaffInvitation[]> {
+  const { data, error } = await client
+    .from('staff_invitations')
+    .select('id, email, role, full_name, expires_at, consumed_at')
+    .is('consumed_at', null)
+    .order('created_at', { ascending: false });
+  if (error) throw error;
+  return data.map((row) => ({
+    id: row.id,
+    email: row.email,
+    role: row.role,
+    fullName: row.full_name,
+    expiresAt: row.expires_at,
+    consumedAt: row.consumed_at,
+  }));
+}
+
+export async function inviteStaff(
+  client: SupabaseClient<Database>,
+  input: { email: string; role: AppRole; fullName: string },
+): Promise<string> {
+  const { data, error } = await client.rpc('invite_staff', {
+    p_email: input.email,
+    p_role: input.role,
+    p_full_name: input.fullName,
+  });
+  if (error) throw error;
+  return data;
+}
+
+export async function revokeStaffInvitation(client: SupabaseClient<Database>, invitationId: string): Promise<void> {
+  const { error } = await client.rpc('revoke_staff_invitation', { p_id: invitationId });
+  if (error) throw error;
+}
