@@ -58,9 +58,14 @@ async function ProfileList() {
         <h1 id="patient-title" tabIndex={-1} className="text-2xl font-semibold">
           Hồ sơ gia đình
         </h1>
-        <Button asChild>
-          <Link href="/patient/profiles/new">Thêm hồ sơ</Link>
-        </Button>
+        <div className="flex gap-2">
+          <Button asChild variant="outline">
+            <Link href="/patient/appointments">Lịch hẹn</Link>
+          </Button>
+          <Button asChild>
+            <Link href="/patient/profiles/new">Thêm hồ sơ</Link>
+          </Button>
+        </div>
       </div>
       <Invitations invitations={invitations} />
       <ul className="flex flex-col gap-2">

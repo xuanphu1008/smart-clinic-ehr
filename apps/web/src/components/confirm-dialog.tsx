@@ -22,6 +22,7 @@ type Props = {
   action: (previous: State, formData: FormData) => Promise<State>;
   fields: Record<string, string>;
   submitLabel: string;
+  children?: React.ReactNode;
 };
 
 export function ConfirmDialog({ trigger, ...props }: Props) {
@@ -51,6 +52,7 @@ function ConfirmForm({
   action,
   fields,
   submitLabel,
+  children,
   onPending,
 }: Omit<Props, "trigger"> & { onPending: (pending: boolean) => void }) {
   const [state, formAction, pending] = useActionState(action, { message: "" });
@@ -61,7 +63,7 @@ function ConfirmForm({
   }, [pending, onPending]);
 
   return (
-    <form action={formAction} className="contents">
+    <form action={formAction} noValidate className="contents">
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}
@@ -71,6 +73,7 @@ function ConfirmForm({
         </AlertDialogTitle>
         <AlertDialogDescription>{description}</AlertDialogDescription>
       </AlertDialogHeader>
+      {children}
       <div role="alert" className="text-sm text-destructive">
         {state.message}
       </div>
