@@ -1,0 +1,48 @@
+import { fetchDoctor, fetchExceptions, fetchSchedules, isProfileId } from "@smart-clinic/shared";
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { Suspense } from "react";
+import { requireRole } from "@/lib/auth";
+import { createClient } from "@/lib/supabase/server";
+import { ExceptionManager } from "./exception-form";
+import { ScheduleManager } from "./schedule-form";
+
+export const metadata: Metadata = {
+  title: "Ca làm việc – Smart Clinic",
+};
+
+export default function Page({ params }: PageProps<"/admin/doctors/[doctorId]/schedule">) {
+  return (
+    <Suspense fallback={<p>Đang tải…</p>}>
+      <SchedulePage params={params} />
+    </Suspense>
+  );
+}
+
+async function SchedulePage({ params }: { params: PageProps<"/admin/doctors/[doctorId]/schedule">["params"] }) {
+  const { doctorId } = await params;
+  await requireRole("admin");
+  if (!isProfileId(doctorId)) notFound();
+
+  const supabase = await createClient();
+  const [doctor, schedules, exceptions] = await Promise.all([
+    fetchDoctor(supabase, doctorId),
+    fetchSchedules(supabase, doctorId),
+    fetchExceptions(supabase, doctorId),
+  ]);
+  if (!doctor) notFound();
+
+  return (
+    <div className="mx-auto flex w-full max-w-md flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <h1 className="text-2xl font-semibold">Ca làm việc — {doctor.fullName}</h1>
+        <Link href={`/admin/doctors/${doctor.id}`} className="text-sm underline">
+          Sửa thông tin bác sĩ
+        </Link>
+      </div>
+      <ScheduleManager doctorId={doctor.id} schedules={schedules} />
+      <ExceptionManager doctorId={doctor.id} exceptions={exceptions} />
+    </div>
+  );
+}

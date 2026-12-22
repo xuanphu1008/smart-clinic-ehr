@@ -138,6 +138,37 @@ export const editDoctorSchema = doctorSchema.omit({ userId: true });
 export type DoctorFormInput = z.output<typeof doctorSchema>;
 export type EditDoctorFormInput = z.output<typeof editDoctorSchema>;
 
+export const scheduleSchema = z.object({
+  dayOfWeek: z.enum(['0', '1', '2', '3', '4', '5', '6'], 'Vui lòng chọn thứ.').transform(Number),
+  startTime: z.string().regex(/^\d{2}:\d{2}$/, 'Vui lòng nhập giờ bắt đầu.'),
+  endTime: z.string().regex(/^\d{2}:\d{2}$/, 'Vui lòng nhập giờ kết thúc.'),
+  slotDurationMinutes: z.enum(['15', '20', '30'], 'Vui lòng chọn độ dài khung giờ.').transform(Number),
+  maxPatientsPerSlot: z
+    .string()
+    .regex(/^[1-9]\d{0,2}$/, 'Số bệnh nhân mỗi khung giờ phải từ 1 trở lên.')
+    .transform(Number),
+});
+export type ScheduleFormInput = z.output<typeof scheduleSchema>;
+
+export const scheduleExceptionSchema = z
+  .object({
+    exceptionDate: z.iso.date('Vui lòng chọn ngày.'),
+    reason: z.string().trim().min(1, 'Vui lòng nhập lý do.').max(200, 'Lý do tối đa 200 ký tự.'),
+    startTime: z.union([
+      z.literal('').transform(() => null),
+      z.string().regex(/^\d{2}:\d{2}$/, 'Giờ bắt đầu không hợp lệ.'),
+    ]),
+    endTime: z.union([
+      z.literal('').transform(() => null),
+      z.string().regex(/^\d{2}:\d{2}$/, 'Giờ kết thúc không hợp lệ.'),
+    ]),
+  })
+  .refine((value) => (value.startTime === null) === (value.endTime === null), {
+    path: ['endTime'],
+    message: 'Nhập cả giờ bắt đầu và kết thúc, hoặc để trống cả hai (nghỉ cả ngày).',
+  });
+export type ScheduleExceptionFormInput = z.output<typeof scheduleExceptionSchema>;
+
 const DOCTOR_DIRECTORY_COLUMNS =
   'id, user_id, full_name, specialty_id, specialty_code, specialty_name, degree, experience_years, room_number, consultation_fee, bio, is_active';
 

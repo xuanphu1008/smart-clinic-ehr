@@ -36,6 +36,8 @@ export {
   inviteStaff,
   revokeStaffInvitation,
   saveDoctorSchedule,
+  scheduleExceptionSchema,
+  scheduleSchema,
   staffInviteSchema,
   updateDoctor,
 } from './appointments';
@@ -50,6 +52,8 @@ export type {
   DoctorSchedule,
   EditDoctorFormInput,
   ScheduleException,
+  ScheduleExceptionFormInput,
+  ScheduleFormInput,
   Specialty,
   StaffInvitation,
   StaffInviteInput,
