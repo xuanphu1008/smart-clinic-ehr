@@ -20,11 +20,14 @@ export {
   cancelAppointment,
   createDoctor,
   deleteScheduleException,
+  doctorSchema,
+  editDoctorSchema,
   fetchAppointment,
   fetchAppointments,
   fetchAvailableSlots,
   fetchDoctor,
   fetchDoctorCandidates,
+  fetchDoctorRecord,
   fetchDoctors,
   fetchExceptions,
   fetchSchedules,
@@ -33,6 +36,7 @@ export {
   inviteStaff,
   revokeStaffInvitation,
   saveDoctorSchedule,
+  staffInviteSchema,
   updateDoctor,
 } from './appointments';
 export type {
@@ -40,11 +44,15 @@ export type {
   DaySlots,
   DoctorCandidate,
   DoctorDirectoryEntry,
+  DoctorFormInput,
   DoctorInput,
+  DoctorRecord,
   DoctorSchedule,
+  EditDoctorFormInput,
   ScheduleException,
   Specialty,
   StaffInvitation,
+  StaffInviteInput,
 } from './appointments';
 export { errorMessage } from './errors';
 export {

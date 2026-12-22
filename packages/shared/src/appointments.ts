@@ -1,6 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
-import { todayInVietnam } from './auth';
+import { emailSchema, todayInVietnam } from './auth';
 import type { Database } from './database.types';
 
 type AppRole = Database['public']['Enums']['app_role'];
@@ -87,6 +87,57 @@ export type DoctorInput = {
   bio?: string | null;
 };
 
+export const staffInviteSchema = z.object({
+  email: emailSchema,
+  role: z.enum(['receptionist', 'doctor', 'admin'], 'Vui lòng chọn vai trò.'),
+  fullName: z.string().trim().min(1, 'Vui lòng nhập họ và tên.').max(200, 'Họ và tên quá dài.'),
+});
+export type StaffInviteInput = z.infer<typeof staffInviteSchema>;
+
+const FEE_MESSAGE = 'Phí khám là số nguyên, tối đa 12 chữ số, có thể dùng dấu chấm ngăn nghìn.';
+const EXPERIENCE_MESSAGE = 'Số năm kinh nghiệm từ 0 đến 70.';
+
+function moneySchema(message: string) {
+  return z
+    .string()
+    .trim()
+    .transform((value, ctx) => {
+      const normalized = value.replace(/[.,\s]/g, '');
+      if (!/^\d{1,12}$/.test(normalized)) {
+        ctx.addIssue({ code: 'custom', message });
+        return z.NEVER;
+      }
+      return Number(normalized);
+    });
+}
+
+function experienceSchema(message: string) {
+  return z
+    .string()
+    .trim()
+    .transform((value, ctx) => {
+      if (!/^\d{1,2}$/.test(value) || Number(value) > 70) {
+        ctx.addIssue({ code: 'custom', message });
+        return z.NEVER;
+      }
+      return Number(value);
+    });
+}
+
+export const doctorSchema = z.object({
+  userId: z.guid('Vui lòng chọn tài khoản.'),
+  specialtyId: z.guid('Vui lòng chọn chuyên khoa.'),
+  degree: z.string().trim().max(100, 'Học vị tối đa 100 ký tự.'),
+  licenseNumber: z.string().trim().max(50, 'Số chứng chỉ tối đa 50 ký tự.'),
+  experienceYears: experienceSchema(EXPERIENCE_MESSAGE),
+  roomNumber: z.string().trim().max(20, 'Số phòng tối đa 20 ký tự.'),
+  consultationFee: moneySchema(FEE_MESSAGE),
+  bio: z.string().trim().max(1000, 'Giới thiệu tối đa 1000 ký tự.'),
+});
+export const editDoctorSchema = doctorSchema.omit({ userId: true });
+export type DoctorFormInput = z.output<typeof doctorSchema>;
+export type EditDoctorFormInput = z.output<typeof editDoctorSchema>;
+
 const DOCTOR_DIRECTORY_COLUMNS =
   'id, user_id, full_name, specialty_id, specialty_code, specialty_name, degree, experience_years, room_number, consultation_fee, bio, is_active';
 
@@ -137,6 +188,51 @@ export async function fetchDoctor(client: SupabaseClient<Database>, doctorId: st
   return data && toDoctorDirectoryEntry(data);
 }
 
+export type DoctorRecord = {
+  id: string;
+  userId: string;
+  accountFullName: string;
+  specialtyId: string;
+  degree: string | null;
+  licenseNumber: string | null;
+  experienceYears: number;
+  roomNumber: string | null;
+  consultationFee: number;
+  bio: string | null;
+  isActive: boolean;
+};
+
+export async function fetchDoctorRecord(client: SupabaseClient<Database>, doctorId: string): Promise<DoctorRecord | null> {
+  const { data, error } = await client
+    .from('doctors')
+    .select('id, user_id, specialty_id, degree, license_number, experience_years, room_number, consultation_fee, bio, is_active')
+    .eq('id', doctorId)
+    .maybeSingle();
+  if (error) throw error;
+  if (!data) return null;
+
+  const { data: account, error: accountError } = await client
+    .from('users')
+    .select('full_name')
+    .eq('id', data.user_id)
+    .maybeSingle();
+  if (accountError) throw accountError;
+
+  return {
+    id: data.id,
+    userId: data.user_id,
+    accountFullName: account?.full_name ?? '',
+    specialtyId: data.specialty_id,
+    degree: data.degree,
+    licenseNumber: data.license_number,
+    experienceYears: data.experience_years,
+    roomNumber: data.room_number,
+    consultationFee: data.consultation_fee,
+    bio: data.bio,
+    isActive: data.is_active,
+  };
+}
+
 export async function fetchDoctorCandidates(client: SupabaseClient<Database>): Promise<DoctorCandidate[]> {
   const { data: assigned, error: assignedError } = await client.from('doctors').select('user_id');
   if (assignedError) throw assignedError;
@@ -178,7 +274,7 @@ export async function createDoctor(client: SupabaseClient<Database>, input: Doct
 export async function updateDoctor(
   client: SupabaseClient<Database>,
   doctorId: string,
-  input: DoctorInput & { isActive: boolean },
+  input: Omit<DoctorInput, 'userId'> & { isActive: boolean },
 ): Promise<void> {
   const { data, error } = await client
     .from('doctors')
