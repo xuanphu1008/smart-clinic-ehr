@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 import Animated, {
   Easing,
   FadeOutDown,
@@ -11,8 +11,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { colors, motion } from '../theme';
-import { Rivet } from './Rivet';
+import { colors, motion, radius } from '../theme';
 
 export function Sheet({ shakes, children }: { shakes: number; children: ReactNode }) {
   const reduced = useReducedMotion();
@@ -35,9 +34,6 @@ export function Sheet({ shakes, children }: { shakes: number; children: ReactNod
   return (
     <Animated.View exiting={FadeOutDown.duration(200)} style={styles.frame}>
       <Animated.View style={[styles.sheet, style]}>
-        <View style={styles.strap}>
-          <Rivet />
-        </View>
         {children}
       </Animated.View>
     </Animated.View>
@@ -49,9 +45,7 @@ const styles = StyleSheet.create({
   sheet: {
     flexShrink: 1,
     overflow: 'hidden',
-    borderRadius: 24,
-    backgroundColor: colors.paper,
-    boxShadow: '0px 2px 6px rgba(30,40,34,0.08), 0px 16px 40px rgba(30,40,34,0.20)',
+    borderRadius: radius.card,
+    backgroundColor: colors.card,
   },
-  strap: { height: 36, justifyContent: 'center', paddingLeft: 20, backgroundColor: colors.cognac },
 });

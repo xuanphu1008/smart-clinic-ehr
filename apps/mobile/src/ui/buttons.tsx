@@ -1,17 +1,27 @@
 import { StyleSheet, Text } from 'react-native';
 
-import { colors, fonts } from '../theme';
+import { colors, fonts, radius } from '../theme';
 import { PressScale } from './PressScale';
 
-export function PrimaryButton({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+type ButtonProps = { label: string; onPress: () => void; disabled?: boolean };
+
+export function PrimaryButton({ label, onPress, disabled }: ButtonProps) {
   return (
-    <PressScale accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={[styles.primary, disabled && styles.disabled]}>
-      <Text style={styles.primaryText}>{label}</Text>
+    <PressScale accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={[styles.button, styles.primary, disabled && styles.disabled]}>
+      <Text style={styles.label}>{label}</Text>
     </PressScale>
   );
 }
 
-export function TextLink({ label, onPress, disabled }: { label: string; onPress: () => void; disabled?: boolean }) {
+export function SecondaryButton({ label, onPress, disabled }: ButtonProps) {
+  return (
+    <PressScale accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={[styles.button, styles.secondary, disabled && styles.disabled]}>
+      <Text style={styles.label}>{label}</Text>
+    </PressScale>
+  );
+}
+
+export function TextLink({ label, onPress, disabled }: ButtonProps) {
   return (
     <PressScale accessibilityRole="link" disabled={disabled} onPress={onPress} style={styles.link}>
       <Text style={styles.linkText}>{label}</Text>
@@ -30,11 +40,13 @@ export function SwitchLine({ question, action, onPress, disabled }: { question: 
 }
 
 const styles = StyleSheet.create({
-  primary: { height: 52, alignItems: 'center', justifyContent: 'center', borderRadius: 12, backgroundColor: colors.cover },
+  button: { minHeight: 56, paddingHorizontal: 24, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  primary: { backgroundColor: colors.mint },
+  secondary: { backgroundColor: colors.card },
   disabled: { opacity: 0.7 },
-  primaryText: { fontFamily: fonts.bold, fontSize: 16, color: colors.paper },
-  link: { minHeight: 44, justifyContent: 'center' },
-  linkText: { fontFamily: fonts.bold, fontSize: 16, color: colors.cover },
-  line: { minHeight: 44, alignItems: 'center', justifyContent: 'center' },
-  question: { fontFamily: fonts.body, fontSize: 16, color: colors.muted },
+  label: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, textAlign: 'center' },
+  link: { minHeight: 48, justifyContent: 'center' },
+  linkText: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, textDecorationLine: 'underline' },
+  line: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
+  question: { fontFamily: fonts.body, fontSize: 16, color: colors.muted, textAlign: 'center' },
 });

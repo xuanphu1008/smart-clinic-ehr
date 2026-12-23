@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Linking, StyleSheet, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
-import { login } from '../auth/actions';
+import { login } from './actions';
 import { webUrl } from '../lib/supabase';
 import { colors } from '../theme';
 import { PrimaryButton, SwitchLine, TextLink } from '../ui/buttons';
@@ -43,17 +43,19 @@ export function LoginForm({ onSignedIn, onError, onSwitch, onClose }: LoginFormP
   return (
     <SheetLayout
       title="Đăng nhập"
-      subtitle="Mở sổ khám bệnh của bạn."
+      subtitle="Xem lịch khám và hồ sơ sức khỏe của gia đình bạn."
       message={message}
       onClose={onClose}
       footer={
         state === 'confirmed' ? (
           <Animated.View entering={ZoomIn.duration(220)} accessibilityLabel="Đã xác nhận" style={styles.confirmed}>
-            <Icon name="check" color={colors.cover} size={36} />
+            <View style={styles.tick}>
+              <Icon name="check" color={colors.ink} size={32} />
+            </View>
           </Animated.View>
         ) : (
           <>
-            <PrimaryButton label={state === 'sending' ? 'Đang mở…' : 'Đăng nhập'} onPress={submit} disabled={busy} />
+            <PrimaryButton label={state === 'sending' ? 'Đang đăng nhập…' : 'Đăng nhập'} onPress={submit} disabled={busy} />
             <SwitchLine question="Chưa có tài khoản?" action="Đăng ký" onPress={onSwitch} disabled={busy} />
           </>
         )
@@ -91,5 +93,6 @@ export function LoginForm({ onSignedIn, onError, onSwitch, onClose }: LoginFormP
 
 const styles = StyleSheet.create({
   forgot: { alignItems: 'flex-end' },
-  confirmed: { height: 104, alignItems: 'center', justifyContent: 'center' },
+  confirmed: { height: 112, alignItems: 'center', justifyContent: 'center' },
+  tick: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.mint },
 });

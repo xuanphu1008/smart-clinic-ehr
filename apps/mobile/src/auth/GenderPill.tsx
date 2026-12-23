@@ -4,6 +4,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 
 import { colors, fonts, motion } from '../theme';
+import { Icon } from '../ui/Icon';
 
 const GENDERS = Constants.public.Enums.gender;
 
@@ -31,6 +32,7 @@ export function GenderPill({ value, onChange }: { value: string; onChange: (valu
           onPress={() => onChange(gender)}
           style={styles.segment}
         >
+          {value === gender ? <Icon name="check" color={colors.ink} size={16} /> : null}
           <Text style={[styles.text, value === gender && styles.selected]}>{GENDER_LABELS[gender]}</Text>
         </Pressable>
       ))}
@@ -39,9 +41,9 @@ export function GenderPill({ value, onChange }: { value: string; onChange: (valu
 }
 
 const styles = StyleSheet.create({
-  track: { height: 52, flexDirection: 'row', padding: 4, borderRadius: 26, backgroundColor: colors.sageTint },
-  indicator: { position: 'absolute', top: 4, bottom: 4, left: 4, borderRadius: 22, backgroundColor: colors.cover },
-  segment: { flex: 1, alignItems: 'center', justifyContent: 'center' },
+  track: { height: 56, flexDirection: 'row', padding: 4, borderRadius: 28, backgroundColor: colors.page },
+  indicator: { position: 'absolute', top: 4, bottom: 4, left: 4, borderRadius: 24, backgroundColor: colors.mint },
+  segment: { flex: 1, flexDirection: 'row', gap: 6, alignItems: 'center', justifyContent: 'center' },
   text: { fontFamily: fonts.medium, fontSize: 16, color: colors.ink },
-  selected: { color: colors.paper },
+  selected: { fontFamily: fonts.bold },
 });

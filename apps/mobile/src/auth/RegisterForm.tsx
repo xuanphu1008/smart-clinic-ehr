@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import Animated, { FadeInLeft, FadeInRight } from 'react-native-reanimated';
 
-import { INVALID_FIELDS, register, type RegisterErrors, type RegisterValues, validate } from '../auth/actions';
-import { errorsOfStep, firstStepWithError, type Step } from '../auth/steps';
+import { INVALID_FIELDS, register, type RegisterErrors, type RegisterValues, validate } from './actions';
+import { errorsOfStep, firstStepWithError, type Step } from './steps';
 import { webUrl } from '../lib/supabase';
 import { colors, fonts } from '../theme';
 import { PrimaryButton, SwitchLine, TextLink } from '../ui/buttons';
@@ -173,7 +173,7 @@ export function RegisterForm({ onSent, onError, onSwitch, onClose }: RegisterFor
               style={styles.consent}
             >
               <View style={[styles.check, values.consent && styles.checked]}>
-                {values.consent ? <Icon name="check" color={colors.paper} size={16} /> : null}
+                {values.consent ? <Icon name="check" color={colors.ink} size={16} /> : null}
               </View>
               <Text style={styles.consentText}>Tôi đã đọc và đồng ý với chính sách xử lý dữ liệu, gồm cả dữ liệu sức khỏe.</Text>
             </Pressable>
@@ -188,8 +188,8 @@ export function RegisterForm({ onSent, onError, onSwitch, onClose }: RegisterFor
 
 const styles = StyleSheet.create({
   progress: { flexDirection: 'row', gap: 6 },
-  notch: { flex: 1, height: 3, borderRadius: 2, backgroundColor: colors.line },
-  done: { backgroundColor: colors.cover },
+  notch: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.page },
+  done: { backgroundColor: colors.ink },
   step: { gap: 14 },
   date: { fontFamily: fonts.body, fontSize: 16, color: colors.ink },
   placeholder: { color: colors.muted },
@@ -200,10 +200,10 @@ const styles = StyleSheet.create({
     borderRadius: 6,
     borderWidth: 1,
     borderColor: colors.muted,
-    backgroundColor: colors.white,
+    backgroundColor: colors.card,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checked: { borderColor: colors.cover, backgroundColor: colors.cover },
+  checked: { borderColor: colors.ink, backgroundColor: colors.mint },
   consentText: { flex: 1, fontFamily: fonts.body, fontSize: 16, color: colors.ink },
 });

@@ -1,4 +1,4 @@
-import { Canvas, Group, Path } from '@shopify/react-native-skia';
+import Svg, { Path } from 'react-native-svg';
 
 const PATHS = {
   user: 'M 12 4 a 4 4 0 1 1 -0.1 0 M 4 20 c 0 -4 3.6 -6 8 -6 s 8 2 8 6',
@@ -10,6 +10,7 @@ const PATHS = {
   eyeOff: 'M 2 12 C 5 7 8 5.5 12 5.5 S 19 7 22 12 C 19 17 16 18.5 12 18.5 S 5 17 2 12 M 4 4 L 20 20',
   close: 'M 6 6 L 18 18 M 18 6 L 6 18',
   back: 'M 19 12 H 5 M 11 6 L 5 12 L 11 18',
+  plus: 'M 12 5 V 19 M 5 12 H 19',
   check: 'M 4 13 L 9.5 18 L 20 6',
 };
 
@@ -17,10 +18,8 @@ export type IconName = keyof typeof PATHS;
 
 export function Icon({ name, color, size = 20 }: { name: IconName; color: string; size?: number }) {
   return (
-    <Canvas androidWarmup style={{ width: size, height: size }}>
-      <Group transform={[{ scale: size / 24 }]}>
-        <Path path={PATHS[name]} style="stroke" strokeWidth={1.6} strokeCap="round" strokeJoin="round" color={color} />
-      </Group>
-    </Canvas>
+    <Svg width={size} height={size} viewBox="0 0 24 24">
+      <Path d={PATHS[name]} fill="none" stroke={color} strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
   );
 }

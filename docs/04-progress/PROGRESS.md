@@ -20,7 +20,8 @@
 | Phase 5A: giao diện đặt lịch (quản trị thiết lập, bệnh nhân đặt) | Xong (2026-12-23), nằm thẳng trên `main` (câu "trên nhánh `feat/phase-5a-giao-dien-dat-lich`, chưa gộp vào `main`" trước đây đã lỗi thời, sửa 2026-12-23 — nhánh đó không còn, commit nằm thẳng trên `main`) | `../03-plans/2026-12-22-phase-5a-giao-dien-dat-lich.md` | Mục 25 (Realtime để phase di động, web dùng tải lại định kỳ) |
 | Phase 5B: giao diện ngày khám (lễ tân, bác sĩ, phòng chờ) | Xong (2026-12-23), nằm thẳng trên `main`, làm trên nhánh `feat/phase-5b-ngay-kham` | `../03-plans/2026-12-23-phase-5b-ngay-kham.md` | Mục 25 (polling `RefreshEvery` hiện thực cho web) đã làm; lỗ hổng RLS `family_profiles_select` thiếu nhánh bác sĩ (phát hiện và sửa lúc thực thi) ghi ở mục "Đã chốt" của `../90-decisions-pending.md` |
 | Phân tích luồng nghiệp vụ, thiết kế CSDL | **Xong**: luồng 1–5 và thiết kế CSDL đã chốt (2026-12-12) | | `../01-requirements/flows/`, `../02-architecture/database-design.md` |
-| Mobile: cuốn sổ và đăng nhập (làm trước web) | Đang làm trên nhánh `feat/mobile-so-tay`, chưa push. Xong bìa, mở sổ, đăng ký, đăng nhập, trang trong (2026-12-23), chờ duyệt | `../03-plans/2026-12-23-mobile-so-tay-auth-motion.md` | Mới thử trên máy ảo |
+| Mobile: cuốn sổ và đăng nhập (làm trước web) | Xong 2026-12-23, giao diện sổ đã được thay (2026-12-24) | `../03-plans/2026-12-23-mobile-so-tay-auth-motion.md` | Phần xác thực vẫn dùng |
+| Mobile: ngôn ngữ teal/mint, app bệnh nhân đợt 1 | Đang làm trên `feat/mobile-so-tay`, chưa push. Xong Bước 0 và 1 (2026-12-24), chờ Duyệt 1 | `../03-plans/2026-12-24-ngon-ngu-thiet-ke-va-app-benh-nhan.md` | Kế tiếp: Bước 2 (khung tab, trang chủ, gia đình). Mới thử trên máy ảo |
 
 ## Nhật ký
 - **2026-12-12**: soạn skill cấp dự án (đặt tạm ở `_skills-staging/` vì không ghi được vào `.claude`), dựng khung `docs/` và `CLAUDE.md`.
@@ -100,6 +101,7 @@
 - **2026-12-23**: chuyển hướng làm giao diện mobile trước, không gộp `feat/ui-polish`. Trên `feat/mobile-so-tay`: bìa v3 (chiều sâu 2.5D, ánh sáng theo cảm biến), mở sổ hai nhịp. Máy ảo: số khung giật dao động 35 đến 70% giữa các lần đo (bản phát triển trong Expo Go), cần đo lại trên điện thoại thật.
 - **2026-12-23**: xong tag cognac, đăng ký, đăng nhập, trang trong. Đã chạy trên máy ảo với Supabase cục bộ: đăng ký, xác nhận trên web, sai mật khẩu, đăng nhập, mở lại còn phiên, đăng xuất, tài khoản nhân viên, giảm chuyển động. Chưa kiểm: điện thoại thật, TalkBack, cỡ chữ lớn, tài khoản bị khóa. Vướng: trong tích tắc khi bìa qua 90° vẫn thấy dải xanh mờ ở mép trái.
 - **2026-12-23**: làm lại lớp UI và chuyển động mobile (v2), chờ duyệt. Đã chạy trên máy ảo với Supabase cục bộ: đăng nhập, sai mật khẩu, đăng ký hai bước và gửi, mở lại còn phiên, đăng xuất, giảm chuyển động, khung lật chậm không còn vệt xanh. Chưa kiểm: điện thoại thật (độ mượt, rung), TalkBack, cỡ chữ lớn, nhân viên và tài khoản bị khóa ở bản v2, hai liên kết mở trang web.
+- **2026-12-24**: chốt ngôn ngữ thiết kế teal/mint (ADR-0004), xong Bước 1 trên app di động: token và font mới, màn chào, đăng nhập, đăng ký; bỏ cuốn sổ, Skia và Lora, icon vẽ bằng `react-native-svg`; máy trạng thái xác thực bỏ hai pha mở và đóng sổ. Kiểm: 10 test mobile, typecheck, lint, expo-doctor 20/20, build web; trên máy ảo Android đã thử đăng nhập đúng và sai, giữ phiên, đăng xuất, đăng ký, nút Back, cỡ chữ 1.3. Chưa thử trên điện thoại thật và iOS.
 
 ## Việc kế tiếp
 1. Người dùng duyệt gộp `feat/phase-5b-ngay-kham` vào `main` — rà soát cuối phase đã xong.

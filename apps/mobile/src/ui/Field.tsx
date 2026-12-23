@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
 
-import { colors, fonts } from '../theme';
+import { colors, fonts, radius } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { PressScale } from './PressScale';
 
@@ -14,7 +14,7 @@ export function Field({ label, icon, error, secret, ...input }: FieldProps) {
   return (
     <Labelled label={label} error={error}>
       <View style={[fieldStyles.box, focused && fieldStyles.focused, !!error && fieldStyles.invalid]}>
-        <Icon name={icon} color={focused ? colors.cover : colors.muted} />
+        <Icon name={icon} color={focused ? colors.ink : colors.muted} />
         <TextInput
           accessibilityLabel={label}
           accessibilityHint={error}
@@ -49,19 +49,19 @@ export const fieldStyles = StyleSheet.create({
   field: { gap: 6 },
   label: { fontFamily: fonts.medium, fontSize: 16, color: colors.ink },
   box: {
-    height: 52,
+    height: 56,
     flexDirection: 'row',
     alignItems: 'center',
     gap: 10,
-    paddingHorizontal: 14,
-    borderRadius: 12,
+    paddingHorizontal: 16,
+    borderRadius: radius.field,
     borderWidth: 1,
-    borderColor: colors.line,
-    backgroundColor: colors.white,
+    borderColor: colors.muted,
+    backgroundColor: colors.card,
   },
-  focused: { borderColor: colors.cover, boxShadow: '0px 0px 0px 3px rgba(63,94,78,0.16)' },
-  invalid: { borderColor: colors.error },
-  input: { flex: 1, height: 50, padding: 0, fontFamily: fonts.body, fontSize: 16, color: colors.ink },
-  eye: { width: 44, height: 44, marginRight: -12, alignItems: 'center', justifyContent: 'center' },
-  error: { fontFamily: fonts.medium, fontSize: 16, color: colors.error },
+  focused: { borderWidth: 2, borderColor: colors.ink, paddingHorizontal: 15 },
+  invalid: { borderColor: colors.danger },
+  input: { flex: 1, height: 52, padding: 0, fontFamily: fonts.body, fontSize: 16, color: colors.ink },
+  eye: { width: 48, height: 48, marginRight: -12, alignItems: 'center', justifyContent: 'center' },
+  error: { fontFamily: fonts.medium, fontSize: 16, color: colors.danger },
 });
