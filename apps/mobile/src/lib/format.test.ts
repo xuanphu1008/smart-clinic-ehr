@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { formatDate, givenName, initial, relativeDay, weekdayOf } from './format.ts';
+import { ageLabel, formatDate, givenName, initial, relativeDay, weekdayOf } from './format.ts';
 
 test('names use the last word', () => {
   assert.equal(givenName('  Nguyễn Thị Ngọc Uyển '), 'Uyển');
@@ -20,4 +20,10 @@ test('only today and tomorrow get a relative name', () => {
   assert.equal(relativeDay('2027-01-01', '2026-12-31'), 'Ngày mai');
   assert.equal(relativeDay('2027-01-02', '2026-12-31'), '');
   assert.equal(relativeDay('2026-12-30', '2026-12-31'), '');
+});
+
+test('age changes on the birthday', () => {
+  assert.equal(ageLabel('2019-12-25', '2026-12-24'), '6 tuổi');
+  assert.equal(ageLabel('2019-12-24', '2026-12-24'), '7 tuổi');
+  assert.equal(ageLabel('2026-03-01', '2026-12-24'), 'Dưới 1 tuổi');
 });

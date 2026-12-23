@@ -1,4 +1,4 @@
-import { type CurrentUser, fetchProfiles, type ProfileSummary } from '@smart-clinic/shared';
+import { type Appointment, type CurrentUser, fetchAppointments, fetchProfiles, type ProfileSummary } from '@smart-clinic/shared';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
@@ -7,6 +7,7 @@ import { supabase } from '../lib/supabase';
 type Profiles = {
   user: CurrentUser;
   profiles: ProfileSummary[] | null;
+  visits: Appointment[] | null;
   failed: boolean;
   reload: () => void;
   selected: ProfileSummary | undefined;
@@ -23,28 +24,36 @@ export function useProfiles() {
 
 export function ProfilesProvider({ user, children }: { user: CurrentUser; children: ReactNode }) {
   const [profiles, setProfiles] = useState<ProfileSummary[] | null>(null);
+  const [visits, setVisits] = useState<Appointment[] | null>(null);
   const [failed, setFailed] = useState(false);
   const [selectedId, select] = useState('');
   const latest = useRef(0);
 
-  const reload = useCallback(() => {
+  const load = useCallback(async () => {
     const request = ++latest.current;
-    fetchProfiles(supabase, user.id).then(
-      (next) => {
-        if (request !== latest.current) return;
-        setProfiles(next);
-        setFailed(false);
-      },
-      (error) => {
-        if (request !== latest.current) return;
-        console.warn(error);
-        setFailed(true);
-      },
-    );
+    try {
+      const people = await fetchProfiles(supabase, user.id);
+      if (request !== latest.current) return;
+      setProfiles(people);
+      const booked = await fetchAppointments(
+        supabase,
+        people.map(({ id }) => id),
+      );
+      if (request !== latest.current) return;
+      setVisits(booked);
+      setFailed(false);
+    } catch (error) {
+      if (request !== latest.current) return;
+      console.warn(error);
+      setFailed(true);
+    }
   }, [user.id]);
 
+  const reload = useCallback(() => {
+    void load();
+  }, [load]);
+
   useEffect(() => {
-    reload();
     const foreground = AppState.addEventListener('change', (state) => {
       if (state === 'active') reload();
     });
@@ -55,8 +64,8 @@ export function ProfilesProvider({ user, children }: { user: CurrentUser; childr
   }, [reload]);
 
   const value = useMemo(
-    () => ({ user, profiles, failed, reload, select, selected: profiles?.find(({ id }) => id === selectedId) ?? profiles?.[0] }),
-    [user, profiles, failed, reload, selectedId],
+    () => ({ user, profiles, visits, failed, reload, select, selected: profiles?.find(({ id }) => id === selectedId) ?? profiles?.[0] }),
+    [user, profiles, visits, failed, reload, selectedId],
   );
 
   return <ProfilesContext.Provider value={value}>{children}</ProfilesContext.Provider>;

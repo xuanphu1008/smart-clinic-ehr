@@ -1,21 +1,15 @@
 import { StyleSheet, Text, View } from 'react-native';
-import Svg, { Circle } from 'react-native-svg';
 
 import { colors, fonts, radius, space } from '../theme';
 import { PrimaryButton, SecondaryButton } from '../ui/buttons';
+import { Rings } from '../ui/Card';
 import { Icon } from '../ui/Icon';
-
-const RINGS = [70, 125, 180, 235];
 
 export function Welcome({ notice, onChoose }: { notice: string; onChoose: (mode: 'login' | 'register') => void }) {
   return (
     <View style={styles.page}>
       <View style={styles.hero}>
-        <Svg viewBox="0 0 240 240" style={styles.rings}>
-          {RINGS.map((r) => (
-            <Circle key={r} cx={240} cy={0} r={r} fill="none" stroke={colors.teal} strokeWidth={1} strokeOpacity={0.45} />
-          ))}
-        </Svg>
+        <Rings />
         <View style={styles.brand}>
           <View style={styles.mark}>
             <Icon name="plus" color={colors.ink} size={24} />
@@ -44,7 +38,6 @@ export function Welcome({ notice, onChoose }: { notice: string; onChoose: (mode:
 const styles = StyleSheet.create({
   page: { flex: 1, gap: space.gap, padding: space.edge },
   hero: { flex: 1, justifyContent: 'space-between', overflow: 'hidden', padding: 24, borderRadius: radius.card, backgroundColor: colors.deep },
-  rings: { position: 'absolute', top: 0, right: 0, width: '100%', aspectRatio: 1 },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   mark: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.mint },
   name: { fontFamily: fonts.bold, fontSize: 20, color: colors.onDeep },

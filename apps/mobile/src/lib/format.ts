@@ -12,3 +12,8 @@ export function relativeDay(date: string, today: string) {
   const days = (Date.parse(date) - Date.parse(today)) / 86_400_000;
   return days === 0 ? 'Hôm nay' : days === 1 ? 'Ngày mai' : '';
 }
+
+export function ageLabel(dateOfBirth: string, today: string) {
+  const years = Number(today.slice(0, 4)) - Number(dateOfBirth.slice(0, 4)) - (today.slice(5) < dateOfBirth.slice(5) ? 1 : 0);
+  return years < 1 ? 'Dưới 1 tuổi' : `${years} tuổi`;
+}

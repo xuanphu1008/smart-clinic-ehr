@@ -1,13 +1,15 @@
 import { StyleSheet, Text } from 'react-native';
 
 import { colors, fonts, radius } from '../theme';
+import { Icon, type IconName } from './Icon';
 import { PressScale } from './PressScale';
 
 type ButtonProps = { label: string; onPress: () => void; disabled?: boolean };
 
-export function PrimaryButton({ label, onPress, disabled }: ButtonProps) {
+export function PrimaryButton({ label, icon, onPress, disabled }: ButtonProps & { icon?: IconName }) {
   return (
     <PressScale accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={[styles.button, styles.primary, disabled && styles.disabled]}>
+      {icon ? <Icon name={icon} color={colors.ink} /> : null}
       <Text style={styles.label}>{label}</Text>
     </PressScale>
   );
@@ -40,11 +42,11 @@ export function SwitchLine({ question, action, onPress, disabled }: { question: 
 }
 
 const styles = StyleSheet.create({
-  button: { minHeight: 56, paddingHorizontal: 24, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  button: { minHeight: 60, flexDirection: 'row', gap: 10, paddingHorizontal: 24, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   primary: { backgroundColor: colors.mint },
   secondary: { backgroundColor: colors.card },
   disabled: { opacity: 0.7 },
-  label: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, textAlign: 'center' },
+  label: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 16, color: colors.ink, textAlign: 'center' },
   link: { minHeight: 48, justifyContent: 'center' },
   linkText: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, textDecorationLine: 'underline' },
   line: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },

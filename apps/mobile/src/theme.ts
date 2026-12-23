@@ -26,6 +26,8 @@ export const radius = { card: 28, field: 16, pill: 999 };
 
 export const space = { edge: 18, gap: 12 };
 
+export const dock = { height: 76, gap: 10 };
+
 export const motion = {
   quick: { damping: 26, stiffness: 320, mass: 1 },
   curve: [0.22, 1, 0.36, 1],

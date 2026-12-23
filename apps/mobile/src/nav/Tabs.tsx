@@ -1,12 +1,13 @@
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
-import { StyleSheet, Text, View } from 'react-native';
+import { StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HomeScreen } from '../home/HomeScreen';
 import { FamilyScreen } from '../profiles/FamilyScreen';
+import { useProfiles } from '../profiles/ProfilesProvider';
 import { ProfileSwitcher } from '../profiles/ProfileSwitcher';
-import { colors, fonts, radius } from '../theme';
+import { colors, dock, fonts, space } from '../theme';
 import { Screen } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
 import { Icon, type IconName } from '../ui/Icon';
@@ -26,9 +27,12 @@ const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: c
 
 const BUILDING = 'Tính năng đang được xây dựng';
 
+const viewing = (name?: string) => name && `Hồ sơ của ${name}`;
+
 function VisitsScreen() {
+  const { selected } = useProfiles();
   return (
-    <Screen title="Lịch khám">
+    <Screen title="Lịch khám" caption={viewing(selected?.fullName)}>
       <ProfileSwitcher />
       <EmptyState title={BUILDING} detail="Hiện bạn có thể xem danh sách lịch khám trên trang web." />
     </Screen>
@@ -36,8 +40,9 @@ function VisitsScreen() {
 }
 
 function HealthScreen() {
+  const { selected } = useProfiles();
   return (
-    <Screen title="Sức khỏe">
+    <Screen title="Sức khỏe" caption={viewing(selected?.fullName)}>
       <ProfileSwitcher />
       <EmptyState title={BUILDING} detail="Hiện bạn có thể xem dị ứng và bệnh nền trên trang web." />
     </Screen>
@@ -52,15 +57,15 @@ export function Tabs() {
         screenOptions={({ route }) => ({
           headerShown: false,
           title: TABS[route.name].title,
-          tabBarStyle: { height: 76 + bottom, paddingTop: 8, borderTopWidth: 0, elevation: 0, backgroundColor: colors.card },
+          tabBarStyle: [styles.dock, { bottom: bottom + dock.gap }],
+          tabBarItemStyle: styles.item,
+          tabBarActiveBackgroundColor: colors.mint,
           tabBarIconStyle: styles.iconBox,
           tabBarIcon: ({ focused }) => (
-            <View style={[styles.icon, focused && styles.focusedIcon]}>
-              <Icon name={TABS[route.name].icon} color={focused ? colors.ink : colors.muted} size={22} />
-            </View>
+            <Icon name={TABS[route.name].icon} color={focused ? colors.ink : colors.muted} size={24} />
           ),
           tabBarLabel: ({ focused }) => (
-            <Text maxFontSizeMultiplier={1.2} numberOfLines={1} style={[styles.label, focused && styles.focusedLabel]}>
+            <Text allowFontScaling={false} numberOfLines={1} style={[styles.label, focused && styles.focusedLabel]}>
               {TABS[route.name].title}
             </Text>
           ),
@@ -76,9 +81,21 @@ export function Tabs() {
 }
 
 const styles = StyleSheet.create({
-  iconBox: { width: 60, height: 34 },
-  icon: { width: 60, height: 34, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
-  focusedIcon: { backgroundColor: colors.mint },
+  dock: {
+    position: 'absolute',
+    height: dock.height,
+    marginHorizontal: space.edge,
+    paddingTop: 6,
+    paddingBottom: 6,
+    paddingHorizontal: 6,
+    borderTopWidth: 0,
+    borderRadius: 34,
+    backgroundColor: colors.card,
+    elevation: 0,
+    boxShadow: '0px 8px 28px rgba(20,28,27,0.14)',
+  },
+  item: { borderRadius: 28, overflow: 'hidden' },
+  iconBox: { width: 28, height: 28 },
   label: { marginTop: 2, fontFamily: fonts.medium, fontSize: 14, color: colors.muted },
   focusedLabel: { fontFamily: fonts.bold, color: colors.ink },
 });

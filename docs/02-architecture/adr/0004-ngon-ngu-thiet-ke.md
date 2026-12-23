@@ -22,13 +22,14 @@ Lựa chọn 1. Be Vietnam Pro cho toàn bộ chữ và số.
 | `deep` | `#0E3B39` | Thẻ tối | Chữ trắng 12,3:1, mint 9,1:1 |
 | `teal` | `#2EC4B6` | Biểu đồ, trang trí trên thẻ tối | Cấm làm chữ hay đường biểu đồ trên nền sáng (2,2:1) |
 | `mint` | `#7FF0E3` | Nút chính, mục đang chọn | Chữ luôn là `ink` (12,8:1), cấm chữ trắng (1,4:1) |
-| `ink` | `#141C1B` | Chữ, nút đậm, viền focus | |
+| `ink` | `#141C1B` | Chữ, nút đậm, viền focus, bộ lọc đang chọn (chọn người thân) | Chữ trắng 17,3:1 |
 | `muted` | `#55605E` | Chữ phụ, viền ô nhập | 6,5:1 trên thẻ, 5,7:1 trên nền trang |
 | `danger`, `dangerSoft` | `#A3231B`, `#FBE4E1` | Lỗi, dị ứng, hủy | 6,1:1 |
 | `warn`, `warnSoft` | `#7A4B00`, `#FFF0D6` | Cần chú ý | 6,6:1 |
 
 - Mint trên nền sáng chỉ đạt 1,2 đến 1,4:1: mục đang chọn phải có thêm dấu tích hoặc chữ đậm.
 - Trạng thái luôn có chữ, không chỉ có màu.
+- Bố cục theo bản tham khảo: tiêu đề trang 48, số ngày cỡ lớn nét 300, thẻ khuyết góc có nút mũi tên tròn, hàng dạng viên, dock nổi bốn mục luôn có nhãn chữ (bổ sung 2026-12-24 sau góp ý ở Duyệt 2).
 - Cỡ chữ nội dung từ 16, phụ từ 14; `lineHeight` từ 1,25 để không cắt dấu chồng; vùng bấm từ 48.
 
 ## Hệ quả
