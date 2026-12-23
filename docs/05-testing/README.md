@@ -1,13 +1,13 @@
 # Kiểm thử
 
-Cập nhật 2026-12-23 (Phase 5A). Trang này chỉ ghi những gì đã có trong kho.
+Cập nhật 2026-12-23 (Phase 5B). Trang này chỉ ghi những gì đã có trong kho.
 
 ## Có gì
 | Loại | Nơi | Số lượng | Lệnh |
 |---|---|---|---|
-| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 18 tệp, 927 test | `npm run db:test` |
+| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 19 tệp, 930 test | `npm run db:test` |
 | Đặt lịch đồng thời (Postgres thật) | `scripts/concurrent-booking.mjs` | 1 kịch bản | `npm run test:concurrency` |
-| Đầu-cuối (Playwright) | `tests/e2e/` | 10 tệp, 143 test | `npm run test:e2e` |
+| Đầu-cuối (Playwright) | `tests/e2e/` | 12 tệp, 155 test | `npm run test:e2e` |
 | Kiểm kiểu Edge Function (Deno) | `supabase/functions/` | 1 function | `npm run check:functions` |
 | Kiểm kiểu và lint TypeScript | toàn kho | | `npm run typecheck`, `npm run lint` |
 
@@ -46,6 +46,7 @@ npm run db:test
 | `16` | RPC lịch hẹn: `get_available_slots`, `book_appointment`, máy trạng thái (`check_in`, `call_patient`, `send_to_testing`, `complete_appointment`, `cancel_appointment`, `mark_no_shows`), quản trị ca làm việc và ngày nghỉ |
 | `17` | View `doctors_directory` (không có `license_number`), trigger `appointments_guard_note` giới hạn `symptoms_note` 500 ký tự qua `book_appointment` |
 | `18` | `book_appointment` từ chối `DOCTOR_INACTIVE` khi tài khoản bác sĩ bị khóa (`users.is_active = false`) dù `doctors.is_active` còn true; mở khóa thì đặt lại được |
+| `19` | `family_profiles_select` thêm nhánh `is_treating_doctor(id)`: bác sĩ đang điều trị đọc được tên hồ sơ, bác sĩ khác không đọc được, vẫn không ghi được |
 
 ## Playwright
 ```
@@ -68,12 +69,16 @@ npm run test:e2e -- share.spec.ts
 | `admin-doctors.spec.ts` | 2 | Tạo hồ sơ bác sĩ từ tài khoản đã mời, sửa phòng, tắt nhận lịch, số chứng chỉ trùng bị từ chối |
 | `admin-schedule.spec.ts` | 5 | Thêm ca làm việc, ca chồng giờ, ca không chia hết khung giờ (lỗi chung, không vào trang lỗi), giảm số bệnh nhân mỗi khung giờ dưới số đã đặt, ngày nghỉ đụng lịch đã đặt phải xác nhận mới hủy |
 | `appointments.spec.ts` | 8 | Bệnh nhân xem danh sách và phiếu khám, hủy khi còn hơn/trong vòng 2 giờ, gõ thẳng đường dẫn phiếu của hồ sơ người khác; đặt lịch đầu-cuối, đặt trùng bác sĩ trong ngày, slot vừa hết chỗ, ghi chú quá dài |
+| `reception.spec.ts` | 8 | Check-in bằng mã: đúng có số thứ tự, mã sai, mã của ngày khác, check-in hai lần; hủy tại quầy kèm lý do; đặt hộ cho hồ sơ sẵn có; tạo hồ sơ vãng lai rồi đặt (kiểm `owner_user_id` rỗng); bệnh nhân gõ thẳng `/reception` bị đẩy về cổng của mình |
+| `doctor-queue.spec.ts` | 4 | Bác sĩ chỉ thấy bệnh nhân của mình; đi hết máy trạng thái gọi vào khám → xét nghiệm → gọi lại → hoàn tất; chưa có hồ sơ bác sĩ thì thấy câu nhắc; màn hình phòng chờ hiện số đang gọi, không hiện tên bệnh nhân |
 
-`admin-staff.spec.ts`, `admin-doctors.spec.ts` và `admin-schedule.spec.ts` dùng chung tài khoản nhân viên (`staff('admin')`, đặt lại mật khẩu mỗi lần gọi) nên có thể chập chờn khi hai tệp này chạy trên worker khác nhau cùng lúc (giống vướng mắc đã biết với `staff('receptionist')`); mỗi tệp tự chạy serial nội bộ (`test.describe.configure({mode:'serial'})`) nhưng đụng độ giữa tệp vẫn còn, chạy lại là qua.
+`admin-staff.spec.ts`, `admin-doctors.spec.ts` và `admin-schedule.spec.ts` dùng chung tài khoản nhân viên (`staff('admin')`, đặt lại mật khẩu mỗi lần gọi) nên có thể chập chờn khi hai tệp này chạy trên worker khác nhau cùng lúc (giống vướng mắc đã biết với `staff('receptionist')`); mỗi tệp tự chạy serial nội bộ (`test.describe.configure({mode:'serial'})`) nhưng đụng độ giữa tệp vẫn còn, chạy lại là qua. `reception.spec.ts` (dùng `staff('receptionist')`) và `doctor-queue.spec.ts` (dùng `createDoctorAccount` riêng cho từng test, không đụng tài khoản cố định) dính cùng loại chập chờn khi `reception.spec.ts` chạy cùng lúc với một tệp khác cũng gọi `staff('receptionist')` trên worker khác; `npx playwright test -c tests/e2e reception.spec.ts doctor-queue.spec.ts --workers=1` chạy đủ 12/12.
 
 Trang đã mở không đóng khi quyền bị thu hồi: trang liên kết chia sẻ chỉ mất nội dung khi hết hạn (đếm từ thời gian còn lại do máy chủ gửi), khi rời trang, hoặc ở lần tải kế tiếp; trang hồ sơ của thành viên bị thu hồi đổi ở lần tải kế tiếp. Trang chứa dữ liệu cá nhân bị làm trống khi rời trang (`pagehide`) và tự tải lại khi Back khôi phục. Các test kiểm phần hết hạn, rời trang và Back. Việc trang đã mở vẫn còn sau khi bị thu hồi được ghi lại từ mã, không có test riêng.
 
 Ghi chú vận hành: edge runtime cục bộ không nạp lại function đã sửa. Sửa `supabase/functions/` xong thì chạy `npm run db:reset` hoặc khởi động lại container `supabase_edge_runtime_*` trước khi chạy test function.
+
+`createDoctorAccount` (`support/local-stack.ts`, thêm Phase 5B) tạo tài khoản bác sĩ đăng nhập được bằng cách chèn thẳng vào `auth.users` (một câu lệnh, kèm `raw_app_meta_data.app_role`) rồi đặt mật khẩu qua `PUT /auth/v1/admin/users/{id}`. **Không dùng `POST /auth/v1/admin/users` với `app_metadata`** cho vai trò khác `patient`: GoTrue tạo dòng trước rồi mới ghi `app_metadata` sau, nên trigger `handle_new_user()` thấy `raw_app_meta_data` rỗng lúc insert, rơi vào nhánh mặc định `patient` và báo `CONSENT_REQUIRED`.
 
 ## Edge Function
 `npm run check:functions` kiểm kiểu bằng Deno 2.1.4 (tải qua `npx`, lần đầu cần mạng). `npm run typecheck` không xét mã Deno. Hành vi của function được kiểm trong `share.spec.ts`. Trước khi triển khai còn một phép kiểm tay từ hai mạng khác nhau, ghi ở `../../supabase/README.md`.

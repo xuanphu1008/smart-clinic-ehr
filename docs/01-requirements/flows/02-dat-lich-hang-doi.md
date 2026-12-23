@@ -1,11 +1,12 @@
 # Luồng 2: Đặt lịch khám chống trùng slot và điều phối hàng đợi (FR-02, FR-05.2)
 
-- **Ngày**: 2026-12-12, cập nhật 2026-12-23 (Phase 5A)
+- **Ngày**: 2026-12-12, cập nhật 2026-12-23 (Phase 5A, Phase 5B)
 - **Trạng thái**: **đã chốt** (người dùng duyệt 2026-12-12, theo mặc định cả 10 câu)
 - **Căn cứ**: SRS 1.5 (FR-02, FR-05.2, mục 5 bảng 6, 7, 24), ADR-0002, luồng 1 đã chốt
 - **Tiêu chí của SRS**: hai yêu cầu đặt cùng slot cuối cùng lúc thì chỉ một thành công; lễ tân đổi trạng thái thì app bệnh nhân cập nhật dưới 2 giây.
-- **Tiến độ mã**: Phase 4 (2026-12-13) xong tầng dữ liệu (bảng, máy trạng thái, mọi hàm RPC). Phase 5A (2026-12-23) xong giao diện quản trị viên (nhân viên, hồ sơ bác sĩ, ca làm việc, ngày nghỉ) và giao diện bệnh nhân (đặt lịch, xem phiếu, hủy lịch). Giao diện lễ tân và bác sĩ (mục 1 bảng tác nhân), màn hình phòng chờ, cập nhật trực tiếp để ở Phase 5B.
-- **Web cập nhật bằng tải lại định kỳ (polling), không phải Realtime.** Mục 6 dưới đây mô tả thiết kế Broadcast ban đầu; quyết định 2026-12-22 chuyển nó sang **phase di động** (nơi tiêu chí "dưới 2 giây" của SRS thực sự áp dụng, và app di động không vướng mục 18.3 của `90-decisions-pending.md` vì không dùng cookie trình duyệt). Phase 5B (bảng điều phối của lễ tân, hàng đợi của bác sĩ, màn hình phòng chờ) tự làm mới bằng tải lại trang theo chu kỳ. Xem mục 90-decisions-pending.md mục mới.
+- **Tiến độ mã**: Phase 4 (2026-12-13) xong tầng dữ liệu (bảng, máy trạng thái, mọi hàm RPC). Phase 5A (2026-12-23) xong giao diện quản trị viên (nhân viên, hồ sơ bác sĩ, ca làm việc, ngày nghỉ) và giao diện bệnh nhân (đặt lịch, xem phiếu, hủy lịch). **Phase 5B (2026-12-23) xong giao diện ngày khám**: lễ tân (`/reception` bảng điều phối và check-in bằng mã, `/reception/book` đặt hộ kèm tạo hồ sơ vãng lai, `/reception/waiting-room` màn hình phòng chờ) và bác sĩ (`/doctor` hàng đợi, gọi vào khám, chuyển xét nghiệm, gọi lại, hoàn tất). Cập nhật trực tiếp (Realtime) để ở phase di động.
+- **Web cập nhật bằng tải lại định kỳ (polling), không phải Realtime.** Mục 6 dưới đây mô tả thiết kế Broadcast ban đầu; quyết định 2026-12-22 chuyển nó sang **phase di động** (nơi tiêu chí "dưới 2 giây" của SRS thực sự áp dụng, và app di động không vướng mục 18.3 của `90-decisions-pending.md` vì không dùng cookie trình duyệt). **Phase 5B hiện thực bằng component dùng chung `RefreshEvery`** (`apps/web/src/components/refresh-every.tsx`): gọi `router.refresh()` mỗi 5 giây, bỏ qua lượt khi tab bị ẩn (`document.hidden`), dùng ở `/reception`, `/doctor`, `/reception/waiting-room`. Xem `90-decisions-pending.md` mục 25.
+- **Máy trạng thái không có cạnh `TESTING` → `COMPLETED` trực tiếp** (đúng bảng ở mục 4): bác sĩ phải gọi lại bệnh nhân (`call_patient`, `TESTING` → `IN_CONSULTATION`) rồi mới hoàn tất được. Giao diện bác sĩ ở trạng thái `TESTING` chỉ hiện nút "Gọi lại", không có nút "Hoàn tất".
 
 ## 1. Tác nhân và kênh
 | Tác nhân | Việc làm | Kênh |
@@ -57,12 +58,14 @@ Lý do dùng khóa: ở mức cô lập mặc định (`READ COMMITTED`), hai gi
 Mọi chuyển trạng thái đi qua một hàm duy nhất kiểm tra bảng chuyển hợp lệ ở trên; chuyển sai báo lỗi `INVALID_TRANSITION`. Mỗi lần chuyển ghi `audit_logs` (`STATUS_CHANGE`) và cập nhật mốc thời gian tương ứng.
 
 ## 5. Check-in và số thứ tự
-1. Lễ tân quét QR (hoặc nhập `booking_code`).
+1. Lễ tân nhập `booking_code` (ô nhập mã 8 ký tự, không quét QR bằng camera — quyết định Phase 5A).
 2. Hàm `check_in` kiểm tra lịch đúng ngày hôm nay, đang `CONFIRMED`.
 3. Lấy khóa tư vấn theo (`doctor_id`, ngày) rồi cấp `queue_number` = số lớn nhất của bác sĩ trong ngày cộng 1 (theo thứ tự check-in). Unique (`doctor_id`, `appointment_date`, `queue_number`) là lớp chặn cuối.
 4. Chuyển `CHECKED_IN`, ghi `checked_in_at`.
 
 Đến trễ hoặc đến sớm so với giờ hẹn vẫn check-in được trong ngày; thứ tự gọi theo số thứ tự.
+
+Giao diện (`/reception`, Phase 5B): ô nhập mã ở đầu trang, thành công hiện tên hồ sơ, tên bác sĩ, số thứ tự; `BOOKING_NOT_FOUND` (mã sai), `CHECK_IN_WRONG_DATE` (mã của ngày khác), `INVALID_TRANSITION` (check-in hai lần) hiện câu tiếng Việt tại ô. Bảng điều phối bên dưới liệt kê lịch hôm nay theo view `appointments_for_reception` (không có `symptoms_note`), nhóm theo bác sĩ, kèm nút "Gọi vào khám" và "Hủy".
 
 ## 6. Đồng bộ thời gian thực
 Theo hướng dẫn của Supabase, dùng **Broadcast** do trigger trên bảng `appointments` phát ra, trên kênh riêng tư (private channel) có chính sách RLS trên `realtime.messages`:
