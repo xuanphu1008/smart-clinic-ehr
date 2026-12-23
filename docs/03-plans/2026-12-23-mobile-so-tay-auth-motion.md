@@ -1,7 +1,7 @@
 # App bệnh nhân `apps/mobile`: "Sổ tay khám bệnh bỏ túi" (auth và chuyển động)
 
 - **Ngày**: 2026-12-23
-- **Trạng thái**: đã duyệt
+- **Trạng thái**: đã thay thế bởi `2026-12-24-ngon-ngu-thiet-ke-va-app-benh-nhan.md` (phần xác thực vẫn dùng)
 - **Nhánh**: `feat/mobile-so-tay`, cắt từ `main`
 
 ## Context
