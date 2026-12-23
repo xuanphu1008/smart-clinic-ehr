@@ -24,6 +24,8 @@
 | `can_view_profile(p)` | `is_profile_owner(p)` hoặc `is_profile_member(p)` |
 | `is_treating_doctor(p)` | bác sĩ đang đăng nhập có lịch với hồ sơ ở `CONFIRMED`, `CHECKED_IN`, `IN_CONSULTATION`, `TESTING`, hoặc `COMPLETED` chưa quá 24 giờ |
 
+Hàm `is_treating_doctor` có từ Phase 4 nhưng `family_profiles_select` (RLS) chỉ thêm nhánh gọi nó ở **Phase 5B** (phát hiện khi thực thi kế hoạch ngày khám: bác sĩ đọc `get_profile_health` được nhưng đọc thẳng `family_profiles` để lấy họ tên thì 0 dòng) — migration `appointments_doctor_profile_read`.
+
 ## 3. Bảng của SRS (17)
 
 ### 3.1 `users`
