@@ -717,6 +717,7 @@ export async function fetchDoctorQueue(
     )
     .eq('doctor_id', doctorId)
     .eq('appointment_date', date)
+    .in('status', ['CHECKED_IN', 'IN_CONSULTATION', 'TESTING', 'COMPLETED'])
     .order('queue_number', { ascending: true, nullsFirst: false })
     .order('slot_start_time', { ascending: true });
   if (error) throw error;

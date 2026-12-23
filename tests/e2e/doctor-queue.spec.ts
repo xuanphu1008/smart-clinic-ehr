@@ -66,6 +66,15 @@ function insertTodayAppointment(profileId: string, doctorId: string, status: str
   return bookingCode;
 }
 
+function insertTodayCancelledAppointment(profileId: string, doctorId: string, status: 'CANCELLED' | 'NO_SHOW'): string {
+  const bookingCode = randomCode();
+  writeDatabase(
+    `insert into public.appointments (booking_code, profile_id, doctor_id, appointment_date, slot_start_time, slot_end_time, status, cancel_reason, cancelled_by)
+     values ('${bookingCode}', '${profileId}', '${doctorId}', (now() at time zone 'Asia/Ho_Chi_Minh')::date, '09:00', '09:30', '${status}', 'Fixture', (select id from public.users where role = 'admin' limit 1))`,
+  );
+  return bookingCode;
+}
+
 test('bac si thay dung benh nhan cua minh, khong thay cua bac si khac', async ({ page }) => {
   const fullName = `Bac Si Hang Doi ${randomCode()}`;
   const account = await createDoctorAccount(fullName);
@@ -83,6 +92,29 @@ test('bac si thay dung benh nhan cua minh, khong thay cua bac si khac', async ({
   await login(page, account, '/doctor');
   await expect(page.getByText(mineName, { exact: false })).toBeVisible();
   await expect(page.getByText(othersName, { exact: false })).not.toBeVisible();
+});
+
+test('lich da huy hoac khong den khong hien trong hang doi', async ({ page }) => {
+  const fullName = `Bac Si Loc Trang Thai ${randomCode()}`;
+  const account = await createDoctorAccount(fullName);
+  createDoctorProfile(account.email);
+  const doctorId = doctorIdFor(account.email);
+
+  const activeName = `Benh Nhan Dang Cho ${randomCode()}`;
+  const cancelledName = `Benh Nhan Da Huy ${randomCode()}`;
+  const noShowName = `Benh Nhan Khong Den ${randomCode()}`;
+  const activeProfile = createWalkInProfile(activeName, '0933333305');
+  const cancelledProfile = createWalkInProfile(cancelledName, '0933333306');
+  const noShowProfile = createWalkInProfile(noShowName, '0933333307');
+  insertTodayAppointment(activeProfile, doctorId, 'CHECKED_IN');
+  insertTodayCancelledAppointment(cancelledProfile, doctorId, 'CANCELLED');
+  insertTodayCancelledAppointment(noShowProfile, doctorId, 'NO_SHOW');
+
+  await login(page, account, '/doctor');
+  await expect(page.getByText(activeName, { exact: false })).toBeVisible();
+  await expect(page.getByText(cancelledName, { exact: false })).not.toBeVisible();
+  await expect(page.getByText(noShowName, { exact: false })).not.toBeVisible();
+  await expect(page.getByText('Bệnh nhân', { exact: true })).not.toBeVisible();
 });
 
 test('goi vao kham, chuyen xet nghiem, goi lai, hoan tat di het duoc', async ({ page }) => {
