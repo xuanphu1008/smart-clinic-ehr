@@ -8,13 +8,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { DoctorScreen } from '../booking/DoctorScreen';
 import { SlotScreen } from '../booking/SlotScreen';
 import { SpecialtyScreen } from '../booking/SpecialtyScreen';
+import { HealthScreen } from '../health/HealthScreen';
 import { HomeScreen } from '../home/HomeScreen';
 import { FamilyScreen } from '../profiles/FamilyScreen';
-import { useProfiles } from '../profiles/ProfilesProvider';
-import { ProfileSwitcher } from '../profiles/ProfileSwitcher';
 import { colors, dock, fonts, space } from '../theme';
-import { Screen } from '../ui/Card';
-import { EmptyState } from '../ui/EmptyState';
 import { Icon, type IconName } from '../ui/Icon';
 import { TicketScreen } from '../visits/TicketScreen';
 import { VisitsScreen } from '../visits/VisitsScreen';
@@ -42,16 +39,6 @@ const TABS: Record<keyof TabParams, { title: string; icon: IconName }> = {
 };
 
 const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: colors.page } };
-
-function HealthScreen() {
-  const { selected } = useProfiles();
-  return (
-    <Screen title="Sức khỏe" caption={selected && `Hồ sơ của ${selected.fullName}`}>
-      <ProfileSwitcher />
-      <EmptyState title="Tính năng đang được xây dựng" detail="Hiện bạn có thể xem dị ứng và bệnh nền trên trang web." />
-    </Screen>
-  );
-}
 
 function TabBar() {
   const { bottom } = useSafeAreaInsets();

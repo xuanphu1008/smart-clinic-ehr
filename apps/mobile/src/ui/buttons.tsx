@@ -1,6 +1,7 @@
 import { useNavigation } from '@react-navigation/native';
-import { StyleSheet, Text, View } from 'react-native';
+import { Linking, StyleSheet, Text, View } from 'react-native';
 
+import { webUrl } from '../lib/supabase';
 import { colors, fonts, radius } from '../theme';
 import { Icon, type IconName } from './Icon';
 import { PressScale } from './PressScale';
@@ -63,6 +64,15 @@ export function TextLink({ label, onPress, disabled }: ButtonProps) {
   );
 }
 
+export function WebLink({ label, path }: { label: string; path: string }) {
+  return (
+    <PressScale accessibilityRole="link" onPress={() => Linking.openURL(`${webUrl}${path}`)} style={styles.web}>
+      <Text style={styles.webText}>{label}</Text>
+      <Icon name="open" color={colors.ink} />
+    </PressScale>
+  );
+}
+
 export function SwitchLine({ question, action, onPress, disabled }: { question: string; action: string; onPress: () => void; disabled?: boolean }) {
   return (
     <PressScale accessibilityRole="link" disabled={disabled} onPress={onPress} style={styles.line}>
@@ -85,6 +95,8 @@ const styles = StyleSheet.create({
   label: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 16, color: colors.ink, textAlign: 'center' },
   link: { minHeight: 48, justifyContent: 'center' },
   linkText: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, textDecorationLine: 'underline' },
+  web: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 24, borderRadius: 32, borderWidth: 1, borderColor: colors.muted },
+  webText: { flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 24, color: colors.ink },
   line: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   question: { fontFamily: fonts.body, fontSize: 16, color: colors.muted, textAlign: 'center' },
 });

@@ -1,16 +1,15 @@
 import { type Appointment, GENDER_LABELS, type ProfileSummary, RELATIONSHIP_LABELS, todayInVietnam } from '@smart-clinic/shared';
 import { useState } from 'react';
-import { ActivityIndicator, Alert, Linking, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
 
 import { ageLabel, formatDate, formatTime, relativeDay } from '../lib/format';
-import { supabase, webUrl } from '../lib/supabase';
+import { supabase } from '../lib/supabase';
 import { colors, fonts, radius } from '../theme';
 import { Avatar } from '../ui/Avatar';
-import { SecondaryButton } from '../ui/buttons';
+import { SecondaryButton, WebLink } from '../ui/buttons';
 import { Card, Screen, Section } from '../ui/Card';
 import { LoadError } from '../ui/EmptyState';
 import { Icon } from '../ui/Icon';
-import { PressScale } from '../ui/PressScale';
 import { nextVisit } from '../visits/visits';
 import { useProfiles, useReloadOnFocus } from './ProfilesProvider';
 
@@ -56,10 +55,7 @@ export function FamilyScreen() {
           {relatives.map((profile) => (
             <Relative key={profile.id} profile={profile} visits={visits} />
           ))}
-          <PressScale accessibilityRole="link" onPress={() => Linking.openURL(`${webUrl}/patient/profiles/new`)} style={styles.add}>
-            <Text style={styles.addText}>Thêm người thân trên trang web</Text>
-            <Icon name="open" color={colors.ink} />
-          </PressScale>
+          <WebLink label="Thêm người thân trên trang web" path="/patient/profiles/new" />
         </Section>
       ) : null}
       {shared.length ? (
@@ -122,6 +118,4 @@ const styles = StyleSheet.create({
   visit: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, borderRadius: 26, backgroundColor: colors.page },
   visitText: { flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 24, color: colors.ink },
   quiet: { fontFamily: fonts.body, color: colors.muted },
-  add: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 24, borderRadius: 32, borderWidth: 1, borderColor: colors.muted },
-  addText: { flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 24, color: colors.ink },
 });

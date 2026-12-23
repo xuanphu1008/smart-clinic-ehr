@@ -5,23 +5,32 @@ import { colors, fonts, radius } from '../theme';
 
 type Status = Appointment['status'];
 
-const active = { backgroundColor: colors.mint, color: colors.ink };
-const waiting = { backgroundColor: colors.warnSoft, color: colors.warn };
-const closed = { backgroundColor: colors.page, color: colors.ink };
-
-const TONES: Record<Status, typeof active> = {
-  PENDING: waiting,
-  CONFIRMED: active,
-  CHECKED_IN: active,
-  IN_CONSULTATION: active,
-  TESTING: waiting,
-  COMPLETED: closed,
-  CANCELLED: closed,
-  NO_SHOW: waiting,
+const TONES = {
+  active: { backgroundColor: colors.mint, color: colors.ink },
+  warn: { backgroundColor: colors.warnSoft, color: colors.warn },
+  danger: { backgroundColor: colors.danger, color: colors.card },
+  plain: { backgroundColor: colors.page, color: colors.ink },
 };
 
+export type PillTone = keyof typeof TONES;
+
+const STATUS_TONES: Record<Status, PillTone> = {
+  PENDING: 'warn',
+  CONFIRMED: 'active',
+  CHECKED_IN: 'active',
+  IN_CONSULTATION: 'active',
+  TESTING: 'warn',
+  COMPLETED: 'plain',
+  CANCELLED: 'plain',
+  NO_SHOW: 'warn',
+};
+
+export function Pill({ label, tone = 'plain' }: { label: string; tone?: PillTone }) {
+  return <Text style={[styles.pill, TONES[tone]]}>{label}</Text>;
+}
+
 export function StatusPill({ status }: { status: Status }) {
-  return <Text style={[styles.pill, TONES[status]]}>{APPOINTMENT_STATUS_LABELS[status]}</Text>;
+  return <Pill label={APPOINTMENT_STATUS_LABELS[status]} tone={STATUS_TONES[status]} />;
 }
 
 const styles = StyleSheet.create({
