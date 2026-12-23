@@ -80,8 +80,11 @@ Ghi chú vận hành: edge runtime cục bộ không nạp lại function đã s
 
 `createDoctorAccount` (`support/local-stack.ts`, thêm Phase 5B) tạo tài khoản bác sĩ đăng nhập được bằng cách chèn thẳng vào `auth.users` (một câu lệnh, kèm `raw_app_meta_data.app_role`) rồi đặt mật khẩu qua `PUT /auth/v1/admin/users/{id}`. **Không dùng `POST /auth/v1/admin/users` với `app_metadata`** cho vai trò khác `patient`: GoTrue tạo dòng trước rồi mới ghi `app_metadata` sau, nên trigger `handle_new_user()` thấy `raw_app_meta_data` rỗng lúc insert, rơi vào nhánh mặc định `patient` và báo `CONSENT_REQUIRED`.
 
+## Mobile
+`npm test -w @smart-clinic/mobile` chạy `node --test` cho máy trạng thái của cuốn sổ và bộ lưu phiên chia khúc (không cần Docker). Giao diện chưa có test tự động: kiểm tay trên máy ảo hoặc điện thoại.
+
 ## Edge Function
 `npm run check:functions` kiểm kiểu bằng Deno 2.1.4 (tải qua `npx`, lần đầu cần mạng). `npm run typecheck` không xét mã Deno. Hành vi của function được kiểm trong `share.spec.ts`. Trước khi triển khai còn một phép kiểm tay từ hai mạng khác nhau, ghi ở `../../supabase/README.md`.
 
 ## Trước khi báo xong một phase
-`npm ci`, `npm run lint`, `npm run typecheck`, `npm run check:functions`, `npm run build -w @smart-clinic/web`, `npm run db:reset`, `npm run db:test`, `npm run test:concurrency`, `npm run db:reset`, `npm run test:e2e`, `cd apps/mobile && npx expo-doctor`. Kết quả ghi ở `../04-progress/PROGRESS.md`.
+`npm ci`, `npm run lint`, `npm run typecheck`, `npm run check:functions`, `npm run build -w @smart-clinic/web`, `npm run db:reset`, `npm run db:test`, `npm run test:concurrency`, `npm run db:reset`, `npm run test:e2e`, `npm test -w @smart-clinic/mobile`, `cd apps/mobile && npx expo-doctor`. Kết quả ghi ở `../04-progress/PROGRESS.md`.

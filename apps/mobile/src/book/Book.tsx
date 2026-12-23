@@ -67,6 +67,7 @@ export function Book({ width, height, open, flip, unlock, tiltX, tiltY, pages }:
         <Animated.View pointerEvents="none" style={[styles.sweep, sweepStyle]} />
       </View>
       <Animated.View
+        pointerEvents="none"
         accessible={!open}
         accessibilityLabel="Smart Clinic, Sổ tay khám bệnh"
         importantForAccessibility={open ? 'no-hide-descendants' : 'yes'}

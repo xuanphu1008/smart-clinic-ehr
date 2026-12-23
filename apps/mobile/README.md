@@ -1,6 +1,8 @@
 # mobile
 
-> Trạng thái: **đã khởi tạo** (Phase 1): dự án Expo, `expo-doctor` đạt 20/20, chưa có màn hình nghiệp vụ. Kiến trúc: ADR-0001, ADR-0002 trong `docs/02-architecture/adr/`.
+> Trạng thái: cuốn sổ, đăng ký, đăng nhập và trang trong tối thiểu (lời chào, hồ sơ gia đình, đăng xuất). Chỉ mới thử trên máy ảo Android bằng Expo Go. Kế hoạch: `docs/03-plans/2026-12-23-mobile-so-tay-auth-motion.md`.
+
+**Chạy:** chép `.env.example` thành `.env`, điền khóa publishable lấy từ `supabase status` (không bao giờ đưa khóa secret vào đây). Cần `npm run db:start` và web ở cổng 3000 (mở trang đặt mật khẩu). Nối máy bằng `adb reverse tcp:8081 tcp:8081`, `tcp:54321`, `tcp:3000`, rồi `npx expo start --localhost`.
 
 **Vai trò:** App di động cho bệnh nhân.
 

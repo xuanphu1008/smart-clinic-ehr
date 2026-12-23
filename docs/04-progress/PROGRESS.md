@@ -20,7 +20,7 @@
 | Phase 5A: giao diện đặt lịch (quản trị thiết lập, bệnh nhân đặt) | Xong (2026-12-23), nằm thẳng trên `main` (câu "trên nhánh `feat/phase-5a-giao-dien-dat-lich`, chưa gộp vào `main`" trước đây đã lỗi thời, sửa 2026-12-23 — nhánh đó không còn, commit nằm thẳng trên `main`) | `../03-plans/2026-12-22-phase-5a-giao-dien-dat-lich.md` | Mục 25 (Realtime để phase di động, web dùng tải lại định kỳ) |
 | Phase 5B: giao diện ngày khám (lễ tân, bác sĩ, phòng chờ) | Xong (2026-12-23), nằm thẳng trên `main`, làm trên nhánh `feat/phase-5b-ngay-kham` | `../03-plans/2026-12-23-phase-5b-ngay-kham.md` | Mục 25 (polling `RefreshEvery` hiện thực cho web) đã làm; lỗ hổng RLS `family_profiles_select` thiếu nhánh bác sĩ (phát hiện và sửa lúc thực thi) ghi ở mục "Đã chốt" của `../90-decisions-pending.md` |
 | Phân tích luồng nghiệp vụ, thiết kế CSDL | **Xong**: luồng 1–5 và thiết kế CSDL đã chốt (2026-12-12) | | `../01-requirements/flows/`, `../02-architecture/database-design.md` |
-| Mobile: cuốn sổ và đăng nhập (làm trước web) | Đang làm trên nhánh `feat/mobile-so-tay`, chưa push. Xong bìa v3 và hiệu ứng mở sổ (2026-12-23), chờ duyệt | `../03-plans/2026-12-23-mobile-so-tay-auth-motion.md` | Mới thử trên máy ảo |
+| Mobile: cuốn sổ và đăng nhập (làm trước web) | Đang làm trên nhánh `feat/mobile-so-tay`, chưa push. Xong bìa, mở sổ, đăng ký, đăng nhập, trang trong (2026-12-23), chờ duyệt | `../03-plans/2026-12-23-mobile-so-tay-auth-motion.md` | Mới thử trên máy ảo |
 
 ## Nhật ký
 - **2026-12-12**: soạn skill cấp dự án (đặt tạm ở `_skills-staging/` vì không ghi được vào `.claude`), dựng khung `docs/` và `CLAUDE.md`.
@@ -97,7 +97,8 @@
   - Rủi ro đã biết, xác nhận bằng chạy lại: `reception.spec.ts`/`doctor-queue.spec.ts` chập chờn khi chạy song song khác worker do dùng chung `staff('receptionist')` (cùng loại với `admin-staff`/`admin-doctors`/`admin-schedule`); `--workers=1` cho 12/12.
   - Cập nhật tài liệu: luồng 2 (phần đã làm 5B, `RefreshEvery`, lý do `TESTING` không có cạnh thẳng sang `COMPLETED`), `repository-structure.md`, `database-design.md` mục 5 (dòng `family_profiles` hết caveat "chưa có mã"), `90-decisions-pending.md` (mục 25 cập nhật, mục mới "Đã chốt" cho lỗ hổng RLS), `05-testing/README.md`, `CLAUDE.md`. Sửa câu sai sự thật về Phase 5A ("trên nhánh `feat/phase-5a-giao-dien-dat-lich`, chưa gộp vào `main`" — nhánh đó không còn tồn tại, commit nằm thẳng trên `main`, cùng loại lệch đã từng xảy ra với Phase 4) trong cả `PROGRESS.md` và `CLAUDE.md`.
   - **Chưa chạy**: kiểm tra từ trạng thái sạch (`npm ci`), rà soát toàn nhánh cuối phase.
-- **2026-12-23**: chuyển hướng làm giao diện mobile trước, không gộp `feat/ui-polish`. Trên `feat/mobile-so-tay`: bìa v3 (chiều sâu 2.5D, ánh sáng theo cảm biến), mở sổ hai nhịp. Máy ảo: số khung giật dao động 35 đến 70% giữa các lần đo (bản phát triển trong Expo Go), cần đo lại trên điện thoại thật. Kế tiếp sau khi được duyệt: tag tên và form đăng nhập, đăng ký.
+- **2026-12-23**: chuyển hướng làm giao diện mobile trước, không gộp `feat/ui-polish`. Trên `feat/mobile-so-tay`: bìa v3 (chiều sâu 2.5D, ánh sáng theo cảm biến), mở sổ hai nhịp. Máy ảo: số khung giật dao động 35 đến 70% giữa các lần đo (bản phát triển trong Expo Go), cần đo lại trên điện thoại thật.
+- **2026-12-23**: xong tag cognac, đăng ký, đăng nhập, trang trong. Đã chạy trên máy ảo với Supabase cục bộ: đăng ký, xác nhận trên web, sai mật khẩu, đăng nhập, mở lại còn phiên, đăng xuất, tài khoản nhân viên, giảm chuyển động. Chưa kiểm: điện thoại thật, TalkBack, cỡ chữ lớn, tài khoản bị khóa. Vướng: trong tích tắc khi bìa qua 90° vẫn thấy dải xanh mờ ở mép trái.
 
 ## Việc kế tiếp
 1. Người dùng duyệt gộp `feat/phase-5b-ngay-kham` vào `main` — rà soát cuối phase đã xong.

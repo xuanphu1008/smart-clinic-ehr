@@ -12,6 +12,8 @@ export const colors = {
   ink: '#1F2D27',
   cognac: '#7C5A41',
   onCognac: '#FAF7F2',
+  onCognacError: '#FFE3D9',
+  muted: '#5F6B65',
   brass: '#B08D57',
   brassLight: '#C2A26E',
   brassDark: '#8F7044',

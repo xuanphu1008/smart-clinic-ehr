@@ -1,0 +1,94 @@
+import { type CurrentUser, fetchCurrentUser, loginSchema, POLICY_VERSION, registerSchema } from '@smart-clinic/shared';
+import * as Crypto from 'expo-crypto';
+
+import { supabase } from '../lib/supabase';
+
+const LOGIN_ERRORS: Partial<Record<string, string>> = {
+  invalid_credentials: 'Email hoặc mật khẩu không đúng.',
+  email_not_confirmed: 'Email chưa được xác nhận. Vui lòng kiểm tra hộp thư.',
+};
+const LOGIN_UNAVAILABLE = 'Không đăng nhập được lúc này. Vui lòng thử lại sau.';
+const LOCKED = 'Tài khoản đã bị khóa. Vui lòng liên hệ phòng khám.';
+const NOT_PATIENT = 'Ứng dụng này dành cho bệnh nhân. Nhân viên phòng khám vui lòng dùng trang web.';
+const REGISTER_UNAVAILABLE = 'Không đăng ký được lúc này. Vui lòng thử lại sau.';
+
+export type SignInResult = { user: CurrentUser } | { message: string };
+
+export type RegisterValues = {
+  fullName: string;
+  email: string;
+  dateOfBirth: string;
+  gender: string;
+  phone: string;
+  consent: boolean;
+};
+
+export type RegisterErrors = Partial<Record<keyof RegisterValues, string>>;
+
+export type RegisterResult = { sent: true } | { sent: false; message: string; errors: RegisterErrors };
+
+async function signOutLocal() {
+  await supabase.auth.signOut({ scope: 'local' });
+}
+
+async function admit(): Promise<SignInResult> {
+  const user = await fetchCurrentUser(supabase);
+  if (user?.role === 'patient') return { user };
+  await signOutLocal();
+  return { message: user ? NOT_PATIENT : LOCKED };
+}
+
+export async function login(email: string, password: string): Promise<SignInResult> {
+  const input = loginSchema.safeParse({ email: email.trim(), password });
+  if (!input.success) return { message: 'Email hoặc mật khẩu không đúng.' };
+
+  try {
+    const { error } = await supabase.auth.signInWithPassword(input.data);
+    if (error) return { message: LOGIN_ERRORS[error.code ?? ''] ?? LOGIN_UNAVAILABLE };
+    return await admit();
+  } catch (error) {
+    console.warn(error);
+    await signOutLocal();
+    return { message: LOGIN_UNAVAILABLE };
+  }
+}
+
+export async function restore(): Promise<SignInResult | null> {
+  try {
+    const { data } = await supabase.auth.getSession();
+    return data.session ? await admit() : null;
+  } catch (error) {
+    console.warn(error);
+    return { message: LOGIN_UNAVAILABLE };
+  }
+}
+
+export async function register(values: RegisterValues): Promise<RegisterResult> {
+  const input = registerSchema.safeParse({ ...values, email: values.email.trim() });
+  if (!input.success) {
+    const errors: RegisterErrors = {};
+    for (const issue of input.error.issues) errors[issue.path[0] as keyof RegisterValues] ??= issue.message;
+    return { sent: false, message: 'Vui lòng kiểm tra lại các ô được báo lỗi.', errors };
+  }
+
+  const { fullName, email, dateOfBirth, gender, phone, consent } = input.data;
+  const password = Array.from(Crypto.getRandomBytes(32), (byte) => byte.toString(16).padStart(2, '0')).join('');
+  const { error } = await supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: {
+        full_name: fullName,
+        date_of_birth: dateOfBirth,
+        gender,
+        phone,
+        consent_health_data: consent,
+        policy_version: POLICY_VERSION,
+      },
+    },
+  });
+  if (error && !['over_email_send_rate_limit', 'user_already_exists', 'email_exists'].includes(error.code ?? '')) {
+    return { sent: false, message: REGISTER_UNAVAILABLE, errors: {} };
+  }
+  return { sent: true };
+}

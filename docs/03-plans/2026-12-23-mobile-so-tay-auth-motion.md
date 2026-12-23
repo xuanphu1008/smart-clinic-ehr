@@ -124,6 +124,13 @@ src/ui/                 StampButton, Field, InkStamp
 - `.env` (không commit) và `.env.example` cho `EXPO_PUBLIC_SUPABASE_URL`, khóa publishable, URL web. Khi nối USB dùng `adb reverse` cho cổng 54321, 3000, 8081.
 - Không sửa migration, RLS, RPC, `packages/shared`, `apps/web`.
 
+## Khác kế hoạch khi thực thi (2026-12-23)
+
+- Bỏ `react-native-keyboard-controller`: `KeyboardProvider` chèn lề tạo dải trắng trong Expo Go; dùng `KeyboardAvoidingView` có sẵn của React Native.
+- Không tạo `AuthProvider`: chỉ có một màn, `src/auth/actions.ts` là nơi duy nhất biết cách xác thực, `App.tsx` giữ trạng thái.
+- Chưa làm: chuyển động thở, tag rơi lúc vào app, mũi chỉ chạy khi đang gửi, ô nhập trượt so le.
+- Nhân viên đăng nhập thì thấy câu "Ứng dụng này dành cho bệnh nhân…"; tài khoản bị khóa thấy câu như web.
+
 ## Trình tự làm
 
 1. Nhánh `feat/mobile-so-tay` cắt từ `main`. Ghi kế hoạch này vào `docs/03-plans/2026-12-23-mobile-so-tay-auth-motion.md`.
