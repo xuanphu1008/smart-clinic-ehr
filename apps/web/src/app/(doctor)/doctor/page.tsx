@@ -5,7 +5,7 @@ import { RefreshEvery } from "@/components/refresh-every";
 import { Badge } from "@/components/ui/badge";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { CallPatientButton, CompleteAppointmentButton, SendToTestingButton } from "./queue-actions";
+import { CallBackButton, CallPatientButton, CompleteAppointmentButton, SendToTestingButton } from "./queue-actions";
 
 export const metadata: Metadata = {
   title: "Cổng bác sĩ – Smart Clinic",
@@ -40,7 +40,7 @@ function QueueRow({ entry }: { entry: DoctorQueueEntry }) {
       {entry.symptomsNote && <p className="text-sm text-muted-foreground">{entry.symptomsNote}</p>}
       <div className="flex flex-wrap gap-2">
         {entry.status === "CHECKED_IN" && <CallPatientButton appointmentId={entry.id} />}
-        {entry.status === "TESTING" && <CallPatientButton appointmentId={entry.id} />}
+        {entry.status === "TESTING" && <CallBackButton appointmentId={entry.id} />}
         {entry.status === "IN_CONSULTATION" && (
           <>
             <SendToTestingButton appointmentId={entry.id} />

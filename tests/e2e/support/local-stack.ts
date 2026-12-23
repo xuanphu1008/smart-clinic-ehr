@@ -1,5 +1,5 @@
 import { execFileSync } from 'node:child_process';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, randomUUID } from 'node:crypto';
 import path from 'node:path';
 
 export type StaffRole = 'receptionist' | 'doctor' | 'admin';
@@ -89,6 +89,29 @@ export async function createPatient(): Promise<Account & { id: string }> {
       policy_version: '2026-12.2',
     },
   });
+  return { email, password, id };
+}
+
+export async function createDoctorAccount(fullName: string): Promise<Account & { id: string }> {
+  localStack();
+  const id = randomUUID();
+  const email = randomEmail();
+  const password = randomPassword();
+  supabase(
+    'db',
+    'query',
+    `insert into auth.users (
+       instance_id, id, aud, role, email, email_confirmed_at,
+       raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+       confirmation_token, recovery_token, email_change, email_change_token_new
+     )
+     values (
+       '00000000-0000-0000-0000-000000000000', '${id}', 'authenticated', 'authenticated', '${email}', now(),
+       jsonb_build_object('provider', 'email', 'providers', jsonb_build_array('email'), 'app_role', 'doctor', 'full_name', '${fullName}'),
+       '{}', now(), now(), '', '', '', ''
+     )`,
+  );
+  await adminRequest('PUT', `/auth/v1/admin/users/${id}`, { password });
   return { email, password, id };
 }
 

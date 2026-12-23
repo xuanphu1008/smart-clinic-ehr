@@ -28,6 +28,10 @@ export function CallPatientButton({ appointmentId }: { appointmentId: string }) 
   return <QueueActionForm appointmentId={appointmentId} action={callPatientAction} label="Gọi vào khám" />;
 }
 
+export function CallBackButton({ appointmentId }: { appointmentId: string }) {
+  return <QueueActionForm appointmentId={appointmentId} action={callPatientAction} label="Gọi lại" />;
+}
+
 export function SendToTestingButton({ appointmentId }: { appointmentId: string }) {
   return <QueueActionForm appointmentId={appointmentId} action={sendToTestingAction} label="Chuyển xét nghiệm" />;
 }
