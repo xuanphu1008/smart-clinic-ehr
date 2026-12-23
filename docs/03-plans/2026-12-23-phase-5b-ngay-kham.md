@@ -36,7 +36,7 @@ Xong khi: lễ tân mở `/reception` thấy bảng lịch hôm nay tự làm m�
 
 ## Ngoài phạm vi
 
-- Migration mới: **không có**. Nếu phát sinh thì dừng lại hỏi người dùng trước khi viết.
+- Migration mới ngoài Task 1a dưới đây: **không có**. Nếu phát sinh thì dừng lại hỏi người dùng trước khi viết.
 - Realtime Broadcast, client Supabase trong trình duyệt, TanStack Query → phase di động (mục 18.3, 25).
 - Trang phòng chờ cho `anon` (TV không cần đăng nhập): không làm, luồng 2 quyết định 8 đã chốt dùng tài khoản lễ tân.
 - Quét QR bằng camera: chỉ ô nhập mã (quyết định Phase 5A).
@@ -60,6 +60,19 @@ Không thêm thư mục, không thêm phụ thuộc. Đúng khuôn Phase 3/5A: t
 
 - [x] Ghi kế hoạch này thành `docs/03-plans/2026-12-23-phase-5b-ngay-kham.md`.
 - [ ] `git switch -c feat/phase-5b-ngay-kham` từ `main`. Commit `docs: ke hoach phase 5b ngay kham`.
+
+### Task 1a: Migration — mở RLS `family_profiles` cho bác sĩ đang điều trị
+
+> **Thêm sau khi duyệt kế hoạch** (2026-12-23, trong lúc thực thi Task 1 Bước 1): xác nhận migration cho thấy `family_profiles_select` chỉ có nhánh `receptionist`/`admin` và chủ/thành viên hồ sơ — **không có nhánh bác sĩ**, dù `private.is_treating_doctor()` đã tồn tại từ Phase 4 và `database-design.md` mục 5 ghi bác sĩ được "R hồ sơ `is_treating_doctor`". Đây là lỗi còn sót của Phase 4 (cùng loại với lỗi `DOCTOR_INACTIVE` mà Phase 5A đã sửa), không phải do kế hoạch này gây ra. Người dùng đã chọn sửa bằng migration nhỏ.
+
+**Tệp:** migration mới `appointments_doctor_profile_read`, `supabase/tests/19_appointments_doctor_profile_read_test.sql`.
+
+- [ ] **Bước 1:** viết `19_appointments_doctor_profile_read_test.sql` (hỏng trước): bác sĩ đang điều trị (`is_treating_doctor` đúng) đọc được dòng `family_profiles` tương ứng; bác sĩ không điều trị đọc 0 dòng; không đổi quyền ghi (vẫn không có policy insert/update/delete cho bác sĩ).
+- [ ] **Bước 2:** `npm run db:reset && npm run db:test` → tệp 19 hỏng.
+- [ ] **Bước 3:** migration: `drop policy family_profiles_select on public.family_profiles` rồi tạo lại với thêm nhánh `or private.is_treating_doctor(id)` (xem phần Context, giữ nguyên các nhánh khác).
+- [ ] **Bước 4:** `npm run db:reset && npm run db:test` → 01–19 đạt; `npm run db:types`; `npm run typecheck`.
+- [ ] **Bước 5:** cập nhật `docs/02-architecture/database-design.md` mục 5 (xóa caveat "chưa có mã" nếu còn) và `docs/01-requirements/flows/01-...md` nếu có câu nói ngược lại.
+- [ ] **Bước 6:** commit `fix(db): mo RLS family_profiles cho bac si dang dieu tri`.
 
 ### Task 1: Tầng truy cập dữ liệu cho ngày khám
 
@@ -151,7 +164,7 @@ Không thêm thư mục, không thêm phụ thuộc. Đúng khuôn Phase 3/5A: t
 Trên nhánh `feat/phase-5b-ngay-kham`, theo đúng chuỗi ở `docs/05-testing/README.md`:
 
 1. `npm ci`, `npm run lint`, `npm run typecheck`, `npm run check:functions`, `npm run build -w @smart-clinic/web`.
-2. `npm run db:reset && npm run db:test` — pgTAP 01–18 xanh **không đổi số test** (không có migration mới thì không có tệp pgTAP mới; nếu phải thêm migration thì kế hoạch này đã sai giả định, quay lại hỏi người dùng).
+2. `npm run db:reset && npm run db:test` — pgTAP 01–19 xanh (thêm tệp 19 của Task 1a; không còn migration nào khác ngoài phạm vi).
 3. `npm run test:concurrency`.
 4. `npm run db:reset && npm run test:e2e` — Phase 2, 3, 5A không gãy; `reception.spec.ts`, `doctor-queue.spec.ts` xanh.
 5. `cd apps/mobile && npx expo-doctor`.
