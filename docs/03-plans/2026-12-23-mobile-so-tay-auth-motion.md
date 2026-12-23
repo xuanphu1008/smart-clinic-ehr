@@ -131,6 +131,14 @@ src/ui/                 StampButton, Field, InkStamp
 - Chưa làm: chuyển động thở, tag rơi lúc vào app, mũi chỉ chạy khi đang gửi, ô nhập trượt so le.
 - Nhân viên đăng nhập thì thấy câu "Ứng dụng này dành cho bệnh nhân…"; tài khoản bị khóa thấy câu như web.
 
+## Làm lại lớp UI (bản v2, 2026-12-23)
+
+Giao diện ở `6ab315f` bị đánh giá 3/10. Bản v2 theo đặc tả của người dùng cùng ngày: màu 60–30–10, tag nhỏ trên bìa, form là phiếu giấy kem, đăng ký hai bước, trang trong kín màn hình. Xác thực, máy trạng thái và `packages/shared` giữ nguyên.
+
+- "Mờ dịu" làm bằng lớp phủ màu bàn, không làm nhòe (sẽ phải thêm thư viện).
+- Icon vẽ bằng Skia phải có `androidWarmup`, nếu không thỉnh thoảng trống trên Android.
+- Không giảm độ đục trực tiếp cả cuốn sổ: Android áp riêng từng lớp nên chấm lưới trang giấy lộ qua bìa.
+
 ## Trình tự làm
 
 1. Nhánh `feat/mobile-so-tay` cắt từ `main`. Ghi kế hoạch này vào `docs/03-plans/2026-12-23-mobile-so-tay-auth-motion.md`.

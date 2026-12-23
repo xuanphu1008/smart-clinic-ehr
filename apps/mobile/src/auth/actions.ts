@@ -10,6 +10,7 @@ const LOGIN_ERRORS: Partial<Record<string, string>> = {
 const LOGIN_UNAVAILABLE = 'Không đăng nhập được lúc này. Vui lòng thử lại sau.';
 const LOCKED = 'Tài khoản đã bị khóa. Vui lòng liên hệ phòng khám.';
 const NOT_PATIENT = 'Ứng dụng này dành cho bệnh nhân. Nhân viên phòng khám vui lòng dùng trang web.';
+export const INVALID_FIELDS = 'Vui lòng kiểm tra lại các ô được báo lỗi.';
 const REGISTER_UNAVAILABLE = 'Không đăng ký được lúc này. Vui lòng thử lại sau.';
 
 export type SignInResult = { user: CurrentUser } | { message: string };
@@ -63,13 +64,17 @@ export async function restore(): Promise<SignInResult | null> {
   }
 }
 
+const parse = (values: RegisterValues) => registerSchema.safeParse({ ...values, email: values.email.trim() });
+
+export function validate(values: RegisterValues): RegisterErrors {
+  const errors: RegisterErrors = {};
+  for (const issue of parse(values).error?.issues ?? []) errors[issue.path[0] as keyof RegisterValues] ??= issue.message;
+  return errors;
+}
+
 export async function register(values: RegisterValues): Promise<RegisterResult> {
-  const input = registerSchema.safeParse({ ...values, email: values.email.trim() });
-  if (!input.success) {
-    const errors: RegisterErrors = {};
-    for (const issue of input.error.issues) errors[issue.path[0] as keyof RegisterValues] ??= issue.message;
-    return { sent: false, message: 'Vui lòng kiểm tra lại các ô được báo lỗi.', errors };
-  }
+  const input = parse(values);
+  if (!input.success) return { sent: false, message: INVALID_FIELDS, errors: validate(values) };
 
   const { fullName, email, dateOfBirth, gender, phone, consent } = input.data;
   const password = Array.from(Crypto.getRandomBytes(32), (byte) => byte.toString(16).padStart(2, '0')).join('');

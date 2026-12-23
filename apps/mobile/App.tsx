@@ -5,16 +5,16 @@ import { useFonts } from 'expo-font';
 import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { AccessibilityInfo, BackHandler, KeyboardAvoidingView, StyleSheet, View, useWindowDimensions } from 'react-native';
+import { AccessibilityInfo, Keyboard, KeyboardAvoidingView, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
+  FadeOut,
   ReduceMotion,
   useAnimatedStyle,
   useReducedMotion,
   useSharedValue,
   withDelay,
-  withSpring,
   withTiming,
 } from 'react-native-reanimated';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
@@ -24,22 +24,24 @@ import { restore } from './src/auth/actions';
 import { Book } from './src/book/Book';
 import { nextPhase, type Phase } from './src/book/phase';
 import { useTilt } from './src/book/useTilt';
-import { HomePage } from './src/home/HomePage';
+import { HomeScreen } from './src/home/HomeScreen';
 import { supabase } from './src/lib/supabase';
-import { colors } from './src/theme';
+import { colors, fonts, motion } from './src/theme';
 import { CheckEmailSlip } from './src/tag/CheckEmailSlip';
 import { LoginForm } from './src/tag/LoginForm';
-import { NameTag } from './src/tag/NameTag';
+import { CoverTag } from './src/tag/CoverTag';
 import { RegisterForm } from './src/tag/RegisterForm';
-import { TagChoices } from './src/tag/TagChoices';
+import { Sheet } from './src/tag/Sheet';
+import { useBack } from './src/tag/useBack';
 
 const WIDTH_SHARE = 0.79;
 const ASPECT = 0.72;
 const RESERVED_HEIGHT = 240;
-const CLASP_MS = 200;
-const FLIP_MS = 750;
+const CLASP_MS = 180;
+const FLIP_DELAY_MS = 120;
+const FLIP_MS = 650;
 const FADE_MS = 200;
-const STAMP_MS = 500;
+const TICK_MS = 240;
 
 const TAG_PHASES: Phase[] = ['choices', 'login', 'register', 'checkEmail'];
 
@@ -53,7 +55,8 @@ export default function App() {
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [notice, setNotice] = useState('');
   const [shakes, setShakes] = useState(0);
-  const [stage, setStage] = useState(0);
+  const [stage, setStage] = useState({ y: 0, height: 0 });
+  const [screen, setScreen] = useState({ width: 0, height: 0 });
   const stamp = useRef<ReturnType<typeof setTimeout>>(undefined);
   const window = useWindowDimensions();
   const reduced = useReducedMotion();
@@ -67,17 +70,18 @@ export default function App() {
   const expanded = tagged && phase !== 'choices';
   const signedIn = phase === 'unlocking' || phase === 'open' || phase === 'closing';
 
-  const bookStyle = useAnimatedStyle(() => ({ transform: [{ scale: 1 - recede.value * 0.03 }] }));
-  const dimStyle = useAnimatedStyle(() => ({ opacity: recede.value * 0.22 }));
+  const bookStyle = useAnimatedStyle(() => ({ transform: [{ scale: 1 - recede.value * 0.06 }] }));
+  const veilStyle = useAnimatedStyle(() => ({ opacity: recede.value * 0.65 }));
 
   useEffect(() => {
-    recede.value = reduced ? 0 : withSpring(expanded ? 1 : 0, { duration: 420, dampingRatio: 1 });
+    recede.value = withTiming(expanded ? 1 : 0, { duration: reduced ? 0 : 420, easing: Easing.bezier(...motion.curve) });
   }, [expanded, reduced, recede]);
 
   function admit(next: CurrentUser) {
     setNotice('');
     setUser(next);
-    stamp.current = setTimeout(() => dispatch('signedIn'), STAMP_MS);
+    Keyboard.dismiss();
+    stamp.current = setTimeout(() => dispatch('signedIn'), TICK_MS);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   }
 
@@ -100,19 +104,17 @@ export default function App() {
     };
   }, []);
 
-  useEffect(() => {
-    if (!expanded) return;
-    const subscription = BackHandler.addEventListener('hardwareBackPress', () => {
-      dispatch('dismiss');
-      return true;
-    });
-    return () => subscription.remove();
-  }, [expanded]);
+  function dismiss() {
+    Keyboard.dismiss();
+    dispatch('dismiss');
+  }
+
+  useBack(expanded, dismiss);
 
   useEffect(() => {
     const fade = { duration: FADE_MS, reduceMotion: ReduceMotion.Never };
     const claspConfig = { duration: CLASP_MS, easing: Easing.out(Easing.cubic) };
-    const flipConfig = { duration: FLIP_MS, easing: Easing.inOut(Easing.cubic) };
+    const flipConfig = { duration: FLIP_MS, easing: Easing.bezier(...motion.curve) };
 
     if (phase === 'unlocking') {
       tap();
@@ -121,7 +123,7 @@ export default function App() {
         if (finished) scheduleOnRN(dispatch, 'opened');
       };
       unlock.value = withTiming(1, reduced ? fade : claspConfig);
-      flip.value = reduced ? withTiming(1, fade, opened) : withDelay(CLASP_MS, withTiming(1, flipConfig, opened));
+      flip.value = reduced ? withTiming(1, fade, opened) : withDelay(FLIP_DELAY_MS, withTiming(1, flipConfig, opened));
     }
 
     if (phase === 'closing') {
@@ -146,62 +148,55 @@ export default function App() {
 
   if (!loaded) return null;
 
-  const bookTop = (stage - height) / 2;
-  const tagPlace =
-    phase === 'register'
-      ? { flex: 1, width, marginVertical: 8 }
-      : phase === 'login' || phase === 'checkEmail'
-        ? { flexShrink: 1, width, marginBottom: Math.max(8, bookTop + 8) }
-        : { flexShrink: 1, width: width * 0.86, marginLeft: 20, marginBottom: Math.max(8, bookTop + height * 0.06) };
+  const bookTop = (stage.height - height) / 2;
+  const from = { x: (screen.width - width) / 2, y: stage.y + bookTop, width, height };
+  const tagWidth = width * 0.73;
 
   return (
     <SafeAreaProvider>
-      <SafeAreaView style={styles.desk}>
-        <StatusBar style="dark" />
-        <View style={styles.stage} onLayout={(event) => setStage(event.nativeEvent.layout.height)} {...tilt.touch}>
-          <Animated.View style={bookStyle}>
-            <Book
-              width={width}
-              height={height}
-              open={signedIn}
-              flip={flip}
-              unlock={unlock}
-              tiltX={tilt.x}
-              tiltY={tilt.y}
-              pages={signedIn && user ? <HomePage user={user} /> : null}
-            />
-            <Animated.View pointerEvents="none" style={[styles.dim, dimStyle]} />
-          </Animated.View>
-          {tagged && stage > 0 ? (
+      <View style={styles.root} onLayout={(event) => setScreen(event.nativeEvent.layout)}>
+        <SafeAreaView style={styles.desk}>
+          <StatusBar style="dark" />
+          <View style={styles.stage} onLayout={(event) => setStage(event.nativeEvent.layout)} {...tilt.touch}>
+            <Animated.View style={bookStyle}>
+              <Book width={width} height={height} open={signedIn} flip={flip} unlock={unlock} tiltX={tilt.x} tiltY={tilt.y} />
+            </Animated.View>
+            <Animated.View pointerEvents="none" style={[styles.veil, { top: -stage.y }, veilStyle]} />
+            {phase === 'choices' && stage.height > 0 ? (
+              <Animated.View
+                entering={FadeIn.duration(220)}
+                exiting={FadeOut.duration(120)}
+                style={[styles.tag, { width: tagWidth, bottom: bookTop + 30, left: (window.width - tagWidth) / 2 + 10 }]}
+              >
+                {notice ? (
+                  <Text accessibilityLiveRegion="polite" style={styles.notice}>
+                    {notice}
+                  </Text>
+                ) : null}
+                <CoverTag onChoose={dispatch} />
+              </Animated.View>
+            ) : null}
             <KeyboardAvoidingView behavior="padding" pointerEvents="box-none" style={styles.overlay}>
-              <NameTag shakes={shakes} style={tagPlace}>
-                <Animated.View key={phase} entering={FadeIn.duration(220)} style={styles.content}>
-                  {phase === 'choices' && <TagChoices notice={notice} onChoose={dispatch} />}
-                  {phase === 'login' && (
-                    <LoginForm
-                      onSignedIn={admit}
-                      onError={fail}
-                      onSwitch={() => dispatch('register')}
-                      onClose={() => dispatch('dismiss')}
-                    />
-                  )}
-                  {phase === 'register' && (
-                    <RegisterForm
-                      onSent={() => dispatch('sent')}
-                      onError={fail}
-                      onSwitch={() => dispatch('login')}
-                      onClose={() => dispatch('dismiss')}
-                    />
-                  )}
-                  {phase === 'checkEmail' && (
-                    <CheckEmailSlip onLogin={() => dispatch('login')} onClose={() => dispatch('dismiss')} />
-                  )}
-                </Animated.View>
-              </NameTag>
+              {expanded ? (
+                <Sheet shakes={shakes}>
+                  <View key={phase} style={styles.content}>
+                    {phase === 'login' && (
+                      <LoginForm onSignedIn={admit} onError={fail} onSwitch={() => dispatch('register')} onClose={dismiss} />
+                    )}
+                    {phase === 'register' && (
+                      <RegisterForm onSent={() => dispatch('sent')} onError={fail} onSwitch={() => dispatch('login')} onClose={dismiss} />
+                    )}
+                    {phase === 'checkEmail' && <CheckEmailSlip onLogin={() => dispatch('login')} onClose={dismiss} />}
+                  </View>
+                </Sheet>
+              ) : null}
             </KeyboardAvoidingView>
-          ) : null}
-        </View>
-      </SafeAreaView>
+          </View>
+        </SafeAreaView>
+        {signedIn && user && screen.height > 0 ? (
+          <HomeScreen user={user} flip={flip} from={from} screen={screen} shown={phase === 'open'} />
+        ) : null}
+      </View>
     </SafeAreaProvider>
   );
 }
@@ -213,14 +208,19 @@ const styles = StyleSheet.create({
     experimental_backgroundImage: `radial-gradient(circle at 50% 40%, ${colors.desk} 45%, ${colors.deskEdge})`,
   },
   stage: { flex: 1, alignItems: 'center', justifyContent: 'center' },
-  dim: {
-    ...StyleSheet.absoluteFill,
-    borderTopLeftRadius: 4,
-    borderBottomLeftRadius: 4,
-    borderTopRightRadius: 14,
-    borderBottomRightRadius: 14,
-    backgroundColor: colors.ink,
+  root: { flex: 1, backgroundColor: colors.desk },
+  veil: { ...StyleSheet.absoluteFill, backgroundColor: colors.desk },
+  tag: { position: 'absolute', gap: 8 },
+  notice: {
+    padding: 10,
+    borderRadius: 10,
+    overflow: 'hidden',
+    backgroundColor: colors.paper,
+    fontFamily: fonts.medium,
+    fontSize: 16,
+    color: colors.error,
+    textAlign: 'center',
   },
-  overlay: { ...StyleSheet.absoluteFill, alignItems: 'center', justifyContent: 'flex-end' },
-  content: { flexGrow: 1, flexShrink: 1, gap: 10 },
+  overlay: { ...StyleSheet.absoluteFill, justifyContent: 'flex-end' },
+  content: { flexShrink: 1 },
 });

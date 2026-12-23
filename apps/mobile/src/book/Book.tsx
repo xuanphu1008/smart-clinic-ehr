@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import Animated, { Extrapolation, type SharedValue, interpolate, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
 
@@ -23,10 +22,9 @@ type BookProps = {
   unlock: SharedValue<number>;
   tiltX: SharedValue<number>;
   tiltY: SharedValue<number>;
-  pages: ReactNode;
 };
 
-export function Book({ width, height, open, flip, unlock, tiltX, tiltY, pages }: BookProps) {
+export function Book({ width, height, open, flip, unlock, tiltX, tiltY }: BookProps) {
   const reduced = useReducedMotion();
   const frameStyle = useAnimatedStyle(() => ({
     transform: [{ translateX: reduced ? 0 : Math.sin(Math.PI * flip.value) * SHIFT }],
@@ -38,12 +36,10 @@ export function Book({ width, height, open, flip, unlock, tiltX, tiltY, pages }:
     if (reduced) return { opacity: 1 - flip.value };
     const angle = COVER_ANGLE * flip.value;
     return {
-      opacity: interpolate(angle, [90, 110], [1, 0], Extrapolation.CLAMP),
+      opacity: interpolate(angle, [68, 90], [1, 0], Extrapolation.CLAMP),
       transform: [{ perspective: PERSPECTIVE }, { rotateY: `${-angle}deg` }, { scale: 1 + LIFT * Math.sin(Math.PI * flip.value) }],
     };
   });
-  const frontStyle = useAnimatedStyle(() => ({ opacity: !reduced && flip.value > 0.5 ? 0 : 1 }));
-  const insideStyle = useAnimatedStyle(() => ({ opacity: !reduced && flip.value > 0.5 ? 1 : 0 }));
   const boardStyle = useAnimatedStyle(() => ({ opacity: interpolate(flip.value, [0, 0.2], [0, 1], Extrapolation.CLAMP) }));
   const sweepStyle = useAnimatedStyle(() => {
     const angle = Math.PI * flip.value;
@@ -63,7 +59,6 @@ export function Book({ width, height, open, flip, unlock, tiltX, tiltY, pages }:
       <PaperStack width={width} height={height} />
       <View style={styles.page}>
         <Paper width={width} height={height} />
-        {pages}
         <Animated.View pointerEvents="none" style={[styles.sweep, sweepStyle]} />
       </View>
       <Animated.View
@@ -73,7 +68,6 @@ export function Book({ width, height, open, flip, unlock, tiltX, tiltY, pages }:
         importantForAccessibility={open ? 'no-hide-descendants' : 'yes'}
         style={[styles.cover, coverStyle]}
       >
-        <Animated.View style={[StyleSheet.absoluteFill, frontStyle]}>
           <View style={styles.leather}>
             <Leather width={width} height={height} tiltX={tiltX} tiltY={tiltY} />
           </View>
@@ -81,8 +75,6 @@ export function Book({ width, height, open, flip, unlock, tiltX, tiltY, pages }:
             SỔ TAY KHÁM BỆNH
           </Text>
           <Clasp top={height / 2 + 40} open={unlock} tiltX={tiltX} />
-        </Animated.View>
-        <Animated.View pointerEvents="none" style={[styles.inside, insideStyle]} />
       </Animated.View>
     </Animated.View>
   );
@@ -127,5 +119,4 @@ const styles = StyleSheet.create({
     letterSpacing: 3,
     color: colors.onCover,
   },
-  inside: { ...StyleSheet.absoluteFill, ...corners, backgroundColor: colors.spine },
 });

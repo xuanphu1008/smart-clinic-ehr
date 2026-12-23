@@ -99,6 +99,7 @@
   - **Chưa chạy**: kiểm tra từ trạng thái sạch (`npm ci`), rà soát toàn nhánh cuối phase.
 - **2026-12-23**: chuyển hướng làm giao diện mobile trước, không gộp `feat/ui-polish`. Trên `feat/mobile-so-tay`: bìa v3 (chiều sâu 2.5D, ánh sáng theo cảm biến), mở sổ hai nhịp. Máy ảo: số khung giật dao động 35 đến 70% giữa các lần đo (bản phát triển trong Expo Go), cần đo lại trên điện thoại thật.
 - **2026-12-23**: xong tag cognac, đăng ký, đăng nhập, trang trong. Đã chạy trên máy ảo với Supabase cục bộ: đăng ký, xác nhận trên web, sai mật khẩu, đăng nhập, mở lại còn phiên, đăng xuất, tài khoản nhân viên, giảm chuyển động. Chưa kiểm: điện thoại thật, TalkBack, cỡ chữ lớn, tài khoản bị khóa. Vướng: trong tích tắc khi bìa qua 90° vẫn thấy dải xanh mờ ở mép trái.
+- **2026-12-23**: làm lại lớp UI và chuyển động mobile (v2), chờ duyệt. Đã chạy trên máy ảo với Supabase cục bộ: đăng nhập, sai mật khẩu, đăng ký hai bước và gửi, mở lại còn phiên, đăng xuất, giảm chuyển động, khung lật chậm không còn vệt xanh. Chưa kiểm: điện thoại thật (độ mượt, rung), TalkBack, cỡ chữ lớn, nhân viên và tài khoản bị khóa ở bản v2, hai liên kết mở trang web.
 
 ## Việc kế tiếp
 1. Người dùng duyệt gộp `feat/phase-5b-ngay-kham` vào `main` — rà soát cuối phase đã xong.
