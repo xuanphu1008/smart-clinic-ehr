@@ -1,7 +1,7 @@
 # Ngôn ngữ thiết kế teal/mint (tham khảo Medora) và app bệnh nhân đợt 1
 
 - **Ngày**: 2026-12-24
-- **Trạng thái**: đã làm xong Bước 0 đến 5; Bước 6 còn chờ chạy e2e của web
+- **Trạng thái**: đã làm xong Bước 0 đến 6 (2026-12-24); chưa thử trên điện thoại thật
 - **Nhánh**: `feat/mobile-so-tay`. Commit cục bộ từng bước, không push, không gộp.
 - **Liên quan**: FR-01.2, FR-02.1 đến FR-02.3; ADR-0001, ADR-0002
 
