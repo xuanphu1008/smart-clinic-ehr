@@ -3,12 +3,10 @@
 import { bookAppointment, bookingSchema, errorMessage, fetchAppointmentIdByBookingCode } from "@smart-clinic/shared";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import type { BookingFormState, BookingValues } from "@/components/booking-form";
 import { requireRole } from "@/lib/auth";
-import { fieldErrors, type FormState, INVALID } from "@/lib/form";
+import { fieldErrors, INVALID } from "@/lib/form";
 import { createClient } from "@/lib/supabase/server";
-
-export type BookingValues = { profileId: string; symptomsNote: string };
-export type BookingFormState = FormState<BookingValues>;
 
 function readValues(formData: FormData): BookingValues {
   return {

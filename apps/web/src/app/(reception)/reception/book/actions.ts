@@ -1,0 +1,98 @@
+"use server";
+
+import {
+  bookAppointment,
+  bookingSchema,
+  createWalkInProfile,
+  errorMessage,
+  walkInProfileSchema,
+} from "@smart-clinic/shared";
+import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
+import type { BookingFormState, BookingValues } from "@/components/booking-form";
+import { requireRole } from "@/lib/auth";
+import { fieldErrors, type FormState, INVALID } from "@/lib/form";
+import { createClient } from "@/lib/supabase/server";
+
+export type WalkInValues = {
+  fullName: string;
+  dateOfBirth: string;
+  gender: string;
+  phone: string;
+  insuranceNumber: string;
+};
+export type WalkInFormState = FormState<WalkInValues>;
+
+function readWalkInValues(formData: FormData): WalkInValues {
+  const text = (name: string) => String(formData.get(name) ?? "");
+  return {
+    fullName: text("fullName"),
+    dateOfBirth: text("dateOfBirth"),
+    gender: text("gender"),
+    phone: text("phone"),
+    insuranceNumber: text("insuranceNumber"),
+  };
+}
+
+export async function createWalkInProfileAction(
+  _previous: WalkInFormState,
+  formData: FormData,
+): Promise<WalkInFormState> {
+  await requireRole("receptionist");
+  const values = readWalkInValues(formData);
+
+  const input = walkInProfileSchema.safeParse(values);
+  if (!input.success) {
+    return { message: INVALID, errors: fieldErrors<WalkInValues>(input.error.issues), values };
+  }
+
+  let profileId: string;
+  try {
+    profileId = await createWalkInProfile(await createClient(), input.data);
+  } catch (error) {
+    return { message: errorMessage(error), errors: {}, values };
+  }
+
+  redirect(`/reception/book?profile=${profileId}`);
+}
+
+function readBookingValues(formData: FormData): BookingValues {
+  return {
+    profileId: String(formData.get("profileId") ?? ""),
+    symptomsNote: String(formData.get("symptomsNote") ?? ""),
+  };
+}
+
+export async function bookForPatientAction(
+  _previous: BookingFormState,
+  formData: FormData,
+): Promise<BookingFormState> {
+  await requireRole("receptionist");
+  const doctorId = String(formData.get("doctorId") ?? "");
+  const slot = String(formData.get("slot") ?? "");
+  const [date, slotStart] = slot.split("|");
+  const values = readBookingValues(formData);
+
+  const input = bookingSchema.safeParse(values);
+  if (!input.success || !date || !slotStart) {
+    return { message: INVALID, errors: fieldErrors<BookingValues>(input.success ? [] : input.error.issues), values };
+  }
+
+  let bookingCode: string;
+  try {
+    bookingCode = await bookAppointment(await createClient(), {
+      profileId: input.data.profileId,
+      doctorId,
+      date,
+      slotStart,
+      symptomsNote: input.data.symptomsNote || null,
+    });
+  } catch (error) {
+    const message = (error as { message?: unknown } | null)?.message;
+    if (message === "SLOT_FULL") revalidatePath("/reception/book");
+    return { message: errorMessage(error), errors: {}, values };
+  }
+
+  revalidatePath("/reception");
+  redirect(`/reception?code=${bookingCode}`);
+}

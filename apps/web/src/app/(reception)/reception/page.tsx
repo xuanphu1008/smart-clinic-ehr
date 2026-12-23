@@ -14,10 +14,10 @@ export const metadata: Metadata = {
   title: "Cổng lễ tân – Smart Clinic",
 };
 
-export default function Page() {
+export default function Page({ searchParams }: PageProps<"/reception">) {
   return (
     <Suspense fallback={<p>Đang tải…</p>}>
-      <ReceptionPage />
+      <ReceptionPage searchParams={searchParams} />
     </Suspense>
   );
 }
@@ -48,8 +48,14 @@ function AppointmentRow({ appointment }: { appointment: ReceptionAppointment }) 
   );
 }
 
-async function ReceptionPage() {
+async function ReceptionPage({
+  searchParams,
+}: {
+  searchParams: PageProps<"/reception">["searchParams"];
+}) {
   await requireRole("receptionist");
+  const params = await searchParams;
+  const code = typeof params.code === "string" ? params.code : undefined;
   const supabase = await createClient();
   const appointments = await fetchReceptionAppointments(supabase, todayInVietnam());
 
@@ -74,6 +80,11 @@ async function ReceptionPage() {
           </Button>
         </div>
       </div>
+      {code && (
+        <div role="status" className="rounded-md bg-muted p-3 text-lg">
+          Đã đặt lịch, mã phiếu khám: <span className="font-bold">{code}</span>
+        </div>
+      )}
       <CheckInForm />
       {byDoctor.size === 0 ? (
         <p className="text-sm text-muted-foreground">Hôm nay chưa có lịch hẹn nào.</p>

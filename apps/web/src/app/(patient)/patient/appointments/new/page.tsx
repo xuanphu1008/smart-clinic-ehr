@@ -9,9 +9,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { BookingForm } from "@/components/booking-form";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
-import { BookingForm } from "./booking-form";
+import { bookAppointmentAction } from "./actions";
 
 export const metadata: Metadata = {
   title: "Đặt lịch khám – Smart Clinic",
@@ -110,7 +111,13 @@ async function NewAppointmentPage({
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
       <h1 className="text-2xl font-semibold">Đặt lịch khám — {doctor.fullName}</h1>
-      <BookingForm doctor={doctor} slots={slots} profiles={ownProfiles} />
+      <BookingForm
+        doctor={doctor}
+        slots={slots}
+        profiles={ownProfiles}
+        action={bookAppointmentAction}
+        emptyProfilesMessage="Chỉ chủ hồ sơ mới đặt được lịch. Vui lòng thêm hồ sơ trước."
+      />
       <Link href={`/patient/appointments/new?specialty=${specialtyId}`} className="text-sm underline">
         Chọn lại bác sĩ
       </Link>

@@ -9,7 +9,10 @@ import { Field } from "@/components/ui/field";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
-import { bookAppointmentAction, type BookingValues } from "./actions";
+import type { FormState } from "@/lib/form";
+
+export type BookingValues = { profileId: string; symptomsNote: string };
+export type BookingFormState = FormState<BookingValues>;
 
 function dayLabel(date: string): string {
   const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
@@ -20,10 +23,12 @@ type Props = {
   doctor: DoctorDirectoryEntry;
   slots: DaySlots[];
   profiles: ProfileSummary[];
+  action: (previous: BookingFormState, formData: FormData) => Promise<BookingFormState>;
+  emptyProfilesMessage: string;
 };
 
-export function BookingForm({ doctor, slots, profiles }: Props) {
-  const [state, formAction] = useActionState(bookAppointmentAction, {
+export function BookingForm({ doctor, slots, profiles, action, emptyProfilesMessage }: Props) {
+  const [state, formAction] = useActionState(action, {
     message: "",
     errors: {},
     values: { profileId: "", symptomsNote: "" },
@@ -57,11 +62,7 @@ export function BookingForm({ doctor, slots, profiles }: Props) {
             ))}
           </NativeSelect>
           {errorText("profileId")}
-          {profiles.length === 0 && (
-            <p className="text-sm text-muted-foreground">
-              Chỉ chủ hồ sơ mới đặt được lịch. Vui lòng thêm hồ sơ trước.
-            </p>
-          )}
+          {profiles.length === 0 && <p className="text-sm text-muted-foreground">{emptyProfilesMessage}</p>}
         </Field>
         <Field>
           <Label htmlFor={fieldId("symptomsNote")}>Ghi chú triệu chứng (không bắt buộc)</Label>
