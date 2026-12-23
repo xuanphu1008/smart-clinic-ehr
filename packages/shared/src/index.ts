@@ -12,6 +12,7 @@ export {
   POLICY_VERSION,
   recordHealthConsent,
   registerSchema,
+  todayInVietnam,
 } from './auth';
 export type { CurrentUser, RegisterInput } from './auth';
 export {
