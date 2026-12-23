@@ -1,5 +1,5 @@
-import { type ReactNode, useState } from 'react';
-import { type LayoutChangeEvent, StyleSheet, Text, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { StyleSheet, Text, View } from 'react-native';
 import Animated, { type SharedValue, interpolate, useAnimatedStyle } from 'react-native-reanimated';
 
 import { colors, fonts, shadows } from '../theme';
@@ -10,29 +10,24 @@ export const COVER_ANGLE = 105;
 const FLIP_POINT = 90 / COVER_ANGLE;
 
 type BookProps = {
+  width: number;
+  height: number;
   flip: SharedValue<number>;
   unlock: SharedValue<number>;
   pages: ReactNode;
-  cover: ReactNode;
 };
 
-export function Book({ flip, unlock, pages, cover }: BookProps) {
-  const [size, setSize] = useState({ width: 0, height: 0 });
-  const onLayout = (event: LayoutChangeEvent) => {
-    const { width, height } = event.nativeEvent.layout;
-    setSize({ width, height });
-  };
+export function Book({ width, height, flip, unlock, pages }: BookProps) {
   const coverStyle = useAnimatedStyle(() => ({
-    transform: [{ perspective: 1200 }, { rotateY: `${-COVER_ANGLE * flip.value}deg` }],
+    transform: [{ perspective: 1400 }, { rotateY: `${-COVER_ANGLE * flip.value}deg` }],
   }));
   const insideStyle = useAnimatedStyle(() => ({ opacity: flip.value > FLIP_POINT ? 1 : 0 }));
-  const sweepStyle = useAnimatedStyle(() => ({ opacity: interpolate(flip.value, [0, 0.35, 1], [0.45, 0.25, 0]) }));
-  const ready = size.width > 0;
+  const sweepStyle = useAnimatedStyle(() => ({ opacity: interpolate(flip.value, [0, 0.35, 1], [0.3, 0.16, 0]) }));
 
   return (
-    <View style={styles.book} onLayout={onLayout}>
+    <View style={{ width, height }}>
       <View style={styles.ribbon} />
-      {[8, 6, 4, 2].map((offset) => (
+      {[3, 1.5].map((offset) => (
         <View key={offset} style={[styles.sheet, { transform: [{ translateX: offset }, { translateY: offset }] }]} />
       ))}
       <View style={styles.page}>
@@ -40,58 +35,51 @@ export function Book({ flip, unlock, pages, cover }: BookProps) {
         <Animated.View pointerEvents="none" style={[styles.sweep, sweepStyle]} />
       </View>
       <Animated.View style={[styles.cover, coverStyle]}>
-        <View style={styles.leather}>{ready && <Leather width={size.width} height={size.height} />}</View>
-        <View pointerEvents="none" style={styles.bevel} />
-        <View style={styles.coverContent}>
-          <Text style={styles.title}>Smart Clinic</Text>
-          <Text style={styles.subtitle}>Sổ tay khám bệnh</Text>
-          {cover}
+        <View style={styles.leather}>
+          <Leather width={width} height={height} />
         </View>
-        {ready && <Clasp side="left" top={size.height * 0.24} open={unlock} />}
-        {ready && <Clasp side="right" top={size.height * 0.24} open={unlock} />}
+        <View style={[styles.lettering, { top: height * 0.2 + 76 }]}>
+          <Text allowFontScaling={false} style={styles.title}>
+            Smart Clinic
+          </Text>
+          <Text allowFontScaling={false} style={styles.subtitle}>
+            SỔ TAY KHÁM BỆNH
+          </Text>
+        </View>
+        <Clasp top={height / 2 + 40} open={unlock} />
         <Animated.View pointerEvents="none" style={[styles.inside, insideStyle]} />
       </Animated.View>
     </View>
   );
 }
 
-const corners = { borderTopLeftRadius: 8, borderBottomLeftRadius: 8, borderTopRightRadius: 22, borderBottomRightRadius: 22 };
+const corners = { borderTopLeftRadius: 4, borderBottomLeftRadius: 4, borderTopRightRadius: 14, borderBottomRightRadius: 14 };
 
 const styles = StyleSheet.create({
-  book: { flex: 1 },
   ribbon: {
     position: 'absolute',
-    left: 56,
-    bottom: -30,
-    width: 18,
-    height: 60,
-    backgroundColor: colors.error,
-    borderBottomLeftRadius: 2,
-    borderBottomRightRadius: 9,
-    boxShadow: shadows.raised,
+    left: 48,
+    bottom: -22,
+    width: 9,
+    height: 44,
+    backgroundColor: colors.ribbon,
+    borderBottomLeftRadius: 1,
+    borderBottomRightRadius: 5,
   },
-  sheet: {
-    ...StyleSheet.absoluteFill,
-    ...corners,
-    backgroundColor: colors.paper,
-    borderWidth: 1,
-    borderColor: colors.paperEdge,
-  },
+  sheet: { ...StyleSheet.absoluteFill, ...corners, backgroundColor: colors.paperEdge, borderWidth: 0.5, borderColor: '#D8D1C0' },
   page: { ...StyleSheet.absoluteFill, ...corners, backgroundColor: colors.paper, overflow: 'hidden', boxShadow: shadows.book },
-  sweep: { ...StyleSheet.absoluteFill, backgroundColor: '#3A2A18' },
+  sweep: { ...StyleSheet.absoluteFill, backgroundColor: colors.ink },
   cover: { ...StyleSheet.absoluteFill, transformOrigin: 'left center' },
   leather: { ...StyleSheet.absoluteFill, ...corners, overflow: 'hidden' },
-  bevel: { ...StyleSheet.absoluteFill, ...corners, boxShadow: shadows.bevel },
-  coverContent: { flex: 1, paddingTop: 36, paddingBottom: 24, paddingLeft: 44, paddingRight: 30 },
+  lettering: { position: 'absolute', left: 20, right: 0, alignItems: 'center', gap: 10 },
   title: {
-    fontFamily: fonts.accent,
-    fontSize: 34,
-    color: colors.green,
-    textAlign: 'center',
-    textShadowColor: 'rgba(255,255,255,0.85)',
-    textShadowOffset: { width: 0, height: 1.5 },
-    textShadowRadius: 1,
+    fontFamily: fonts.display,
+    fontSize: 32,
+    color: colors.onCover,
+    textShadowColor: 'rgba(0,0,0,0.30)',
+    textShadowOffset: { width: 0, height: -0.7 },
+    textShadowRadius: 0.5,
   },
-  subtitle: { fontFamily: fonts.medium, fontSize: 16, color: colors.green, textAlign: 'center' },
+  subtitle: { fontFamily: fonts.medium, fontSize: 13, letterSpacing: 3, color: colors.onCover },
   inside: { ...StyleSheet.absoluteFill, ...corners, backgroundColor: colors.paperEdge },
 });

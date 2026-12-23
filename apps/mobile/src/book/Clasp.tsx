@@ -1,84 +1,55 @@
-import {
-  Canvas,
-  Circle,
-  DashPathEffect,
-  LinearGradient,
-  Path,
-  RadialGradient,
-  Rect,
-  Shadow,
-  vec,
-} from '@shopify/react-native-skia';
+import { Canvas, Circle, Group, Line, LinearGradient, Path, Shadow, rect, rrect, vec } from '@shopify/react-native-skia';
 import { StyleSheet } from 'react-native';
 import Animated, { type SharedValue, useAnimatedStyle } from 'react-native-reanimated';
 
 import { colors } from '../theme';
 
-const WIDTH = 78;
-const HEIGHT = 46;
-const BLEED = 10;
-const OVERHANG = 16;
+const WIDTH = 48;
+const HEIGHT = 28;
+const BLEED = 8;
+const OVERHANG = 9;
+const FOLD = BLEED + WIDTH - OVERHANG;
+const SNAP = { x: BLEED + 14, y: BLEED + HEIGHT / 2, r: 6 };
+const STRAP = `M ${BLEED + WIDTH - 4} ${BLEED} H ${BLEED + 14} A 14 14 0 0 0 ${BLEED + 14} ${BLEED + HEIGHT} H ${BLEED + WIDTH - 4} Q ${BLEED + WIDTH} ${BLEED + HEIGHT} ${BLEED + WIDTH} ${BLEED + HEIGHT - 4} V ${BLEED + 4} Q ${BLEED + WIDTH} ${BLEED} ${BLEED + WIDTH - 4} ${BLEED} Z`;
 
-function strapPath(side: 'left' | 'right', inset: number) {
-  const top = BLEED + inset;
-  const bottom = BLEED + HEIGHT - inset;
-  const radius = (bottom - top) / 2;
-  const flat = side === 'left' ? BLEED + inset : BLEED + WIDTH - inset;
-  const round = side === 'left' ? BLEED + WIDTH - inset - radius : BLEED + inset + radius;
-  const corner = side === 'left' ? 5 : -5;
-  const sweep = side === 'left' ? 1 : 0;
-  return `M ${flat + corner} ${top} H ${round} A ${radius} ${radius} 0 0 ${sweep} ${round} ${bottom} H ${flat + corner} Q ${flat} ${bottom} ${flat} ${bottom - 5} V ${top + 5} Q ${flat} ${top} ${flat + corner} ${top} Z`;
-}
-
-export function Clasp({ side, top, open }: { side: 'left' | 'right'; top: number; open: SharedValue<number> }) {
-  const direction = side === 'left' ? -1 : 1;
+export function Clasp({ top, open }: { top: number; open: SharedValue<number> }) {
   const animatedStyle = useAnimatedStyle(() => ({
-    opacity: 1 - open.value * 0.9,
-    transform: [{ translateX: direction * open.value * 34 }],
+    opacity: 1 - open.value,
+    transform: [{ translateX: open.value * 18 }],
   }));
-  const foldX = side === 'left' ? BLEED + OVERHANG : BLEED + WIDTH - OVERHANG;
-  const snapX = side === 'left' ? BLEED + WIDTH - 23 : BLEED + 23;
-  const snapY = BLEED + HEIGHT / 2;
 
   return (
-    <Animated.View
-      pointerEvents="none"
-      style={[styles.clasp, { top: top - BLEED, [side]: -OVERHANG - BLEED }, animatedStyle]}
-    >
+    <Animated.View pointerEvents="none" style={[styles.clasp, { top: top - HEIGHT / 2 - BLEED }, animatedStyle]}>
       <Canvas style={StyleSheet.absoluteFill}>
-        <Path path={strapPath(side, 0)}>
-          <LinearGradient
-            start={vec(0, BLEED)}
-            end={vec(0, BLEED + HEIGHT)}
-            colors={['#A87C54', colors.strap, colors.strapShade]}
-          />
-          <Shadow dx={0} dy={4} blur={4} color="rgba(40,25,10,0.45)" />
+        <Path path={STRAP} color={colors.cognac}>
+          <Shadow dx={1} dy={2} blur={3} color="rgba(20,28,23,0.30)" />
         </Path>
-        <Path path={strapPath(side, 5)} style="stroke" strokeWidth={1.3} color="#EAD9BD">
-          <DashPathEffect intervals={[4, 3]} />
-        </Path>
-        <Rect x={foldX - 5} y={BLEED} width={10} height={HEIGHT}>
+        <Line p1={vec(BLEED + 12, BLEED + 1)} p2={vec(BLEED + WIDTH - 4, BLEED + 1)} strokeWidth={1} color="rgba(255,240,220,0.22)" />
+        <Line p1={vec(FOLD, BLEED)} p2={vec(FOLD, BLEED + HEIGHT)} strokeWidth={1} color="rgba(30,18,8,0.30)" />
+        <Circle cx={SNAP.x} cy={SNAP.y} r={SNAP.r}>
           <LinearGradient
-            start={vec(foldX - 5, 0)}
-            end={vec(foldX + 5, 0)}
-            colors={['rgba(30,15,5,0)', 'rgba(30,15,5,0.45)', 'rgba(255,235,205,0.4)', 'rgba(255,235,205,0)']}
+            start={vec(SNAP.x - SNAP.r, SNAP.y - SNAP.r)}
+            end={vec(SNAP.x + SNAP.r, SNAP.y + SNAP.r)}
+            colors={[colors.brassLight, colors.brass, colors.brassDark]}
           />
-        </Rect>
-        <Circle cx={snapX} cy={snapY} r={13}>
-          <RadialGradient
-            c={vec(snapX - 4, snapY - 5)}
-            r={19}
-            colors={[colors.copperLight, colors.copper, colors.copperDark]}
-          />
-          <Shadow dx={0} dy={2} blur={2} color="rgba(30,18,5,0.55)" />
+          <Shadow dx={0.5} dy={1} blur={1.5} color="rgba(30,18,5,0.40)" />
         </Circle>
-        <Circle cx={snapX} cy={snapY} r={6.5} style="stroke" strokeWidth={1.4} color={colors.copperDark} />
-        <Circle cx={snapX - 4} cy={snapY - 5} r={2.6} color="rgba(255,255,255,0.85)" />
+        <Group clip={rrect(rect(SNAP.x - SNAP.r, SNAP.y - SNAP.r, SNAP.r * 2, SNAP.r * 2), SNAP.r, SNAP.r)}>
+          {[-3, -1, 1, 3].map((offset) => (
+            <Line
+              key={offset}
+              p1={vec(SNAP.x - SNAP.r, SNAP.y + offset)}
+              p2={vec(SNAP.x + SNAP.r, SNAP.y + offset)}
+              strokeWidth={0.5}
+              color="rgba(255,255,255,0.16)"
+            />
+          ))}
+        </Group>
       </Canvas>
     </Animated.View>
   );
 }
 
 const styles = StyleSheet.create({
-  clasp: { position: 'absolute', width: WIDTH + BLEED * 2, height: HEIGHT + BLEED * 2 },
+  clasp: { position: 'absolute', right: -OVERHANG - BLEED, width: WIDTH + BLEED * 2, height: HEIGHT + BLEED * 2 },
 });

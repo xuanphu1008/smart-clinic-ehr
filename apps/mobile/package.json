@@ -4,7 +4,7 @@
   "main": "index.ts",
   "dependencies": {
     "@expo-google-fonts/be-vietnam-pro": "^0.4.1",
-    "@expo-google-fonts/mali": "^0.4.1",
+    "@expo-google-fonts/lora": "^0.4.2",
     "@react-native-community/datetimepicker": "9.2.1",
     "@shopify/react-native-skia": "2.14.0",
     "@smart-clinic/shared": "*",

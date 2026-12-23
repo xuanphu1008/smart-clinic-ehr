@@ -41,33 +41,24 @@ Không cài: `gesture-handler` (`Pressable` đủ và giữ khả năng tiếp c
 
 ## Bảng thiết kế
 
-**Màu** (chỉ theme Sáng đợt này)
+Bản đầu (bìa xanh nhạt, chỉ khâu, hai khuy, Mali) bị từ chối ngày 2026-12-23. Bản hiện hành theo hướng tối giản, lì mịn:
 
-| Vai trò | Mã | Ghi chú tương phản |
-|---|---|---|
-| Mặt bàn | `#E9DFCF` → `#CDBBA0` (vignette) | nền |
-| Bìa da | `#CFE3D5`, gáy `#A9C6B4` | chữ `#2B624C` 5.3:1 |
-| Giấy | `#FAF8F3` | chữ `#1F2D27` 13.5:1 |
-| Tag da nâu | `#7A5234` | chữ `#FAF8F3` khoảng 6.4:1 |
-| Nút chính trên giấy | `#2B624C`, chữ trắng | 7.1:1 |
-| Lỗi | `#A3423A` trên mẩu giấy kem, không đặt thẳng lên nền nâu | khoảng 5.8:1 |
-| Đồng | `#C69760` | chỉ trang trí, không làm màu chữ |
-
-**Chữ:** Be Vietnam Pro 16/24 nội dung, 22 tiêu đề; Mali chỉ cho tên sổ, lời chào, dấu xác nhận. Mọi vùng bấm ≥48dp.
-
-**Độ sâu và chất liệu**
-
-| Lớp | Thông số ban đầu (chỉnh trên máy thật) |
+| Vai trò | Mã |
 |---|---|
-| Bóng tiếp xúc | `0 2 4 rgba(60,40,20,.35)` |
-| Bóng môi trường | `0 18 40 rgba(60,40,20,.28)` |
-| Bevel mép bìa | inset sáng trên-trái `rgba(255,255,255,.55)`, inset tối dưới-phải `rgba(30,60,45,.25)` |
-| Rãnh gáy | dải gradient tối 14dp và một vệt sáng 1dp |
-| Vân da | Skia fractal noise, độ đục 0.08 |
-| Chỉ khâu | nét 1.5dp, đứt 6/4, cách mép 10dp, có bóng lệch 1dp |
-| Chồng giấy | 4 lớp kem lệch 2dp ở cạnh phải và đáy |
-| Ruy-băng, logo | ruy-băng `#A3423A` thò dưới đáy; chữ "Smart Clinic" dập chìm (bóng trong) viền đồng |
-| Khuy cài | quai da bo tròn vắt từ mép bìa, chỉ khâu quanh quai, nút bấm đồng gradient tròn có đốm highlight và bóng tiếp xúc |
+| Mặt bàn | `#F3F0EA` → `#E8E3D8` |
+| Bìa | `#3F5E4E`, sáng nhất `#466856`, gáy `#355042`, chữ `#F4F1EA` (5.5 đến 7.8:1) |
+| Giấy | `#FCFBF7`, chữ `#1F2D27` |
+| Cognac | `#7C5A41`, chữ `#FAF7F2` (5.8:1) |
+| Đồng mờ, ruy-băng, chồng giấy | `#B08D57`, `#2E4438`, `#EAE4D7` |
+
+- Sổ rộng 79% màn hình, tỷ lệ 0.72, căn giữa; chồng giấy 3dp; ruy-băng 9dp.
+- Bìa trơn: gradient xéo nhẹ, rãnh bản lề, một đường dập chìm; không noise, không chỉ khâu.
+- Một khuy bên phải: tai da mảnh, nút đồng mờ.
+- Chữ: Lora cho tên trên bìa, Be Vietnam Pro cho phần còn lại.
+- Bóng: `1px 2px 4px rgba(30,40,34,.10), 6px 14px 36px rgba(30,40,34,.14)`.
+- Lật bìa: spring 900ms, không nảy.
+
+Các mục Bố cục, Kịch bản và Cấu trúc bên dưới còn nhắc hai khuy, chỉ khâu, vân da và Mali: đọc theo bảng này.
 
 ## Bố cục
 
