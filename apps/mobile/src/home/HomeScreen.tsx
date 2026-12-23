@@ -1,130 +1,151 @@
-import { type CurrentUser, fetchProfiles, GENDER_LABELS, type ProfileSummary, RELATIONSHIP_LABELS } from '@smart-clinic/shared';
-import { useCallback, useEffect, useState } from 'react';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { type Appointment, DAY_OF_WEEK_LABELS, fetchAppointments, todayInVietnam } from '@smart-clinic/shared';
+import { useCallback, useState } from 'react';
+import { ActivityIndicator, Linking, StyleSheet, Text, View } from 'react-native';
 
-import { supabase } from '../lib/supabase';
-import { colors, fonts } from '../theme';
-import { PrimaryButton, TextLink } from '../ui/buttons';
-import { Stagger } from '../ui/Stagger';
+import { formatTime, givenName, relativeDay, weekdayOf } from '../lib/format';
+import { supabase, webUrl } from '../lib/supabase';
+import type { TabParams } from '../nav/Tabs';
+import { useProfiles } from '../profiles/ProfilesProvider';
+import { colors, fonts, radius, space } from '../theme';
+import { PrimaryButton } from '../ui/buttons';
+import { Card, Screen } from '../ui/Card';
+import { LoadError } from '../ui/EmptyState';
+import { Icon, type IconName } from '../ui/Icon';
+import { PressScale } from '../ui/PressScale';
+import { StatusPill } from '../ui/StatusPill';
+import { nextVisit } from '../visits/visits';
 
-const initial = (name: string) => name.trim().split(/\s+/).pop()?.[0]?.toUpperCase() ?? '';
+export function HomeScreen() {
+  const { user, profiles, failed: profilesFailed, reload } = useProfiles();
+  const { navigate } = useNavigation<BottomTabNavigationProp<TabParams>>();
+  const [visits, setVisits] = useState<Appointment[] | null>(null);
+  const [visitsFailed, setVisitsFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
 
-export function HomeScreen({ user }: { user: CurrentUser }) {
-  const insets = useSafeAreaInsets();
-  const [profiles, setProfiles] = useState<ProfileSummary[] | null>(null);
-  const [failed, setFailed] = useState(false);
+  useFocusEffect(reload);
+  useFocusEffect(
+    useCallback(() => {
+      if (!profiles) return;
+      let current = true;
+      fetchAppointments(
+        supabase,
+        profiles.map(({ id }) => id),
+      ).then(
+        (next) => {
+          if (!current) return;
+          setVisits(next);
+          setVisitsFailed(false);
+        },
+        (error) => {
+          if (!current) return;
+          console.warn(error);
+          setVisitsFailed(true);
+        },
+      );
+      return () => {
+        current = false;
+      };
+    }, [profiles, attempt]),
+  );
 
-  const load = useCallback(() => {
-    setFailed(false);
-    fetchProfiles(supabase, user.id).then(setProfiles, (error) => {
-      console.warn(error);
-      setFailed(true);
-    });
-  }, [user.id]);
+  const failed = profilesFailed || visitsFailed;
+  const next = visits && nextVisit(visits, todayInVietnam());
 
-  useEffect(load, [load]);
+  function retry() {
+    reload();
+    setAttempt((count) => count + 1);
+  }
 
   return (
-    <View style={[styles.content, { paddingTop: insets.top + 12, paddingBottom: insets.bottom }]}>
-      <Stagger index={0} style={styles.header}>
+    <Screen title={`Chào ${givenName(user.fullName)}`}>
+      {failed ? <LoadError message="Không tải được lịch khám mới nhất." onRetry={retry} /> : null}
+      {next ? (
+        <NextVisit visit={next} patient={profiles?.find(({ id }) => id === next.profileId)?.fullName ?? ''} />
+      ) : visits ? (
+        <Card dark>
+          <Text style={styles.empty}>Chưa có lịch khám sắp tới</Text>
+          <Text style={styles.onDark}>Lịch khám của cả nhà sẽ hiện ở đây.</Text>
+        </Card>
+      ) : failed ? null : (
+        <ActivityIndicator accessibilityLabel="Đang tải lịch khám" color={colors.ink} style={styles.loading} />
+      )}
+      <PrimaryButton label="Đặt lịch trên trang web" onPress={() => Linking.openURL(`${webUrl}/patient/appointments/new`)} />
+      <View style={styles.shortcuts}>
+        <Shortcut icon="calendar" title="Lịch khám" onPress={() => navigate('Visits')} />
+        <Shortcut icon="heart" title="Sức khỏe" onPress={() => navigate('Health')} />
+      </View>
+    </Screen>
+  );
+}
+
+function NextVisit({ visit, patient }: { visit: Appointment; patient: string }) {
+  const [, month, day] = visit.appointmentDate.split('-');
+  const weekday = DAY_OF_WEEK_LABELS[weekdayOf(visit.appointmentDate)];
+  const relative = relativeDay(visit.appointmentDate, todayInVietnam());
+
+  return (
+    <View accessible>
+      <Card dark>
         <View style={styles.top}>
-          <Text style={styles.overline}>SMART CLINIC</Text>
-          <TextLink label="Đăng xuất" onPress={() => supabase.auth.signOut({ scope: 'local' })} />
+          <Text style={styles.overline}>Lịch khám gần nhất</Text>
+          <StatusPill status={visit.status} />
         </View>
-        <View style={styles.hello}>
-          <Text accessibilityRole="header" style={styles.greeting}>
-            Chào, {user.fullName}
+        <View style={styles.when}>
+          <Text maxFontSizeMultiplier={1.3} style={styles.day}>
+            {day}
           </Text>
-          <Avatar name={user.fullName} />
+          <View style={styles.date}>
+            <Text style={styles.strong}>{relative ? `${relative}, ${weekday}` : weekday}</Text>
+            <Text style={styles.onDark}>Tháng {Number(month)}</Text>
+          </View>
+          <Text maxFontSizeMultiplier={1.3} style={styles.time}>
+            {formatTime(visit.slotStartTime)}
+          </Text>
         </View>
-      </Stagger>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.list}>
-        <Stagger index={1}>
-          <Text style={styles.section}>Hồ sơ gia đình</Text>
-        </Stagger>
-        {failed ? (
-          <View style={styles.state}>
-            <Text style={styles.detail}>Không tải được hồ sơ.</Text>
-            <PrimaryButton label="Thử lại" onPress={load} />
-          </View>
-        ) : !profiles ? (
-          <ActivityIndicator accessibilityLabel="Đang tải hồ sơ" color={colors.ink} />
-        ) : profiles.length === 0 ? (
-          <Text style={styles.detail}>Chưa có hồ sơ nào.</Text>
-        ) : (
-          profiles.map((profile, index) => (
-            <Stagger key={profile.id} index={2 + index}>
-              <View accessible style={styles.card}>
-                <Avatar name={profile.fullName} />
-                <View style={styles.info}>
-                  <Text style={styles.name}>{profile.fullName}</Text>
-                  <View style={styles.meta}>
-                    <Text style={styles.chip}>{RELATIONSHIP_LABELS[profile.relationship]}</Text>
-                    <Text style={styles.detail}>
-                      {GENDER_LABELS[profile.gender]} · {profile.dateOfBirth.split('-').reverse().join('/')}
-                    </Text>
-                  </View>
-                </View>
-              </View>
-            </Stagger>
-          ))
-        )}
-        <Stagger index={3 + (profiles?.length ?? 0)}>
-          <View style={styles.note}>
-            <Text style={styles.noteText}>Đặt lịch khám trên điện thoại đang được hoàn thiện. Hiện bạn có thể đặt lịch trên trang web.</Text>
-          </View>
-        </Stagger>
-      </ScrollView>
+        <View style={styles.rule} />
+        <View>
+          <Text style={styles.onDark}>Người khám</Text>
+          <Text style={styles.strong}>{patient}</Text>
+        </View>
+        <View>
+          <Text style={styles.onDark}>{visit.specialtyName ?? 'Bác sĩ'}</Text>
+          <Text style={styles.strong}>{visit.doctorFullName ?? 'Chưa có tên bác sĩ'}</Text>
+        </View>
+      </Card>
     </View>
   );
 }
 
-function Avatar({ name }: { name: string }) {
+function Shortcut({ icon, title, onPress }: { icon: IconName; title: string; onPress: () => void }) {
   return (
-    <View importantForAccessibility="no-hide-descendants" style={styles.avatar}>
-      <Text maxFontSizeMultiplier={1.2} style={styles.initial}>
-        {initial(name)}
-      </Text>
+    <View style={styles.shortcut}>
+      <PressScale onPress={onPress} style={styles.shortcutCard}>
+        <View style={styles.badge}>
+          <Icon name={icon} color={colors.ink} size={22} />
+        </View>
+        <Text style={styles.shortcutTitle}>{title}</Text>
+      </PressScale>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  content: { flex: 1, paddingHorizontal: 20, backgroundColor: colors.page },
-  header: { gap: 4 },
-  top: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  overline: { fontFamily: fonts.medium, fontSize: 13, letterSpacing: 2.5, color: colors.muted },
-  hello: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  greeting: { flex: 1, fontFamily: fonts.medium, fontSize: 32, lineHeight: 42, letterSpacing: -0.5, color: colors.ink },
-  scroll: { marginHorizontal: -20 },
-  list: { gap: 12, paddingHorizontal: 20, paddingTop: 28, paddingBottom: 24 },
-  section: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink },
-  state: { gap: 12 },
-  card: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 14,
-    padding: 16,
-    borderRadius: 28,
-    backgroundColor: colors.card,
-  },
-  avatar: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.mint },
-  initial: { fontFamily: fonts.bold, fontSize: 18, color: colors.ink },
-  info: { flex: 1, gap: 6 },
-  name: { fontFamily: fonts.bold, fontSize: 17, color: colors.ink },
-  meta: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 8 },
-  chip: {
-    paddingHorizontal: 10,
-    paddingVertical: 2,
-    borderRadius: 10,
-    overflow: 'hidden',
-    backgroundColor: colors.page,
-    fontFamily: fonts.medium,
-    fontSize: 14,
-    color: colors.ink,
-  },
-  detail: { fontFamily: fonts.body, fontSize: 16, color: colors.muted },
-  note: { marginTop: 8, padding: 18, borderRadius: 28, borderWidth: 1, borderStyle: 'dashed', borderColor: colors.muted },
-  noteText: { fontFamily: fonts.body, fontSize: 16, color: colors.muted, textAlign: 'center' },
+  loading: { height: 200 },
+  empty: { fontFamily: fonts.light, fontSize: 32, lineHeight: 44, letterSpacing: -0.5, color: colors.onDeep },
+  onDark: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.onDeepMuted },
+  strong: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 26, color: colors.onDeep },
+  top: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: 8 },
+  overline: { fontFamily: fonts.medium, fontSize: 16, color: colors.mint },
+  when: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', columnGap: 14 },
+  day: { fontFamily: fonts.light, fontSize: 72, lineHeight: 90, letterSpacing: -3, color: colors.onDeep },
+  date: { flex: 1, minWidth: 110 },
+  time: { fontFamily: fonts.light, fontSize: 40, lineHeight: 52, letterSpacing: -1, color: colors.mint },
+  rule: { height: 1, backgroundColor: colors.teal, opacity: 0.45 },
+  shortcuts: { flexDirection: 'row', gap: space.gap },
+  shortcut: { flex: 1 },
+  shortcutCard: { minHeight: 132, justifyContent: 'space-between', gap: 16, padding: 20, borderRadius: radius.card, backgroundColor: colors.card },
+  badge: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.page },
+  shortcutTitle: { fontFamily: fonts.bold, fontSize: 17, lineHeight: 25, color: colors.ink },
 });

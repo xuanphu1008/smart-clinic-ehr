@@ -21,8 +21,9 @@ import { RegisterForm } from './src/auth/RegisterForm';
 import { Sheet } from './src/auth/Sheet';
 import { useBack } from './src/auth/useBack';
 import { Welcome } from './src/auth/Welcome';
-import { HomeScreen } from './src/home/HomeScreen';
 import { supabase } from './src/lib/supabase';
+import { Tabs } from './src/nav/Tabs';
+import { ProfilesProvider } from './src/profiles/ProfilesProvider';
 import { colors } from './src/theme';
 
 const TICK_MS = 240;
@@ -84,7 +85,9 @@ export default function App() {
       <StatusBar style="dark" />
       <View style={styles.root}>
         {phase === 'open' && user ? (
-          <HomeScreen user={user} />
+          <ProfilesProvider key={user.id} user={user}>
+            <Tabs />
+          </ProfilesProvider>
         ) : phase === 'booting' ? (
           <ActivityIndicator accessibilityLabel="Đang mở ứng dụng" color={colors.ink} style={styles.fill} />
         ) : (

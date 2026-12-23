@@ -1,0 +1,23 @@
+import assert from 'node:assert/strict';
+import { test } from 'node:test';
+
+import { formatDate, givenName, initial, relativeDay, weekdayOf } from './format.ts';
+
+test('names use the last word', () => {
+  assert.equal(givenName('  Nguyễn Thị Ngọc Uyển '), 'Uyển');
+  assert.equal(initial('trần ánh'), 'Á');
+  assert.equal(initial(' '), '');
+});
+
+test('dates are read as calendar days whatever the device time zone', () => {
+  assert.equal(formatDate('1990-01-05'), '05/01/1990');
+  assert.equal(weekdayOf('2026-12-24'), 4);
+  assert.equal(weekdayOf('2026-12-27'), 0);
+});
+
+test('only today and tomorrow get a relative name', () => {
+  assert.equal(relativeDay('2026-12-31', '2026-12-31'), 'Hôm nay');
+  assert.equal(relativeDay('2027-01-01', '2026-12-31'), 'Ngày mai');
+  assert.equal(relativeDay('2027-01-02', '2026-12-31'), '');
+  assert.equal(relativeDay('2026-12-30', '2026-12-31'), '');
+});
