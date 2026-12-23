@@ -38,12 +38,13 @@ export function Book({ width, height, open, flip, unlock, tiltX, tiltY, pages }:
     if (reduced) return { opacity: 1 - flip.value };
     const angle = COVER_ANGLE * flip.value;
     return {
-      opacity: interpolate(angle, [90, 125], [1, 0], Extrapolation.CLAMP),
+      opacity: interpolate(angle, [90, 110], [1, 0], Extrapolation.CLAMP),
       transform: [{ perspective: PERSPECTIVE }, { rotateY: `${-angle}deg` }, { scale: 1 + LIFT * Math.sin(Math.PI * flip.value) }],
     };
   });
   const frontStyle = useAnimatedStyle(() => ({ opacity: !reduced && flip.value > 0.5 ? 0 : 1 }));
   const insideStyle = useAnimatedStyle(() => ({ opacity: !reduced && flip.value > 0.5 ? 1 : 0 }));
+  const boardStyle = useAnimatedStyle(() => ({ opacity: interpolate(flip.value, [0, 0.2], [0, 1], Extrapolation.CLAMP) }));
   const sweepStyle = useAnimatedStyle(() => {
     const angle = Math.PI * flip.value;
     const edge = (width * Math.cos(angle) * PERSPECTIVE) / (PERSPECTIVE - width * Math.sin(angle));
@@ -56,6 +57,7 @@ export function Book({ width, height, open, flip, unlock, tiltX, tiltY, pages }:
   return (
     <Animated.View style={[{ width, height }, frameStyle]}>
       <Animated.View style={[styles.ambient, ambientStyle]} />
+      <Animated.View style={[styles.board, boardStyle]} />
       <Ribbon />
       <View style={styles.contact} />
       <PaperStack width={width} height={height} />
@@ -89,6 +91,19 @@ const corners = { borderTopLeftRadius: 4, borderBottomLeftRadius: 4, borderTopRi
 
 const styles = StyleSheet.create({
   ambient: { ...StyleSheet.absoluteFill, ...corners, boxShadow: shadows.ambient },
+  board: {
+    position: 'absolute',
+    left: -3,
+    top: -4,
+    right: -9,
+    bottom: -9,
+    borderTopLeftRadius: 6,
+    borderBottomLeftRadius: 6,
+    borderTopRightRadius: 18,
+    borderBottomRightRadius: 18,
+    backgroundColor: colors.cover,
+    boxShadow: shadows.contact,
+  },
   contact: { ...StyleSheet.absoluteFill, ...corners, boxShadow: shadows.contact },
   page: { ...StyleSheet.absoluteFill, ...corners, backgroundColor: colors.paper, overflow: 'hidden' },
   sweep: {
@@ -111,5 +126,5 @@ const styles = StyleSheet.create({
     letterSpacing: 3,
     color: colors.onCover,
   },
-  inside: { ...StyleSheet.absoluteFill, ...corners, backgroundColor: colors.paperEdge },
+  inside: { ...StyleSheet.absoluteFill, ...corners, backgroundColor: colors.spine },
 });

@@ -18,8 +18,8 @@ export function Paper({ width, height }: { width: number; height: number }) {
         <LinearGradient
           start={vec(0, 0)}
           end={vec(GUTTER, 0)}
-          colors={['rgba(30,40,34,0.17)', 'rgba(30,40,34,0.075)', 'rgba(30,40,34,0.025)', 'rgba(30,40,34,0)']}
-          positions={[0, 0.22, 0.55, 1]}
+          colors={['rgba(30,40,34,0.10)', 'rgba(30,40,34,0.035)', 'rgba(30,40,34,0)']}
+          positions={[0, 0.45, 1]}
         />
       </Rect>
     </Canvas>
