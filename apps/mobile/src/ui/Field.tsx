@@ -13,7 +13,7 @@ export function Field({ label, icon, error, secret, ...input }: FieldProps) {
 
   return (
     <Labelled label={label} error={error}>
-      <View style={[fieldStyles.box, focused && fieldStyles.focused, !!error && fieldStyles.invalid]}>
+      <View style={[fieldStyles.box, focused && fieldStyles.focused, !!error && fieldStyles.invalid, input.multiline && fieldStyles.tall]}>
         <Icon name={icon} color={focused ? colors.ink : colors.muted} />
         <TextInput
           accessibilityLabel={label}
@@ -22,7 +22,7 @@ export function Field({ label, icon, error, secret, ...input }: FieldProps) {
           secureTextEntry={secret && hidden}
           onFocus={() => setFocused(true)}
           onBlur={() => setFocused(false)}
-          style={fieldStyles.input}
+          style={[fieldStyles.input, input.multiline && fieldStyles.tallInput]}
           {...input}
         />
         {secret ? (
@@ -62,6 +62,8 @@ export const fieldStyles = StyleSheet.create({
   focused: { borderWidth: 2, borderColor: colors.ink, paddingHorizontal: 15 },
   invalid: { borderColor: colors.danger },
   input: { flex: 1, height: 52, padding: 0, fontFamily: fonts.body, fontSize: 16, color: colors.ink },
+  tall: { height: undefined, minHeight: 128, alignItems: 'flex-start', paddingTop: 16, paddingBottom: 12 },
+  tallInput: { height: undefined, minHeight: 96, lineHeight: 24, textAlignVertical: 'top' },
   eye: { width: 48, height: 48, marginRight: -12, alignItems: 'center', justifyContent: 'center' },
   error: { fontFamily: fonts.medium, fontSize: 16, color: colors.danger },
 });

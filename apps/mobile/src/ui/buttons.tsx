@@ -1,4 +1,5 @@
-import { StyleSheet, Text } from 'react-native';
+import { useNavigation } from '@react-navigation/native';
+import { StyleSheet, Text, View } from 'react-native';
 
 import { colors, fonts, radius } from '../theme';
 import { Icon, type IconName } from './Icon';
@@ -31,6 +32,29 @@ export function DangerButton({ label, onPress, disabled }: ButtonProps) {
   );
 }
 
+export function RoundButton({ label, icon, primary, onPress, disabled }: ButtonProps & { icon: IconName; primary?: boolean }) {
+  return (
+    <PressScale
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.round, primary ? styles.primary : styles.secondary, disabled && styles.disabled]}
+    >
+      <Icon name={icon} color={colors.ink} size={24} />
+    </PressScale>
+  );
+}
+
+export function BackButton({ disabled }: { disabled?: boolean }) {
+  const { goBack } = useNavigation();
+  return (
+    <View style={styles.back}>
+      <RoundButton icon="back" label="Quay lại" onPress={goBack} disabled={disabled} />
+    </View>
+  );
+}
+
 export function TextLink({ label, onPress, disabled }: ButtonProps) {
   return (
     <PressScale accessibilityRole="link" disabled={disabled} onPress={onPress} style={styles.link}>
@@ -51,6 +75,8 @@ export function SwitchLine({ question, action, onPress, disabled }: { question: 
 
 const styles = StyleSheet.create({
   button: { minHeight: 60, flexDirection: 'row', gap: 10, paddingHorizontal: 24, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  back: { alignSelf: 'flex-start' },
+  round: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
   primary: { backgroundColor: colors.mint },
   secondary: { backgroundColor: colors.card },
   danger: { backgroundColor: colors.danger },

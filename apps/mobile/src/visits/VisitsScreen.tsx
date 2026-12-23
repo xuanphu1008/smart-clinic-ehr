@@ -8,7 +8,7 @@ import { useProfiles, useReloadOnFocus } from '../profiles/ProfilesProvider';
 import { ProfileSwitcher } from '../profiles/ProfileSwitcher';
 import { colors, fonts, radius, space } from '../theme';
 import { Avatar } from '../ui/Avatar';
-import { PrimaryButton } from '../ui/buttons';
+import { PrimaryButton, RoundButton } from '../ui/buttons';
 import { Screen, Section } from '../ui/Card';
 import { EmptyState, LoadError } from '../ui/EmptyState';
 import { PressScale } from '../ui/PressScale';
@@ -34,7 +34,7 @@ export function VisitsScreen() {
   const open = (visit: Appointment) => navigate('Ticket', { appointmentId: visit.id });
 
   return (
-    <Screen title="Lịch khám" caption={selected && `Hồ sơ của ${selected.fullName}`}>
+    <Screen title="Lịch khám" caption={selected && `Hồ sơ của ${selected.fullName}`} action={<RoundButton primary icon="plus" label="Đặt lịch khám" onPress={() => navigate('Specialties')} />}>
       <ProfileSwitcher />
       {failed ? <LoadError message="Không tải được lịch khám mới nhất." onRetry={reload} /> : null}
       {!mine && !failed ? <ActivityIndicator accessibilityLabel="Đang tải lịch khám" color={colors.ink} style={styles.loading} /> : null}

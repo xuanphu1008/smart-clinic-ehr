@@ -1,9 +1,13 @@
 import { type BottomTabNavigationProp, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { type CompositeNavigationProp, DefaultTheme, NavigationContainer, type NavigatorScreenParams } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
+import type { DoctorDirectoryEntry, Specialty } from '@smart-clinic/shared';
 import { StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
+import { DoctorScreen } from '../booking/DoctorScreen';
+import { SlotScreen } from '../booking/SlotScreen';
+import { SpecialtyScreen } from '../booking/SpecialtyScreen';
 import { HomeScreen } from '../home/HomeScreen';
 import { FamilyScreen } from '../profiles/FamilyScreen';
 import { useProfiles } from '../profiles/ProfilesProvider';
@@ -17,7 +21,13 @@ import { VisitsScreen } from '../visits/VisitsScreen';
 
 export type TabParams = { Home: undefined; Visits: undefined; Health: undefined; Family: undefined };
 
-export type RootParams = { Main: NavigatorScreenParams<TabParams>; Ticket: { appointmentId: string } };
+export type RootParams = {
+  Main: NavigatorScreenParams<TabParams>;
+  Ticket: { appointmentId: string };
+  Specialties: undefined;
+  Doctors: { specialty: Specialty };
+  Slots: { doctor: DoctorDirectoryEntry };
+};
 
 export type AppNavigation = CompositeNavigationProp<BottomTabNavigationProp<TabParams>, NativeStackNavigationProp<RootParams>>;
 
@@ -78,6 +88,9 @@ export function Tabs() {
       <Stack.Navigator screenOptions={{ headerShown: false }}>
         <Stack.Screen name="Main" component={TabBar} />
         <Stack.Screen name="Ticket" component={TicketScreen} />
+        <Stack.Screen name="Specialties" component={SpecialtyScreen} />
+        <Stack.Screen name="Doctors" component={DoctorScreen} />
+        <Stack.Screen name="Slots" component={SlotScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

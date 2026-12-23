@@ -1,17 +1,15 @@
-import { type RouteProp, useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
+import { type RouteProp, useFocusEffect, useRoute } from '@react-navigation/native';
 import { todayInVietnam } from '@smart-clinic/shared';
 import { useCallback, useState } from 'react';
 import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
-import type { AppNavigation, RootParams } from '../nav/Tabs';
+import type { RootParams } from '../nav/Tabs';
 import { useProfiles } from '../profiles/ProfilesProvider';
 import { colors, fonts, radius } from '../theme';
-import { SecondaryButton } from '../ui/buttons';
+import { BackButton, SecondaryButton } from '../ui/buttons';
 import { Screen } from '../ui/Card';
 import { EmptyState, LoadError } from '../ui/EmptyState';
-import { Icon } from '../ui/Icon';
-import { PressScale } from '../ui/PressScale';
 import { StatusPill } from '../ui/StatusPill';
 import { CancelSheet } from './CancelSheet';
 import { isUpcoming } from './visits';
@@ -21,7 +19,6 @@ const POLL_MS = 5000;
 
 export function TicketScreen() {
   const { params } = useRoute<RouteProp<RootParams, 'Ticket'>>();
-  const { goBack } = useNavigation<AppNavigation>();
   const { profiles, visits, failed, reload } = useProfiles();
   const [cancelling, setCancelling] = useState(false);
 
@@ -51,9 +48,7 @@ export function TicketScreen() {
       title="Phiếu khám"
       top={
         <View style={styles.top}>
-          <PressScale accessibilityLabel="Quay lại" onPress={goBack} style={styles.back}>
-            <Icon name="back" color={colors.ink} size={24} />
-          </PressScale>
+          <BackButton />
           <View>{visit ? <StatusPill status={visit.status} /> : null}</View>
         </View>
       }
@@ -120,7 +115,6 @@ function Note({ label, text }: { label: string; text: string }) {
 
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  back: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
   loading: { height: 240 },
   ticket: { overflow: 'hidden', borderRadius: 36, backgroundColor: colors.card },
   stub: { alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },

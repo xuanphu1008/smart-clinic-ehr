@@ -1,3 +1,4 @@
+import type { ProfileSummary } from '@smart-clinic/shared';
 import { useRef } from 'react';
 import { ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 
@@ -10,19 +11,32 @@ import { useProfiles } from './ProfilesProvider';
 
 export function ProfileSwitcher() {
   const { profiles, selected, select } = useProfiles();
-  const list = useRef<ScrollViewInstance>(null);
   if (!profiles || !selected) return null;
+  return <ProfilePills profiles={profiles} selectedId={selected.id} onSelect={select} describe={(name) => `Xem hồ sơ của ${name}`} />;
+}
+
+type ProfilePillsProps = {
+  profiles: ProfileSummary[];
+  selectedId: string;
+  disabled?: boolean;
+  onSelect: (id: string) => void;
+  describe: (name: string) => string;
+};
+
+export function ProfilePills({ profiles, selectedId, disabled, onSelect, describe }: ProfilePillsProps) {
+  const list = useRef<ScrollViewInstance>(null);
 
   return (
     <ScrollView ref={list} horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.row}>
       {profiles.map((profile) => {
-        const active = profile.id === selected.id;
+        const active = profile.id === selectedId;
         return (
           <View key={profile.id} onLayout={({ nativeEvent }) => active && list.current?.scrollTo({ x: nativeEvent.layout.x - space.edge })}>
             <PressScale
-              accessibilityLabel={`Xem hồ sơ của ${profile.fullName}`}
-              accessibilityState={{ selected: active }}
-              onPress={() => select(profile.id)}
+              accessibilityLabel={describe(profile.fullName)}
+              accessibilityState={{ selected: active, disabled }}
+              disabled={disabled}
+              onPress={() => onSelect(profile.id)}
               style={[styles.pill, active && styles.active]}
             >
               <Avatar name={profile.fullName} size={44} tone={active ? 'mint' : 'page'} />

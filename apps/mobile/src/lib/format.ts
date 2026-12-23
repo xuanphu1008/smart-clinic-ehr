@@ -6,6 +6,8 @@ export const formatDate = (date: string) => date.split('-').reverse().join('/');
 
 export const formatTime = (time: string) => time.slice(0, 5);
 
+export const formatMoney = (amount: number) => `${String(amount).replace(/\B(?=(\d{3})+$)/g, '.')} đồng`;
+
 export const weekdayOf = (date: string) => new Date(`${date}T00:00:00Z`).getUTCDay();
 
 export function relativeDay(date: string, today: string) {

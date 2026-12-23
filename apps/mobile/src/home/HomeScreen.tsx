@@ -1,9 +1,8 @@
 import { useNavigation } from '@react-navigation/native';
 import { type Appointment, DAY_OF_WEEK_LABELS, type ProfileSummary, todayInVietnam } from '@smart-clinic/shared';
-import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { givenName, relativeDay, weekdayOf } from '../lib/format';
-import { webUrl } from '../lib/supabase';
 import type { AppNavigation } from '../nav/Tabs';
 import { useProfiles, useReloadOnFocus } from '../profiles/ProfilesProvider';
 import { colors, fonts, radius, space } from '../theme';
@@ -56,7 +55,7 @@ export function HomeScreen() {
       ) : failed ? null : (
         <ActivityIndicator accessibilityLabel="Đang tải lịch khám" color={colors.ink} style={styles.loading} />
       )}
-      <PrimaryButton icon="plus" label="Đặt lịch trên trang web" onPress={() => Linking.openURL(`${webUrl}/patient/appointments/new`)} />
+      <PrimaryButton icon="plus" label="Đặt lịch khám" onPress={() => navigate('Specialties')} />
       {visits && profiles && profiles.length > 1 ? (
         <Section title="Cả nhà">
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.row}>

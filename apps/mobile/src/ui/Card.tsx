@@ -18,21 +18,24 @@ export function Rings() {
   );
 }
 
-export function Screen({ title, caption, top, children }: { title: string; caption?: string; top?: ReactNode; children: ReactNode }) {
+export function Screen({ title, caption, top, action, children }: { title: string; caption?: string; top?: ReactNode; action?: ReactNode; children: ReactNode }) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.page, { paddingTop: insets.top }]}>
-      <ScrollView contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + dock.height + dock.gap + 24 }]}>
+      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + dock.height + dock.gap + 24 }]}>
         {top}
         <View style={styles.heading}>
-          {caption ? (
-            <Text accessibilityLiveRegion="polite" style={styles.caption}>
-              {caption}
+          <View style={styles.headingText}>
+            {caption ? (
+              <Text accessibilityLiveRegion="polite" style={styles.caption}>
+                {caption}
+              </Text>
+            ) : null}
+            <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={styles.title}>
+              {title}
             </Text>
-          ) : null}
-          <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={styles.title}>
-            {title}
-          </Text>
+          </View>
+          {action}
         </View>
         {children}
       </ScrollView>
@@ -74,7 +77,8 @@ const styles = StyleSheet.create({
   rings: { position: 'absolute', top: 0, right: 0, width: '100%', maxWidth: 360, aspectRatio: 1 },
   page: { flex: 1, backgroundColor: colors.page },
   content: { gap: space.gap, paddingHorizontal: space.edge, paddingTop: space.edge },
-  heading: { marginBottom: 8 },
+  heading: { flexDirection: 'row', alignItems: 'flex-end', gap: space.gap, marginBottom: 8 },
+  headingText: { flex: 1 },
   caption: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.muted },
   title: { marginLeft: -2, fontFamily: fonts.body, fontSize: 48, lineHeight: 60, letterSpacing: -2, color: colors.ink },
   section: { gap: space.gap, marginTop: 20 },
