@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { nextVisit } from './visits.ts';
+import { nextVisit, splitVisits } from './visits.ts';
 
 const visit = (id: string, appointmentDate: string, slotStartTime: string, status = 'CONFIRMED') =>
   ({ id, appointmentDate, slotStartTime, status }) as Parameters<typeof nextVisit>[0][number];
@@ -24,4 +24,19 @@ test('finished, cancelled and missed visits are not upcoming', () => {
   const visits = ['COMPLETED', 'CANCELLED', 'NO_SHOW', 'PENDING'].map((status) => visit(status, '2026-12-25', '08:00:00', status));
   assert.equal(nextVisit(visits, '2026-12-24'), undefined);
   assert.equal(nextVisit([], '2026-12-24'), undefined);
+});
+
+test('splits visits into upcoming first-to-last and past last-to-first', () => {
+  const { upcoming, past } = splitVisits(
+    [
+      visit('old', '2026-11-01', '08:00:00', 'COMPLETED'),
+      visit('far', '2026-12-30', '08:00:00'),
+      visit('cancelled', '2026-12-28', '08:00:00', 'CANCELLED'),
+      visit('near', '2026-12-24', '15:00:00', 'CHECKED_IN'),
+      visit('stale', '2026-12-20', '08:00:00'),
+    ],
+    '2026-12-24',
+  );
+  assert.deepEqual(upcoming.map(({ id }) => id), ['near', 'far']);
+  assert.deepEqual(past.map(({ id }) => id), ['cancelled', 'stale', 'old']);
 });

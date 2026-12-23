@@ -4,8 +4,14 @@ const UPCOMING: Appointment['status'][] = ['CONFIRMED', 'CHECKED_IN', 'IN_CONSUL
 
 const startOf = (visit: Appointment) => `${visit.appointmentDate}T${visit.slotStartTime}`;
 
-export function nextVisit(visits: Appointment[], today: string): Appointment | undefined {
-  return visits
-    .filter((visit) => UPCOMING.includes(visit.status) && visit.appointmentDate >= today)
-    .sort((a, b) => startOf(a).localeCompare(startOf(b)))[0];
+export const isUpcoming = (visit: Appointment, today: string) => UPCOMING.includes(visit.status) && visit.appointmentDate >= today;
+
+export function splitVisits(visits: Appointment[], today: string) {
+  const ordered = [...visits].sort((a, b) => startOf(a).localeCompare(startOf(b)));
+  return {
+    upcoming: ordered.filter((visit) => isUpcoming(visit, today)),
+    past: ordered.filter((visit) => !isUpcoming(visit, today)).reverse(),
+  };
 }
+
+export const nextVisit = (visits: Appointment[], today: string): Appointment | undefined => splitVisits(visits, today).upcoming[0];

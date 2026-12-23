@@ -1,5 +1,6 @@
-import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { DefaultTheme, NavigationContainer } from '@react-navigation/native';
+import { type BottomTabNavigationProp, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
+import { type CompositeNavigationProp, DefaultTheme, NavigationContainer, type NavigatorScreenParams } from '@react-navigation/native';
+import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import { StyleSheet, Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -11,10 +12,17 @@ import { colors, dock, fonts, space } from '../theme';
 import { Screen } from '../ui/Card';
 import { EmptyState } from '../ui/EmptyState';
 import { Icon, type IconName } from '../ui/Icon';
+import { TicketScreen } from '../visits/TicketScreen';
+import { VisitsScreen } from '../visits/VisitsScreen';
 
 export type TabParams = { Home: undefined; Visits: undefined; Health: undefined; Family: undefined };
 
+export type RootParams = { Main: NavigatorScreenParams<TabParams>; Ticket: { appointmentId: string } };
+
+export type AppNavigation = CompositeNavigationProp<BottomTabNavigationProp<TabParams>, NativeStackNavigationProp<RootParams>>;
+
 const Tab = createBottomTabNavigator<TabParams>();
+const Stack = createNativeStackNavigator<RootParams>();
 
 const TABS: Record<keyof TabParams, { title: string; icon: IconName }> = {
   Home: { title: 'Trang chủ', icon: 'home' },
@@ -25,57 +33,52 @@ const TABS: Record<keyof TabParams, { title: string; icon: IconName }> = {
 
 const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: colors.page } };
 
-const BUILDING = 'Tính năng đang được xây dựng';
-
-const viewing = (name?: string) => name && `Hồ sơ của ${name}`;
-
-function VisitsScreen() {
+function HealthScreen() {
   const { selected } = useProfiles();
   return (
-    <Screen title="Lịch khám" caption={viewing(selected?.fullName)}>
+    <Screen title="Sức khỏe" caption={selected && `Hồ sơ của ${selected.fullName}`}>
       <ProfileSwitcher />
-      <EmptyState title={BUILDING} detail="Hiện bạn có thể xem danh sách lịch khám trên trang web." />
+      <EmptyState title="Tính năng đang được xây dựng" detail="Hiện bạn có thể xem dị ứng và bệnh nền trên trang web." />
     </Screen>
   );
 }
 
-function HealthScreen() {
-  const { selected } = useProfiles();
+function TabBar() {
+  const { bottom } = useSafeAreaInsets();
   return (
-    <Screen title="Sức khỏe" caption={viewing(selected?.fullName)}>
-      <ProfileSwitcher />
-      <EmptyState title={BUILDING} detail="Hiện bạn có thể xem dị ứng và bệnh nền trên trang web." />
-    </Screen>
+    <Tab.Navigator
+      screenOptions={({ route }) => ({
+        headerShown: false,
+        title: TABS[route.name].title,
+        tabBarStyle: [styles.dock, { bottom: bottom + dock.gap }],
+        tabBarItemStyle: styles.item,
+        tabBarActiveBackgroundColor: colors.mint,
+        tabBarIconStyle: styles.iconBox,
+        tabBarIcon: ({ focused }) => (
+          <Icon name={TABS[route.name].icon} color={focused ? colors.ink : colors.muted} size={24} />
+        ),
+        tabBarLabel: ({ focused }) => (
+          <Text allowFontScaling={false} numberOfLines={1} style={[styles.label, focused && styles.focusedLabel]}>
+            {TABS[route.name].title}
+          </Text>
+        ),
+      })}
+    >
+      <Tab.Screen name="Home" component={HomeScreen} />
+      <Tab.Screen name="Visits" component={VisitsScreen} />
+      <Tab.Screen name="Health" component={HealthScreen} />
+      <Tab.Screen name="Family" component={FamilyScreen} />
+    </Tab.Navigator>
   );
 }
 
 export function Tabs() {
-  const { bottom } = useSafeAreaInsets();
   return (
     <NavigationContainer theme={theme}>
-      <Tab.Navigator
-        screenOptions={({ route }) => ({
-          headerShown: false,
-          title: TABS[route.name].title,
-          tabBarStyle: [styles.dock, { bottom: bottom + dock.gap }],
-          tabBarItemStyle: styles.item,
-          tabBarActiveBackgroundColor: colors.mint,
-          tabBarIconStyle: styles.iconBox,
-          tabBarIcon: ({ focused }) => (
-            <Icon name={TABS[route.name].icon} color={focused ? colors.ink : colors.muted} size={24} />
-          ),
-          tabBarLabel: ({ focused }) => (
-            <Text allowFontScaling={false} numberOfLines={1} style={[styles.label, focused && styles.focusedLabel]}>
-              {TABS[route.name].title}
-            </Text>
-          ),
-        })}
-      >
-        <Tab.Screen name="Home" component={HomeScreen} />
-        <Tab.Screen name="Visits" component={VisitsScreen} />
-        <Tab.Screen name="Health" component={HealthScreen} />
-        <Tab.Screen name="Family" component={FamilyScreen} />
-      </Tab.Navigator>
+      <Stack.Navigator screenOptions={{ headerShown: false }}>
+        <Stack.Screen name="Main" component={TabBar} />
+        <Stack.Screen name="Ticket" component={TicketScreen} />
+      </Stack.Navigator>
     </NavigationContainer>
   );
 }

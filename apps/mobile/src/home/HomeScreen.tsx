@@ -1,12 +1,11 @@
-import type { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
-import { useFocusEffect, useNavigation } from '@react-navigation/native';
+import { useNavigation } from '@react-navigation/native';
 import { type Appointment, DAY_OF_WEEK_LABELS, type ProfileSummary, todayInVietnam } from '@smart-clinic/shared';
 import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { formatTime, givenName, relativeDay, weekdayOf } from '../lib/format';
+import { givenName, relativeDay, weekdayOf } from '../lib/format';
 import { webUrl } from '../lib/supabase';
-import type { TabParams } from '../nav/Tabs';
-import { useProfiles } from '../profiles/ProfilesProvider';
+import type { AppNavigation } from '../nav/Tabs';
+import { useProfiles, useReloadOnFocus } from '../profiles/ProfilesProvider';
 import { colors, fonts, radius, space } from '../theme';
 import { Avatar } from '../ui/Avatar';
 import { PrimaryButton } from '../ui/buttons';
@@ -15,15 +14,12 @@ import { LoadError } from '../ui/EmptyState';
 import { PressScale } from '../ui/PressScale';
 import { StatusPill } from '../ui/StatusPill';
 import { nextVisit } from '../visits/visits';
-
-const dayOf = (visit: Appointment) => visit.appointmentDate.slice(8);
-const monthOf = (visit: Appointment) => `Tháng ${Number(visit.appointmentDate.slice(5, 7))}`;
-const weekdayName = (date: string) => DAY_OF_WEEK_LABELS[weekdayOf(date)];
+import { NO_DOCTOR, PersonRow, VisitTile, VisitWhen } from '../visits/VisitsScreen';
 
 export function HomeScreen() {
   const { user, profiles, visits, failed, reload, select } = useProfiles();
-  const { navigate } = useNavigation<BottomTabNavigationProp<TabParams>>();
-  useFocusEffect(reload);
+  const { navigate } = useNavigation<AppNavigation>();
+  useReloadOnFocus();
 
   const today = todayInVietnam();
   const next = visits && nextVisit(visits, today);
@@ -41,14 +37,14 @@ export function HomeScreen() {
         <View style={styles.top}>
           <Avatar name={user.fullName} size={56} />
           <Text style={styles.today}>
-            {weekdayName(today)}, {today.slice(8)}/{today.slice(5, 7)}
+            {DAY_OF_WEEK_LABELS[weekdayOf(today)]}, {today.slice(8)}/{today.slice(5, 7)}
           </Text>
         </View>
       }
     >
       {failed ? <LoadError message="Không tải được lịch khám mới nhất." onRetry={reload} /> : null}
       {next ? (
-        <NextVisit visit={next} patient={patient?.fullName ?? ''} today={today} onPress={() => openVisits(next.profileId)} />
+        <NextVisit visit={next} patient={patient?.fullName ?? ''} today={today} onPress={() => navigate('Ticket', { appointmentId: next.id })} />
       ) : visits ? (
         <Card dark style={styles.empty}>
           <Text maxFontSizeMultiplier={1.3} style={styles.emptyTitle}>
@@ -83,72 +79,34 @@ export function HomeScreen() {
 }
 
 function NextVisit({ visit, patient, today, onPress }: { visit: Appointment; patient: string; today: string; onPress: () => void }) {
-  const doctor = visit.doctorFullName ?? 'Chưa có tên bác sĩ';
-
   return (
-    <PressScale accessibilityHint="Mở lịch khám của người này" onPress={onPress} style={styles.hero}>
+    <PressScale accessibilityHint="Mở phiếu khám" onPress={onPress} style={styles.hero}>
       <View style={styles.status}>
         <StatusPill status={visit.status} />
         <Text style={styles.detail}>{relativeDay(visit.appointmentDate, today)}</Text>
       </View>
       <View style={styles.when}>
-        <Text maxFontSizeMultiplier={1.1} style={styles.day}>
-          {dayOf(visit)}
-        </Text>
-        <View style={styles.date}>
-          <Text maxFontSizeMultiplier={1.2} style={styles.month}>
-            {monthOf(visit)}
-          </Text>
-          <Text maxFontSizeMultiplier={1.3} style={styles.time}>
-            {formatTime(visit.slotStartTime)} · {weekdayName(visit.appointmentDate)}
-          </Text>
-        </View>
+        <VisitWhen visit={visit} />
       </View>
-      <PersonRow name={patient} detail="Người khám" />
-      <PersonRow name={doctor} detail={visit.specialtyName ?? 'Bác sĩ'} tone="card" />
+      <PersonRow name={patient} detail="Người khám" patient />
+      <PersonRow name={visit.doctorFullName ?? NO_DOCTOR} detail={visit.specialtyName ?? 'Bác sĩ'} />
       <CornerArrow />
     </PressScale>
   );
 }
 
-function PersonRow({ name, detail, tone }: { name: string; detail: string; tone?: 'card' }) {
-  return (
-    <View style={styles.person}>
-      <Avatar name={name} size={48} tone={tone} />
-      <View style={styles.personText}>
-        <Text style={styles.detail}>{detail}</Text>
-        <Text style={styles.name}>{name}</Text>
-      </View>
-    </View>
-  );
-}
-
 function PersonTile({ profile, visit, onPress }: { profile: ProfileSummary; visit?: Appointment; onPress: () => void }) {
+  const name = givenName(profile.fullName);
+  if (visit) return <VisitTile visit={visit} title={name} detail="Sắp khám" onPress={onPress} />;
+
   return (
-    <PressScale
-      accessibilityLabel={`${profile.fullName}, ${visit ? `khám ngày ${dayOf(visit)} ${monthOf(visit)}, ${formatTime(visit.slotStartTime)}` : 'chưa có lịch'}`}
-      onPress={onPress}
-      style={[styles.tile, visit && styles.booked]}
-    >
-      {visit ? (
-        <View style={styles.tileWhen}>
-          <Text maxFontSizeMultiplier={1.1} style={styles.tileDay}>
-            {dayOf(visit)}
-          </Text>
-          <Text maxFontSizeMultiplier={1.2} style={styles.tileDate}>
-            {monthOf(visit)}
-            {'\n'}
-            {formatTime(visit.slotStartTime)}
-          </Text>
-        </View>
-      ) : (
-        <Avatar name={profile.fullName} size={52} tone="page" />
-      )}
+    <PressScale accessibilityLabel={`${profile.fullName}, chưa có lịch`} onPress={onPress} style={styles.tile}>
+      <Avatar name={profile.fullName} size={52} tone="page" />
       <View>
-        <Text numberOfLines={1} style={[styles.tileName, visit && styles.onBooked]}>
-          {givenName(profile.fullName)}
+        <Text numberOfLines={1} style={styles.tileName}>
+          {name}
         </Text>
-        <Text style={[styles.detail, visit && styles.onDark]}>{visit ? 'Sắp khám' : 'Chưa có lịch'}</Text>
+        <Text style={styles.detail}>Chưa có lịch</Text>
       </View>
     </PressScale>
   );
@@ -164,22 +122,10 @@ const styles = StyleSheet.create({
   onDark: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.onDeepMuted },
   hero: { gap: 8, padding: 12, paddingTop: 20, borderRadius: 36, backgroundColor: colors.card },
   status: { minHeight: 32, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, paddingLeft: 8, paddingRight: 64 },
-  when: { flexDirection: 'row', alignItems: 'flex-end', gap: 14, paddingHorizontal: 8, paddingBottom: 8 },
-  day: { marginLeft: -4, fontFamily: fonts.light, fontSize: 116, lineHeight: 128, letterSpacing: -7, color: colors.ink },
-  date: { flex: 1, paddingBottom: 20 },
-  month: { fontFamily: fonts.body, fontSize: 28, lineHeight: 36, letterSpacing: -1, color: colors.ink },
-  time: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 24, color: colors.ink },
-  person: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, paddingRight: 20, borderRadius: 32, backgroundColor: colors.page },
-  personText: { flex: 1 },
+  when: { paddingHorizontal: 8 },
   detail: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.muted },
-  name: { fontFamily: fonts.medium, fontSize: 17, lineHeight: 25, color: colors.ink },
   bleed: { marginHorizontal: -space.edge },
   row: { gap: space.gap, paddingHorizontal: space.edge },
   tile: { width: 176, minHeight: 168, justifyContent: 'space-between', gap: 16, padding: 18, borderRadius: radius.card, backgroundColor: colors.card },
-  booked: { backgroundColor: colors.deep },
-  tileWhen: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  tileDay: { fontFamily: fonts.light, fontSize: 52, lineHeight: 62, letterSpacing: -3, color: colors.mint },
-  tileDate: { flex: 1, fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.onDeep },
   tileName: { fontFamily: fonts.medium, fontSize: 20, lineHeight: 28, letterSpacing: -0.4, color: colors.ink },
-  onBooked: { color: colors.onDeep },
 });

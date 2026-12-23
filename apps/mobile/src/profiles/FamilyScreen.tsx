@@ -1,4 +1,3 @@
-import { useFocusEffect } from '@react-navigation/native';
 import { type Appointment, GENDER_LABELS, type ProfileSummary, RELATIONSHIP_LABELS, todayInVietnam } from '@smart-clinic/shared';
 import { useState } from 'react';
 import { ActivityIndicator, Alert, Linking, StyleSheet, Text, View } from 'react-native';
@@ -13,12 +12,12 @@ import { LoadError } from '../ui/EmptyState';
 import { Icon } from '../ui/Icon';
 import { PressScale } from '../ui/PressScale';
 import { nextVisit } from '../visits/visits';
-import { useProfiles } from './ProfilesProvider';
+import { useProfiles, useReloadOnFocus } from './ProfilesProvider';
 
 export function FamilyScreen() {
   const { user, profiles, visits, failed, reload } = useProfiles();
   const [leaving, setLeaving] = useState(false);
-  useFocusEffect(reload);
+  useReloadOnFocus();
 
   const self = profiles?.find(({ isOwner, relationship }) => isOwner && relationship === 'self');
   const relatives = profiles?.filter((profile) => profile.isOwner && profile !== self) ?? [];

@@ -1,3 +1,4 @@
+import { useFocusEffect } from '@react-navigation/native';
 import { type Appointment, type CurrentUser, fetchAppointments, fetchProfiles, type ProfileSummary } from '@smart-clinic/shared';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
@@ -9,7 +10,7 @@ type Profiles = {
   profiles: ProfileSummary[] | null;
   visits: Appointment[] | null;
   failed: boolean;
-  reload: () => void;
+  reload: () => Promise<void>;
   selected: ProfileSummary | undefined;
   select: (id: string) => void;
 };
@@ -22,6 +23,15 @@ export function useProfiles() {
   return value;
 }
 
+export function useReloadOnFocus() {
+  const { reload } = useProfiles();
+  useFocusEffect(
+    useCallback(() => {
+      void reload();
+    }, [reload]),
+  );
+}
+
 export function ProfilesProvider({ user, children }: { user: CurrentUser; children: ReactNode }) {
   const [profiles, setProfiles] = useState<ProfileSummary[] | null>(null);
   const [visits, setVisits] = useState<Appointment[] | null>(null);
@@ -29,7 +39,7 @@ export function ProfilesProvider({ user, children }: { user: CurrentUser; childr
   const [selectedId, select] = useState('');
   const latest = useRef(0);
 
-  const load = useCallback(async () => {
+  const reload = useCallback(async () => {
     const request = ++latest.current;
     try {
       const people = await fetchProfiles(supabase, user.id);
@@ -49,13 +59,9 @@ export function ProfilesProvider({ user, children }: { user: CurrentUser; childr
     }
   }, [user.id]);
 
-  const reload = useCallback(() => {
-    void load();
-  }, [load]);
-
   useEffect(() => {
     const foreground = AppState.addEventListener('change', (state) => {
-      if (state === 'active') reload();
+      if (state === 'active') void reload();
     });
     return () => {
       foreground.remove();

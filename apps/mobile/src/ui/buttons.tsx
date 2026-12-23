@@ -23,6 +23,14 @@ export function SecondaryButton({ label, onPress, disabled }: ButtonProps) {
   );
 }
 
+export function DangerButton({ label, onPress, disabled }: ButtonProps) {
+  return (
+    <PressScale accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={[styles.button, styles.danger, disabled && styles.disabled]}>
+      <Text style={[styles.label, styles.onDanger]}>{label}</Text>
+    </PressScale>
+  );
+}
+
 export function TextLink({ label, onPress, disabled }: ButtonProps) {
   return (
     <PressScale accessibilityRole="link" disabled={disabled} onPress={onPress} style={styles.link}>
@@ -45,6 +53,8 @@ const styles = StyleSheet.create({
   button: { minHeight: 60, flexDirection: 'row', gap: 10, paddingHorizontal: 24, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   primary: { backgroundColor: colors.mint },
   secondary: { backgroundColor: colors.card },
+  danger: { backgroundColor: colors.danger },
+  onDanger: { color: colors.card },
   disabled: { opacity: 0.7 },
   label: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 16, color: colors.ink, textAlign: 'center' },
   link: { minHeight: 48, justifyContent: 'center' },
