@@ -33,8 +33,13 @@ export const profileSchema = z.object({
 
 export const selfProfileSchema = profileSchema.omit({ relationship: true });
 
+export const walkInProfileSchema = profileSchema
+  .omit({ relationship: true })
+  .extend({ phone: phoneSchema.refine((value) => value.length > 0, 'Vui lòng nhập số điện thoại.') });
+
 export type ProfileInput = z.infer<typeof profileSchema>;
 export type SelfProfileInput = z.infer<typeof selfProfileSchema>;
+export type WalkInProfileInput = z.infer<typeof walkInProfileSchema>;
 
 export function isProfileId(value: unknown): value is string {
   return z.guid().safeParse(value).success;
@@ -112,6 +117,47 @@ export async function createProfile(
   if (error) throw error;
 
   return data.id;
+}
+
+export async function createWalkInProfile(
+  client: SupabaseClient<Database>,
+  input: WalkInProfileInput,
+): Promise<string> {
+  const { data, error } = await client
+    .from('family_profiles')
+    .insert({
+      owner_user_id: null,
+      relationship: 'other',
+      full_name: input.fullName,
+      date_of_birth: input.dateOfBirth,
+      gender: input.gender,
+      phone: input.phone || null,
+      insurance_number: input.insuranceNumber || null,
+    })
+    .select('id')
+    .single();
+  if (error) throw error;
+
+  return data.id;
+}
+
+export async function searchProfilesForReception(
+  client: SupabaseClient<Database>,
+  query: string,
+): Promise<ProfileSummary[]> {
+  const term = query.trim();
+  if (term.length === 0) return [];
+
+  const { data, error } = await client
+    .from('family_profiles')
+    .select(COLUMNS)
+    .is('deleted_at', null)
+    .or(`full_name.ilike.%${term}%,phone.ilike.%${term}%`)
+    .order('full_name')
+    .limit(20);
+  if (error) throw error;
+
+  return data.map((row) => toSummary(row, ''));
 }
 
 export async function updateProfile(

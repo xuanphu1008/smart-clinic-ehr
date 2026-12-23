@@ -596,3 +596,162 @@ export async function revokeStaffInvitation(client: SupabaseClient<Database>, in
   const { error } = await client.rpc('revoke_staff_invitation', { p_id: invitationId });
   if (error) throw error;
 }
+
+export type AppointmentTransitionResult = { id: string; status: AppointmentStatus; queueNumber: number | null };
+
+function toTransitionResult(row: { id: string; status: AppointmentStatus; queue_number: number | null }): AppointmentTransitionResult {
+  return { id: row.id, status: row.status, queueNumber: row.queue_number };
+}
+
+export async function checkIn(client: SupabaseClient<Database>, bookingCode: string): Promise<AppointmentTransitionResult> {
+  const { data, error } = await client.rpc('check_in', { p_booking_code: bookingCode.trim().toUpperCase() });
+  if (error) throw error;
+  return toTransitionResult(data);
+}
+
+export async function callPatient(client: SupabaseClient<Database>, appointmentId: string): Promise<AppointmentTransitionResult> {
+  const { data, error } = await client.rpc('call_patient', { p_id: appointmentId });
+  if (error) throw error;
+  return toTransitionResult(data);
+}
+
+export async function sendToTesting(client: SupabaseClient<Database>, appointmentId: string): Promise<AppointmentTransitionResult> {
+  const { data, error } = await client.rpc('send_to_testing', { p_id: appointmentId });
+  if (error) throw error;
+  return toTransitionResult(data);
+}
+
+export async function completeAppointment(
+  client: SupabaseClient<Database>,
+  appointmentId: string,
+): Promise<AppointmentTransitionResult> {
+  const { data, error } = await client.rpc('complete_appointment', { p_id: appointmentId });
+  if (error) throw error;
+  return toTransitionResult(data);
+}
+
+export type ReceptionAppointment = {
+  id: string;
+  bookingCode: string;
+  profileId: string;
+  profileFullName: string;
+  doctorId: string;
+  doctorFullName: string;
+  appointmentDate: string;
+  slotStartTime: string;
+  slotEndTime: string;
+  queueNumber: number | null;
+  status: AppointmentStatus;
+};
+
+const RECEPTION_COLUMNS =
+  'id, booking_code, profile_id, profile_full_name, doctor_id, doctor_full_name, appointment_date, slot_start_time, slot_end_time, queue_number, status';
+
+type ReceptionAppointmentRow = Pick<
+  Database['public']['Views']['appointments_for_reception']['Row'],
+  | 'id'
+  | 'booking_code'
+  | 'profile_id'
+  | 'profile_full_name'
+  | 'doctor_id'
+  | 'doctor_full_name'
+  | 'appointment_date'
+  | 'slot_start_time'
+  | 'slot_end_time'
+  | 'queue_number'
+  | 'status'
+>;
+
+function toReceptionAppointment(row: ReceptionAppointmentRow): ReceptionAppointment {
+  return {
+    id: row.id,
+    bookingCode: row.booking_code,
+    profileId: row.profile_id,
+    profileFullName: row.profile_full_name,
+    doctorId: row.doctor_id,
+    doctorFullName: row.doctor_full_name,
+    appointmentDate: row.appointment_date,
+    slotStartTime: row.slot_start_time,
+    slotEndTime: row.slot_end_time,
+    queueNumber: row.queue_number,
+    status: row.status,
+  };
+}
+
+export async function fetchReceptionAppointments(
+  client: SupabaseClient<Database>,
+  date: string,
+): Promise<ReceptionAppointment[]> {
+  const { data, error } = await client
+    .from('appointments_for_reception')
+    .select(RECEPTION_COLUMNS)
+    .eq('appointment_date', date)
+    .order('queue_number', { ascending: true, nullsFirst: false })
+    .order('slot_start_time', { ascending: true });
+  if (error) throw error;
+  return data.map(toReceptionAppointment);
+}
+
+export type DoctorQueueEntry = {
+  id: string;
+  bookingCode: string;
+  profileId: string;
+  profileFullName: string | null;
+  appointmentDate: string;
+  slotStartTime: string;
+  slotEndTime: string;
+  symptomsNote: string | null;
+  queueNumber: number | null;
+  status: AppointmentStatus;
+};
+
+export async function fetchDoctorQueue(
+  client: SupabaseClient<Database>,
+  doctorId: string,
+  date: string,
+): Promise<DoctorQueueEntry[]> {
+  const { data, error } = await client
+    .from('appointments')
+    .select(
+      'id, booking_code, profile_id, appointment_date, slot_start_time, slot_end_time, symptoms_note, queue_number, status',
+    )
+    .eq('doctor_id', doctorId)
+    .eq('appointment_date', date)
+    .order('queue_number', { ascending: true, nullsFirst: false })
+    .order('slot_start_time', { ascending: true });
+  if (error) throw error;
+
+  const profileIds = [...new Set(data.map((row) => row.profile_id))];
+  const names = new Map<string, string>();
+  if (profileIds.length > 0) {
+    const { data: profiles, error: profileError } = await client
+      .from('family_profiles')
+      .select('id, full_name')
+      .in('id', profileIds);
+    if (profileError) throw profileError;
+    for (const profile of profiles) names.set(profile.id, profile.full_name);
+  }
+
+  return data.map((row) => ({
+    id: row.id,
+    bookingCode: row.booking_code,
+    profileId: row.profile_id,
+    profileFullName: names.get(row.profile_id) ?? null,
+    appointmentDate: row.appointment_date,
+    slotStartTime: row.slot_start_time,
+    slotEndTime: row.slot_end_time,
+    symptomsNote: row.symptoms_note,
+    queueNumber: row.queue_number,
+    status: row.status,
+  }));
+}
+
+export async function fetchMyDoctor(client: SupabaseClient<Database>, userId: string): Promise<DoctorDirectoryEntry | null> {
+  const { data, error } = await client
+    .from('doctors_directory')
+    .select(DOCTOR_DIRECTORY_COLUMNS)
+    .eq('user_id', userId)
+    .maybeSingle();
+  if (error) throw error;
+  return data && toDoctorDirectoryEntry(data);
+}
