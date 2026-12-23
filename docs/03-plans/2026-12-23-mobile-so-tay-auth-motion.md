@@ -51,12 +51,13 @@ Bản đầu (bìa xanh nhạt, chỉ khâu, hai khuy, Mali) bị từ chối ng
 | Cognac | `#7C5A41`, chữ `#FAF7F2` (5.8:1) |
 | Đồng mờ, ruy-băng, chồng giấy | `#B08D57`, `#2E4438`, `#EAE4D7` |
 
-- Sổ rộng 79% màn hình, tỷ lệ 0.72, căn giữa; chồng giấy 3dp; ruy-băng 9dp.
-- Bìa trơn: gradient xéo nhẹ, rãnh bản lề, một đường dập chìm; không noise, không chỉ khâu.
+- Sổ rộng 79% màn hình, tỷ lệ 0.72, căn giữa.
+- Bìa (v3, chiều sâu 2.5D, hình học không nghiêng): gradient xéo, rãnh bản lề lõm, viền mép sáng/tối, đường dập chìm; "Smart Clinic" và biểu tượng vẽ bằng Skia có bóng trong; dải sáng mờ 6% dịch theo cảm biến trọng lực (không có cảm biến thì theo ngón tay; giảm chuyển động thì đứng yên). Không noise, không chỉ khâu.
 - Một khuy bên phải: tai da mảnh, nút đồng mờ.
-- Chữ: Lora cho tên trên bìa, Be Vietnam Pro cho phần còn lại.
-- Bóng: `1px 2px 4px rgba(30,40,34,.10), 6px 14px 36px rgba(30,40,34,.14)`.
-- Lật bìa: spring 900ms, không nảy.
+- Chồng giấy 4dp có vạch kẽ; ruy-băng đuôi én; bóng tiếp xúc đứng yên, bóng môi trường dịch tối đa 3dp.
+- Trang giấy: bóng gáy mềm, chấm bi mờ.
+- Chữ: Lora cho tên trên bìa, Be Vietnam Pro cho phần còn lại (nội dung và nút từ 16, dòng phụ trang trí trên bìa 13).
+- Mở: rung nhẹ, khuy bật 200ms, bìa xoay 180° trong 750ms, mờ dần từ 90° đến 125°, bóng quét trang tới 90°. Đóng chạy ngược, khuy cài sau cùng. Giảm chuyển động: mờ dần 200ms.
 
 Các mục Bố cục, Kịch bản và Cấu trúc bên dưới còn nhắc hai khuy, chỉ khâu, vân da và Mali: đọc theo bảng này.
 

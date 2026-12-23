@@ -8,6 +8,7 @@ export const colors = {
   onCover: '#F4F1EA',
   paper: '#FCFBF7',
   paperEdge: '#EAE4D7',
+  paperLine: '#CBC3AF',
   ink: '#1F2D27',
   cognac: '#7C5A41',
   onCognac: '#FAF7F2',
@@ -25,6 +26,7 @@ export const fonts = {
 };
 
 export const shadows = {
-  book: '1px 2px 4px rgba(30,40,34,0.10), 6px 14px 36px rgba(30,40,34,0.14)',
+  contact: '1px 2px 4px rgba(30,40,34,0.20)',
+  ambient: '8px 18px 38px rgba(30,40,34,0.18)',
   small: '0px 1px 2px rgba(30,40,34,0.14), 2px 4px 10px rgba(30,40,34,0.10)',
 };

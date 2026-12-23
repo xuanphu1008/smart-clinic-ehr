@@ -1,85 +1,115 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
-import Animated, { type SharedValue, interpolate, useAnimatedStyle } from 'react-native-reanimated';
+import Animated, { Extrapolation, type SharedValue, interpolate, useAnimatedStyle, useReducedMotion } from 'react-native-reanimated';
 
 import { colors, fonts, shadows } from '../theme';
 import { Clasp } from './Clasp';
 import { Leather } from './Leather';
+import { Paper } from './Paper';
+import { PaperStack } from './PaperStack';
+import { Ribbon } from './Ribbon';
 
-export const COVER_ANGLE = 105;
-const FLIP_POINT = 90 / COVER_ANGLE;
+const COVER_ANGLE = 180;
+const SHIFT = 8;
+const LIFT = 0.015;
+const AMBIENT_TRAVEL = 3;
+const PERSPECTIVE = 1400;
 
 type BookProps = {
   width: number;
   height: number;
+  open: boolean;
   flip: SharedValue<number>;
   unlock: SharedValue<number>;
+  tiltX: SharedValue<number>;
+  tiltY: SharedValue<number>;
   pages: ReactNode;
 };
 
-export function Book({ width, height, flip, unlock, pages }: BookProps) {
-  const coverStyle = useAnimatedStyle(() => ({
-    transform: [{ perspective: 1400 }, { rotateY: `${-COVER_ANGLE * flip.value}deg` }],
+export function Book({ width, height, open, flip, unlock, tiltX, tiltY, pages }: BookProps) {
+  const reduced = useReducedMotion();
+  const frameStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: reduced ? 0 : Math.sin(Math.PI * flip.value) * SHIFT }],
   }));
-  const insideStyle = useAnimatedStyle(() => ({ opacity: flip.value > FLIP_POINT ? 1 : 0 }));
-  const sweepStyle = useAnimatedStyle(() => ({ opacity: interpolate(flip.value, [0, 0.35, 1], [0.3, 0.16, 0]) }));
+  const ambientStyle = useAnimatedStyle(() => ({
+    transform: [{ translateX: -tiltX.value * AMBIENT_TRAVEL }, { translateY: -tiltY.value * AMBIENT_TRAVEL }],
+  }));
+  const coverStyle = useAnimatedStyle(() => {
+    if (reduced) return { opacity: 1 - flip.value };
+    const angle = COVER_ANGLE * flip.value;
+    return {
+      opacity: interpolate(angle, [90, 125], [1, 0], Extrapolation.CLAMP),
+      transform: [{ perspective: PERSPECTIVE }, { rotateY: `${-angle}deg` }, { scale: 1 + LIFT * Math.sin(Math.PI * flip.value) }],
+    };
+  });
+  const frontStyle = useAnimatedStyle(() => ({ opacity: !reduced && flip.value > 0.5 ? 0 : 1 }));
+  const insideStyle = useAnimatedStyle(() => ({ opacity: !reduced && flip.value > 0.5 ? 1 : 0 }));
+  const sweepStyle = useAnimatedStyle(() => {
+    const angle = Math.PI * flip.value;
+    const edge = (width * Math.cos(angle) * PERSPECTIVE) / (PERSPECTIVE - width * Math.sin(angle));
+    return {
+      opacity: reduced ? 0 : interpolate(flip.value, [0, 0.06, 0.38, 0.5], [0, 1, 0.8, 0], Extrapolation.CLAMP),
+      transform: [{ translateX: edge - 10 }],
+    };
+  });
 
   return (
-    <View style={{ width, height }}>
-      <View style={styles.ribbon} />
-      {[3, 1.5].map((offset) => (
-        <View key={offset} style={[styles.sheet, { transform: [{ translateX: offset }, { translateY: offset }] }]} />
-      ))}
+    <Animated.View style={[{ width, height }, frameStyle]}>
+      <Animated.View style={[styles.ambient, ambientStyle]} />
+      <Ribbon />
+      <View style={styles.contact} />
+      <PaperStack width={width} height={height} />
       <View style={styles.page}>
+        <Paper width={width} height={height} />
         {pages}
         <Animated.View pointerEvents="none" style={[styles.sweep, sweepStyle]} />
       </View>
-      <Animated.View style={[styles.cover, coverStyle]}>
-        <View style={styles.leather}>
-          <Leather width={width} height={height} />
-        </View>
-        <View style={[styles.lettering, { top: height * 0.2 + 76 }]}>
-          <Text allowFontScaling={false} style={styles.title}>
-            Smart Clinic
-          </Text>
-          <Text allowFontScaling={false} style={styles.subtitle}>
+      <Animated.View
+        accessible={!open}
+        accessibilityLabel="Smart Clinic, Sổ tay khám bệnh"
+        importantForAccessibility={open ? 'no-hide-descendants' : 'yes'}
+        style={[styles.cover, coverStyle]}
+      >
+        <Animated.View style={[StyleSheet.absoluteFill, frontStyle]}>
+          <View style={styles.leather}>
+            <Leather width={width} height={height} tiltX={tiltX} tiltY={tiltY} />
+          </View>
+          <Text allowFontScaling={false} style={[styles.subtitle, { top: height * 0.2 + 127 }]}>
             SỔ TAY KHÁM BỆNH
           </Text>
-        </View>
-        <Clasp top={height / 2 + 40} open={unlock} />
+          <Clasp top={height / 2 + 40} open={unlock} tiltX={tiltX} />
+        </Animated.View>
         <Animated.View pointerEvents="none" style={[styles.inside, insideStyle]} />
       </Animated.View>
-    </View>
+    </Animated.View>
   );
 }
 
 const corners = { borderTopLeftRadius: 4, borderBottomLeftRadius: 4, borderTopRightRadius: 14, borderBottomRightRadius: 14 };
 
 const styles = StyleSheet.create({
-  ribbon: {
+  ambient: { ...StyleSheet.absoluteFill, ...corners, boxShadow: shadows.ambient },
+  contact: { ...StyleSheet.absoluteFill, ...corners, boxShadow: shadows.contact },
+  page: { ...StyleSheet.absoluteFill, ...corners, backgroundColor: colors.paper, overflow: 'hidden' },
+  sweep: {
     position: 'absolute',
-    left: 48,
-    bottom: -22,
-    width: 9,
-    height: 44,
-    backgroundColor: colors.ribbon,
-    borderBottomLeftRadius: 1,
-    borderBottomRightRadius: 5,
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 96,
+    experimental_backgroundImage: 'linear-gradient(90deg, rgba(30,40,34,0.34), rgba(30,40,34,0.12) 40%, rgba(30,40,34,0))',
   },
-  sheet: { ...StyleSheet.absoluteFill, ...corners, backgroundColor: colors.paperEdge, borderWidth: 0.5, borderColor: '#D8D1C0' },
-  page: { ...StyleSheet.absoluteFill, ...corners, backgroundColor: colors.paper, overflow: 'hidden', boxShadow: shadows.book },
-  sweep: { ...StyleSheet.absoluteFill, backgroundColor: colors.ink },
   cover: { ...StyleSheet.absoluteFill, transformOrigin: 'left center' },
   leather: { ...StyleSheet.absoluteFill, ...corners, overflow: 'hidden' },
-  lettering: { position: 'absolute', left: 20, right: 0, alignItems: 'center', gap: 10 },
-  title: {
-    fontFamily: fonts.display,
-    fontSize: 32,
+  subtitle: {
+    position: 'absolute',
+    left: 20,
+    right: 0,
+    textAlign: 'center',
+    fontFamily: fonts.medium,
+    fontSize: 13,
+    letterSpacing: 3,
     color: colors.onCover,
-    textShadowColor: 'rgba(0,0,0,0.30)',
-    textShadowOffset: { width: 0, height: -0.7 },
-    textShadowRadius: 0.5,
   },
-  subtitle: { fontFamily: fonts.medium, fontSize: 13, letterSpacing: 3, color: colors.onCover },
   inside: { ...StyleSheet.absoluteFill, ...corners, backgroundColor: colors.paperEdge },
 });
