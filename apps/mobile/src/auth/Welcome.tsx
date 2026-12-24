@@ -1,10 +1,11 @@
 import { Text, View } from 'react-native';
 
-import { fonts, radius, space } from '../theme';
+import { radius, space, text } from '../theme';
 import { themed, useColors } from '../themed';
 import { PrimaryButton, SecondaryButton } from '../ui/buttons';
 import { Rings } from '../ui/Card';
 import { Icon } from '../ui/Icon';
+import { Notice } from '../ui/Notice';
 
 export function Welcome({ notice, onChoose }: { notice: string; onChoose: (mode: 'login' | 'register') => void }) {
   const colors = useColors();
@@ -28,9 +29,9 @@ export function Welcome({ notice, onChoose }: { notice: string; onChoose: (mode:
         </View>
       </View>
       {notice ? (
-        <Text accessibilityLiveRegion="polite" style={styles.notice}>
-          {notice}
-        </Text>
+        <View accessibilityLiveRegion="polite">
+          <Notice danger text={notice} />
+        </View>
       ) : null}
       <PrimaryButton label="Đăng nhập" onPress={() => onChoose('login')} />
       <SecondaryButton label="Tạo tài khoản" onPress={() => onChoose('register')} />
@@ -40,22 +41,12 @@ export function Welcome({ notice, onChoose }: { notice: string; onChoose: (mode:
 
 const useStyles = themed((colors) => ({
   page: { flex: 1, gap: space.md, padding: space.edge },
-  hero: { flex: 1, justifyContent: 'space-between', overflow: 'hidden', padding: 24, borderRadius: radius.card, backgroundColor: colors.deep },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  hero: { flex: 1, justifyContent: 'space-between', overflow: 'hidden', padding: space.xl, borderRadius: radius.hero, backgroundColor: colors.deep },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: space.md },
   mark: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.mint },
-  name: { fontFamily: fonts.bold, fontSize: 20, color: colors.onDeep },
-  copy: { gap: 16 },
-  headline: { fontFamily: fonts.light, fontSize: 52, lineHeight: 66, letterSpacing: -1.5, color: colors.onDeep },
+  name: { ...text.heading, color: colors.onDeep },
+  copy: { gap: space.lg },
+  headline: { ...text.number, color: colors.onDeep },
   accent: { color: colors.mint },
-  lead: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.onDeepMuted },
-  notice: {
-    padding: 14,
-    borderRadius: 16,
-    overflow: 'hidden',
-    backgroundColor: colors.dangerSoft,
-    fontFamily: fonts.medium,
-    fontSize: 16,
-    color: colors.danger,
-    textAlign: 'center',
-  },
+  lead: { ...text.body, color: colors.onDeepMuted },
 }));

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { Pressable, Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSpring } from 'react-native-reanimated';
 
-import { fonts, motion } from '../theme';
+import { fonts, motion, radius, space, text } from '../theme';
 import { themed, useColors } from '../themed';
 import { Icon } from './Icon';
 
@@ -45,9 +45,9 @@ export function Segments<T extends string>({ options, value, surface = 'page', o
 }
 
 const useStyles = themed((colors) => ({
-  track: { minHeight: 56, flexDirection: 'row', padding: 4, borderRadius: 28 },
-  indicator: { position: 'absolute', top: 4, bottom: 4, left: 4, borderRadius: 24, backgroundColor: colors.soft },
-  segment: { flex: 1, flexDirection: 'row', gap: 6, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
-  text: { flexShrink: 1, fontFamily: fonts.medium, fontSize: 16, color: colors.ink },
+  track: { minHeight: 56, flexDirection: 'row', padding: space.xs, borderRadius: radius.pill },
+  indicator: { position: 'absolute', top: space.xs, bottom: space.xs, left: space.xs, borderRadius: radius.pill, backgroundColor: colors.soft },
+  segment: { flex: 1, flexDirection: 'row', gap: space.xs, paddingHorizontal: space.sm, alignItems: 'center', justifyContent: 'center' },
+  text: { ...text.body, flexShrink: 1, fontFamily: fonts.medium, color: colors.ink },
   selected: { fontFamily: fonts.bold, color: colors.onSoft },
 }));

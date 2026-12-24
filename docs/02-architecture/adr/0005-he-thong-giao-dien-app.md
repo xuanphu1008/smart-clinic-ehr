@@ -49,5 +49,5 @@ Nhấn: lớp phủ 10% và thu nhỏ nhẹ. Đổi tab mờ khoảng 200 ms, m�
 
 ## Hệ quả
 - `apps/mobile/src/theme.ts` là nơi duy nhất khai báo màu, chữ, khoảng cách, bo góc; `theme.test.ts` đo tương phản cả hai bảng màu.
-- Các màn được làm lại dần theo kế hoạch `../../03-plans/2026-12-24-lam-lai-giao-dien-app.md`. Cho tới khi xong Bước 4, vài màn còn cỡ chữ cũ.
+- Các màn được làm lại dần theo kế hoạch `../../03-plans/2026-12-24-lam-lai-giao-dien-app.md`. Từ Bước 4 mọi màn dùng chung năm kiểu chữ; riêng chữ cái trong ảnh đại diện co theo cỡ ảnh.
 - Web chưa theo hệ thống này, cần kế hoạch riêng.

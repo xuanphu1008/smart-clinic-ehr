@@ -40,10 +40,10 @@ Sửa bảy điểm người dùng nêu: cỡ chữ, khoảng trắng, kiểu ch
 - Chọn giờ: chỉ còn ngày và giờ, nút ở đáy ghi giờ đã chọn.
 - Màn mới `booking/ReviewScreen.tsx`: người khám, giờ, bác sĩ, phí, ghi chú gập lại, nút "Đặt lịch cho ...". Giữ nguyên xử lý lỗi, chặn bấm hai lần và rung như hiện nay. Nếu giờ vừa bị người khác đặt thì báo lỗi, quay về chọn giờ và giữ ghi chú.
 
-⛔ **Duyệt 2**: ảnh và video ngắn của luồng. Bước 3 xong ngày 2026-12-24, đang chờ duyệt.
+⛔ **Duyệt 2**: ảnh và video ngắn của luồng. Bước 3 xong và được duyệt ngày 2026-12-24.
 
 ### Bước 4. Các màn còn lại
-Phiếu khám, hộp hủy, Sức khỏe, Gia đình, Cài đặt, đăng nhập, đăng ký.
+Phiếu khám, hộp hủy, Sức khỏe, Gia đình, Cài đặt, đăng nhập, đăng ký. Xong ngày 2026-12-24, đang chờ người dùng xem ảnh.
 
 ### Bước 5. Chuyển động
 Trượt khi mở trang con, mờ khi đổi tab, khung chờ thay vòng quay, dấu tích khi đặt xong. Dùng Reanimated và React Navigation có sẵn; tắt khi máy bật giảm chuyển động.

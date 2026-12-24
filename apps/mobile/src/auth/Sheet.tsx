@@ -10,7 +10,7 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { motion, radius } from '../theme';
+import { motion, radius, space } from '../theme';
 import { themed } from '../themed';
 
 export function Sheet({ shakes, children }: { shakes: number; children: ReactNode }) {
@@ -42,7 +42,7 @@ export function Sheet({ shakes, children }: { shakes: number; children: ReactNod
 }
 
 const useStyles = themed((colors) => ({
-  frame: { alignSelf: 'stretch', flexShrink: 1, marginHorizontal: 12, marginTop: 24, marginBottom: 12 },
+  frame: { alignSelf: 'stretch', flexShrink: 1, margin: space.md },
   sheet: {
     flexShrink: 1,
     overflow: 'hidden',

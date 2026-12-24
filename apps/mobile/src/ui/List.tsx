@@ -1,5 +1,5 @@
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
-import { Text, View } from 'react-native';
+import { type AccessibilityRole, Text, View } from 'react-native';
 
 import { fonts, radius, space, text } from '../theme';
 import { themed } from '../themed';
@@ -27,16 +27,19 @@ type ListRowProps = {
   onPress?: () => void;
   accessibilityLabel?: string;
   accessibilityHint?: string;
+  accessibilityRole?: AccessibilityRole;
+  accent?: boolean;
+  large?: boolean;
   children?: ReactNode;
 };
 
-export function ListRow({ title, detail, leading, trailing, onPress, accessibilityLabel, accessibilityHint, children }: ListRowProps) {
+export function ListRow({ title, detail, leading, trailing, onPress, accessibilityLabel, accessibilityHint, accessibilityRole = 'button', accent, large, children }: ListRowProps) {
   const styles = useStyles();
   const content = (
     <>
       {leading}
       <View style={styles.text}>
-        <Text style={styles.title}>{title}</Text>
+        <Text style={[styles.title, large && styles.large, accent && styles.accent]}>{title}</Text>
         {detail ? <Text style={styles.detail}>{detail}</Text> : null}
         {children}
       </View>
@@ -45,12 +48,22 @@ export function ListRow({ title, detail, leading, trailing, onPress, accessibili
   );
 
   return onPress ? (
-    <PressScale accessibilityLabel={accessibilityLabel} accessibilityHint={accessibilityHint} onPress={onPress} style={styles.row}>
+    <PressScale accessibilityRole={accessibilityRole} accessibilityLabel={accessibilityLabel} accessibilityHint={accessibilityHint} onPress={onPress} style={styles.row}>
       {content}
     </PressScale>
   ) : (
     <View accessible accessibilityLabel={accessibilityLabel} style={styles.row}>
       {content}
+    </View>
+  );
+}
+
+export function ValueRow({ label, value, quiet, accessibilityLabel }: { label: string; value: string; quiet?: boolean; accessibilityLabel?: string }) {
+  const styles = useStyles();
+  return (
+    <View accessible accessibilityLabel={accessibilityLabel} style={styles.valueRow}>
+      <Text style={styles.label}>{label}</Text>
+      <Text style={[styles.value, quiet && styles.quiet]}>{value}</Text>
     </View>
   );
 }
@@ -62,4 +75,10 @@ const useStyles = themed((colors) => ({
   text: { flex: 1, gap: 2 },
   title: { ...text.body, fontFamily: fonts.medium, color: colors.ink },
   detail: { ...text.caption, color: colors.muted },
+  large: { ...text.heading },
+  accent: { color: colors.onSoft },
+  valueRow: { minHeight: 56, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', justifyContent: 'space-between', columnGap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
+  label: { ...text.caption, color: colors.muted },
+  value: { ...text.body, flexGrow: 1, flexShrink: 1, fontFamily: fonts.medium, color: colors.ink, textAlign: 'right' },
+  quiet: { fontFamily: fonts.body, color: colors.muted },
 }));

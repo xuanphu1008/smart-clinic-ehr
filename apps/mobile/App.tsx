@@ -1,5 +1,4 @@
 import {
-  BeVietnamPro_300Light,
   BeVietnamPro_400Regular,
   BeVietnamPro_500Medium,
   BeVietnamPro_600SemiBold,
@@ -34,7 +33,7 @@ Appearance.setColorScheme(savedAppearance());
 export default function App() {
   const colors = useColors();
   const styles = useStyles();
-  const [loaded] = useFonts({ BeVietnamPro_300Light, BeVietnamPro_400Regular, BeVietnamPro_500Medium, BeVietnamPro_600SemiBold });
+  const [loaded] = useFonts({ BeVietnamPro_400Regular, BeVietnamPro_500Medium, BeVietnamPro_600SemiBold });
   const [phase, dispatch] = useReducer(nextPhase, 'booting');
   const [user, setUser] = useState<CurrentUser | null>(null);
   const [notice, setNotice] = useState('');

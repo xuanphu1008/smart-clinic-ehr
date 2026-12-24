@@ -1,4 +1,4 @@
-import { type Appointment, cancelAppointment, errorMessage } from '@smart-clinic/shared';
+import { type Appointment, cancelAppointment, errorMessage, todayInVietnam } from '@smart-clinic/shared';
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
 import { AccessibilityInfo, KeyboardAvoidingView, Modal, View } from 'react-native';
@@ -6,11 +6,12 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Sheet } from '../auth/Sheet';
 import { SheetLayout } from '../auth/SheetLayout';
-import { formatDate, formatTime } from '../lib/format';
+import { formatTime } from '../lib/format';
 import { supabase } from '../lib/supabase';
 import { themed } from '../themed';
-import { DangerButton, TextLink } from '../ui/buttons';
+import { DangerButton, SecondaryButton } from '../ui/buttons';
 import { Field } from '../ui/Field';
+import { dayLabel, doctorLabel } from './VisitsScreen';
 
 const REASON_REQUIRED = errorMessage({ message: 'CANCEL_REASON_REQUIRED' });
 
@@ -57,6 +58,9 @@ export function CancelSheet({ visit, patient, onClose, onChanged, onCancelled }:
     if (!sending) onClose();
   };
 
+  const day = dayLabel(visit.appointmentDate, todayInVietnam());
+  const doctor = visit.doctorFullName ? ` với ${doctorLabel(visit.doctorFullName)}` : '';
+
   return (
     <Modal transparent statusBarTranslucent navigationBarTranslucent animationType="fade" onRequestClose={close}>
       <KeyboardAvoidingView behavior="padding" style={styles.veil}>
@@ -64,15 +68,13 @@ export function CancelSheet({ visit, patient, onClose, onChanged, onCancelled }:
           <Sheet shakes={shakes}>
             <SheetLayout
               title="Hủy lịch khám?"
-              subtitle={`${patient} khám${visit.doctorFullName ? ` với ${visit.doctorFullName}` : ''}, ${formatTime(visit.slotStartTime)} ngày ${formatDate(visit.appointmentDate)}. Hủy rồi không khôi phục được.`}
+              subtitle={`${patient} khám${doctor}, ${formatTime(visit.slotStartTime)} ${day.charAt(0).toLocaleLowerCase('vi')}${day.slice(1)}. Hủy rồi không khôi phục được.`}
               message={message}
               onClose={close}
               footer={
                 <>
                   <DangerButton label={sending ? 'Đang hủy…' : 'Hủy lịch khám'} disabled={sending} onPress={submit} />
-                  <View style={styles.keep}>
-                    <TextLink label="Giữ lịch khám" disabled={sending} onPress={close} />
-                  </View>
+                  <SecondaryButton label="Giữ lịch khám" disabled={sending} onPress={close} />
                 </>
               }
             >
@@ -101,5 +103,4 @@ export function CancelSheet({ visit, patient, onClose, onChanged, onCancelled }:
 const useStyles = themed((colors) => ({
   veil: { flex: 1, backgroundColor: colors.veil },
   frame: { flex: 1, justifyContent: 'flex-end' },
-  keep: { alignItems: 'center' },
 }));

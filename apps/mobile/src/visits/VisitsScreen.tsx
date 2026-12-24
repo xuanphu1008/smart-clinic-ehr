@@ -7,7 +7,7 @@ import type { AppNavigation, TabParams } from '../nav/Tabs';
 import type { Tone } from '../profiles/personTone';
 import { useProfiles, useReloadOnFocus } from '../profiles/ProfilesProvider';
 import { ProfilePills } from '../profiles/ProfileSwitcher';
-import { fonts, radius, space, text } from '../theme';
+import { fonts, space, text } from '../theme';
 import { themed, useColors } from '../themed';
 import { Avatar } from '../ui/Avatar';
 import { PrimaryButton, SecondaryButton } from '../ui/buttons';
@@ -21,8 +21,8 @@ import { groupByDay, splitVisits } from './visits';
 
 export const NO_DOCTOR = 'Chưa có tên bác sĩ';
 
-export const dayOf = (visit: Appointment) => visit.appointmentDate.slice(8);
-export const monthOf = (visit: Appointment) => `Tháng ${Number(visit.appointmentDate.slice(5, 7))}`;
+const dayOf = (visit: Appointment) => visit.appointmentDate.slice(8);
+const monthOf = (visit: Appointment) => `Tháng ${Number(visit.appointmentDate.slice(5, 7))}`;
 
 export const describe = (visit: Appointment) => `ngày ${dayOf(visit)} ${monthOf(visit)} năm ${visit.appointmentDate.slice(0, 4)}, ${formatTime(visit.slotStartTime)}`;
 
@@ -148,51 +148,8 @@ function PastRow({ visit, patient, label, onPress }: { visit: Appointment; patie
   );
 }
 
-export function VisitWhen({ visit, range }: { visit: Appointment; range?: boolean }) {
-  const styles = useStyles();
-  const time = formatTime(visit.slotStartTime);
-  return (
-    <View accessible style={styles.when}>
-      <Text maxFontSizeMultiplier={1.1} style={styles.dayNumber}>
-        {dayOf(visit)}
-      </Text>
-      <View style={styles.date}>
-        <Text maxFontSizeMultiplier={1.2} style={styles.month}>
-          {monthOf(visit)}
-        </Text>
-        <Text maxFontSizeMultiplier={1.3} style={styles.clock}>
-          {range ? `${time} đến ${formatTime(visit.slotEndTime)}\n` : `${time} · `}
-          {DAY_OF_WEEK_LABELS[weekdayOf(visit.appointmentDate)]}
-        </Text>
-      </View>
-    </View>
-  );
-}
-
-export function PersonRow({ name, detail, tone }: { name: string; detail: string; tone?: Tone }) {
-  const styles = useStyles();
-  return (
-    <View accessible style={styles.person}>
-      <Avatar name={name} tone={tone} />
-      <View style={styles.personText}>
-        <Text style={styles.detail}>{detail}</Text>
-        <Text style={styles.name}>{name}</Text>
-      </View>
-    </View>
-  );
-}
-
 const useStyles = themed((colors) => ({
   day: { gap: space.sm, marginTop: space.md },
   dayName: { ...text.caption, fontFamily: fonts.bold, color: colors.muted },
   time: { ...text.body, minWidth: 52, fontFamily: fonts.bold, color: colors.ink },
-  detail: { ...text.caption, color: colors.muted },
-  name: { ...text.body, fontFamily: fonts.medium, color: colors.ink },
-  when: { flexDirection: 'row', alignItems: 'flex-end', gap: 14, paddingBottom: 8 },
-  dayNumber: { marginLeft: -4, fontFamily: fonts.light, fontSize: 116, lineHeight: 128, letterSpacing: -7, color: colors.ink },
-  date: { flex: 1, paddingBottom: 20 },
-  month: { fontFamily: fonts.body, fontSize: 28, lineHeight: 36, letterSpacing: -1, color: colors.ink },
-  clock: { fontFamily: fonts.bold, fontSize: 16, lineHeight: 24, color: colors.ink },
-  person: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 8, paddingRight: 20, borderRadius: radius.pill, backgroundColor: colors.page },
-  personText: { flex: 1 },
 }));

@@ -18,7 +18,7 @@ import { BackButton, TextButton } from '../ui/buttons';
 import { Card, Screen, Section } from '../ui/Card';
 import { EmptyState, LoadError } from '../ui/EmptyState';
 import { Field } from '../ui/Field';
-import { List } from '../ui/List';
+import { List, ValueRow } from '../ui/List';
 import { PressScale } from '../ui/PressScale';
 import { Skeleton } from '../ui/Skeleton';
 import { doctorLabel } from '../visits/VisitsScreen';
@@ -142,9 +142,9 @@ export function ReviewScreen() {
         </Section>
         <View style={styles.block}>
           <List>
-            <Line key="doctor" label="Bác sĩ" value={doctor.fullName} />
-            {doctor.roomNumber ? <Line key="room" label="Nơi khám" value={`Phòng ${doctor.roomNumber}`} /> : null}
-            <Line key="fee" label="Phí khám" value={formatMoney(doctor.consultationFee)} />
+            <ValueRow key="doctor" label="Bác sĩ" value={doctor.fullName} />
+            {doctor.roomNumber ? <ValueRow key="room" label="Nơi khám" value={`Phòng ${doctor.roomNumber}`} /> : null}
+            <ValueRow key="fee" label="Phí khám" value={formatMoney(doctor.consultationFee)} />
           </List>
         </View>
         {writing ? (
@@ -174,16 +174,6 @@ export function ReviewScreen() {
   );
 }
 
-function Line({ label, value }: { label: string; value: string }) {
-  const styles = useStyles();
-  return (
-    <View accessible style={styles.line}>
-      <Text style={styles.label}>{label}</Text>
-      <Text style={styles.value}>{value}</Text>
-    </View>
-  );
-}
-
 const useStyles = themed((colors) => ({
   page: { flex: 1, backgroundColor: colors.page },
   when: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
@@ -192,9 +182,6 @@ const useStyles = themed((colors) => ({
   clock: { ...text.number, color: colors.onDeep },
   change: { minHeight: 48, justifyContent: 'center', paddingHorizontal: space.xl, borderRadius: radius.pill, backgroundColor: colors.frost },
   block: { marginTop: space.edge },
-  line: { minHeight: 56, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', justifyContent: 'space-between', columnGap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
-  label: { ...text.caption, color: colors.muted },
-  value: { ...text.body, flexGrow: 1, flexShrink: 1, fontFamily: fonts.medium, color: colors.ink, textAlign: 'right' },
   add: { alignSelf: 'flex-start', marginTop: space.md },
   note: { gap: space.xs, marginTop: space.md },
   count: { ...text.caption, alignSelf: 'flex-end', color: colors.muted },

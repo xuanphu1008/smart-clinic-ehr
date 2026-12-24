@@ -2,30 +2,33 @@ import { type RouteProp, useFocusEffect, useNavigation, useRoute } from '@react-
 import { fetchDoctors, todayInVietnam } from '@smart-clinic/shared';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, type ScrollViewInstance, Text, View } from 'react-native';
+import { AppState, type ScrollViewInstance, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
+import { formatTime } from '../lib/format';
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/useLoad';
 import type { AppNavigation, RootParams } from '../nav/Tabs';
 import { useProfiles } from '../profiles/ProfilesProvider';
-import { fonts, radius } from '../theme';
-import { themed, useColors } from '../themed';
-import { BackButton, PrimaryButton, SecondaryButton } from '../ui/buttons';
-import { Screen } from '../ui/Card';
+import { fonts, radius, space, text } from '../theme';
+import { themed } from '../themed';
+import { Avatar } from '../ui/Avatar';
+import { BackButton, PrimaryButton, TextButton } from '../ui/buttons';
+import { Card, Screen } from '../ui/Card';
 import { EmptyState, LoadError } from '../ui/EmptyState';
+import { List, ListRow, ValueRow } from '../ui/List';
 import { Notice } from '../ui/Notice';
+import { Skeleton } from '../ui/Skeleton';
 import { StatusPill } from '../ui/StatusPill';
 import { CancelSheet } from './CancelSheet';
 import { isUpcoming } from './visits';
-import { NO_DOCTOR, PersonRow, VisitWhen } from './VisitsScreen';
+import { dayLabel, doctorLabel, NO_DOCTOR } from './VisitsScreen';
 
 const POLL_MS = 5000;
 
 const loadDoctors = () => fetchDoctors(supabase);
 
 export function TicketScreen() {
-  const colors = useColors();
   const styles = useStyles();
   const { params } = useRoute<RouteProp<RootParams, 'Ticket'>>();
   const { navigate } = useNavigation<AppNavigation>();
@@ -77,76 +80,96 @@ export function TicketScreen() {
     }, [reload, live]),
   );
 
+  const day = visit ? dayLabel(visit.appointmentDate, today) : '';
+  const date = visit && visit.appointmentDate.slice(0, 4) !== today.slice(0, 4) ? `${day}/${visit.appointmentDate.slice(0, 4)}` : day;
+  const queueShown = live && !called && visit.queueNumber !== null;
+  const facts = visit
+    ? [
+        visit.status !== 'CONFIRMED' && (
+          <ValueRow key="code" label="Mã phiếu" value={visit.bookingCode} accessibilityLabel={spell(visit.bookingCode)} />
+        ),
+        visit.queueNumber !== null && !queueShown && <ValueRow key="queue" label="Số thứ tự" value={String(visit.queueNumber)} />,
+        !!visit.symptomsNote && <Note key="note" label="Ghi chú triệu chứng" text={visit.symptomsNote} />,
+        !!visit.cancelReason && <Note key="reason" label="Lý do hủy" text={visit.cancelReason} />,
+      ].filter(Boolean)
+    : [];
+
   return (
     <Screen
-      title="Phiếu khám"
       scroll={{ ref: page }}
-      top={
-        <View style={styles.top}>
-          <BackButton />
-          <View>{visit ? <StatusPill status={visit.status} /> : null}</View>
-        </View>
-      }
+      top={<BackButton label="Phiếu khám" />}
     >
       {notice ? <Notice text={notice} /> : null}
       {failed ? <LoadError message="Không cập nhật được phiếu khám." onRetry={reload} /> : null}
-      {!visits && !failed ? <ActivityIndicator accessibilityLabel="Đang tải phiếu khám" color={colors.ink} style={styles.loading} /> : null}
+      {!visits && !failed ? <Skeleton label="Đang tải phiếu khám" height={96} count={3} /> : null}
       {visits && !visit ? <EmptyState title="Không tìm thấy phiếu khám" detail="Phiếu không còn, hoặc hồ sơ này không còn được chia sẻ với bạn." /> : null}
-      {called ? (
-        <View accessible accessibilityLiveRegion="assertive" style={styles.called}>
-          <Text maxFontSizeMultiplier={1.3} style={styles.calledTitle}>
-            Đến lượt khám
-          </Text>
-          <Text style={styles.calledText}>{room ? `Mời vào phòng ${room}` : 'Mời vào gặp bác sĩ'}</Text>
+      {visit ? (
+        <View style={styles.head}>
+          <View
+            accessible
+            accessibilityRole="header"
+            accessibilityLabel={`${date}, ${formatTime(visit.slotStartTime)}${upcoming ? `, dự kiến đến ${formatTime(visit.slotEndTime)}` : ''}`}
+            style={styles.when}
+          >
+            <Text style={styles.date}>{date}</Text>
+            <Text maxFontSizeMultiplier={1.3} style={styles.time}>
+              {formatTime(visit.slotStartTime)}
+            </Text>
+            {upcoming ? <Text style={styles.until}>Dự kiến đến {formatTime(visit.slotEndTime)}</Text> : null}
+          </View>
+          <View>
+            <StatusPill status={visit.status} />
+          </View>
         </View>
+      ) : null}
+      {called || queueShown ? (
+        <Card dark>
+          <View accessible accessibilityLiveRegion={called ? 'assertive' : 'polite'} style={styles.live}>
+            {called ? (
+              <>
+                <Text maxFontSizeMultiplier={1.3} style={styles.calledTitle}>
+                  Đến lượt khám
+                </Text>
+                <Text style={styles.calledText}>{room ? `Mời vào phòng ${room}` : 'Mời vào gặp bác sĩ'}</Text>
+              </>
+            ) : (
+              <>
+                <Text style={styles.onDeep}>Số thứ tự</Text>
+                <Text maxFontSizeMultiplier={1.3} style={styles.number}>
+                  {visit?.queueNumber}
+                </Text>
+                <Text style={styles.onDeep}>Số chờ của bác sĩ này hôm nay.</Text>
+              </>
+            )}
+          </View>
+        </Card>
+      ) : null}
+      {visit?.status === 'CONFIRMED' ? (
+        <Card style={styles.pass}>
+          <View accessible accessibilityRole="image" accessibilityLabel="Mã QR của phiếu khám" style={styles.qr}>
+            <QRCode value={visit.bookingCode} size={208} ecl="M" quietZone={16} color="#000000" backgroundColor="#FFFFFF" />
+          </View>
+          <Text accessibilityLabel={spell(visit.bookingCode)} maxFontSizeMultiplier={1.3} style={styles.code}>
+            {visit.bookingCode}
+          </Text>
+          <Text style={styles.hint}>Đưa mã này cho lễ tân khi đến khám.</Text>
+        </Card>
       ) : null}
       {visit ? (
-        <View style={styles.ticket}>
-          <View style={styles.stub}>
-            {visit.queueNumber !== null ? (
-              <View accessible accessibilityLiveRegion="polite" style={styles.queue}>
-                <Text style={styles.label}>Số thứ tự</Text>
-                <Text maxFontSizeMultiplier={1.1} style={styles.number}>
-                  {visit.queueNumber}
-                </Text>
-                {live ? <Text style={styles.hint}>Số chờ của bác sĩ này hôm nay.</Text> : null}
-              </View>
-            ) : visit.status === 'CONFIRMED' ? (
-              <View accessible accessibilityRole="image" accessibilityLabel="Mã QR của phiếu khám" style={styles.qr}>
-                <QRCode value={visit.bookingCode} size={208} ecl="M" quietZone={16} color="#000000" backgroundColor="#FFFFFF" />
-              </View>
-            ) : null}
-            <View accessible accessibilityLabel={`Mã phiếu ${visit.bookingCode.split('').join(' ')}`} style={styles.codeBox}>
-              <Text style={styles.label}>Mã phiếu</Text>
-              <Text maxFontSizeMultiplier={1.2} style={styles.code}>
-                {visit.bookingCode}
-              </Text>
-            </View>
-            {visit.status === 'CONFIRMED' ? <Text style={styles.hint}>Đưa mã này cho lễ tân khi đến khám.</Text> : null}
-          </View>
-          <View style={styles.tear}>
-            <View style={[styles.hole, styles.left]} />
-            <View style={styles.dash} />
-            <View style={[styles.hole, styles.right]} />
-          </View>
-          <View style={styles.body}>
-            <VisitWhen visit={visit} range />
-            <PersonRow name={patient?.fullName ?? ''} detail="Người khám" tone={toneOf(visit.profileId)} />
-            <PersonRow name={visit.doctorFullName ?? NO_DOCTOR} detail={visit.specialtyName ?? 'Bác sĩ'} />
-            {room ? (
-              <View accessible style={styles.room}>
-                <Text style={styles.label}>Nơi khám</Text>
-                <Text style={styles.roomNumber}>Phòng {room}</Text>
-              </View>
-            ) : null}
-            <Note label="Ghi chú triệu chứng" text={visit.symptomsNote || 'Không có'} />
-            {visit.cancelReason ? <Note label="Lý do hủy" text={visit.cancelReason} /> : null}
-          </View>
-        </View>
+        <List inset={72}>
+          <ListRow key="patient" title={patient?.fullName ?? ''} detail="Người khám" leading={<Avatar name={patient?.fullName ?? ''} tone={toneOf(visit.profileId)} />} />
+          <ListRow
+            key="doctor"
+            title={doctorLabel(visit.doctorFullName)}
+            detail={[visit.specialtyName, room && `Phòng ${room}`].filter(Boolean).join(' · ') || 'Bác sĩ'}
+            leading={<Avatar name={visit.doctorFullName ?? NO_DOCTOR} />}
+          />
+        </List>
       ) : null}
+      {facts.length ? <List>{facts}</List> : null}
       {visit?.status === 'CONFIRMED' && patient?.isOwner ? (
         <View style={styles.cancel}>
-          <SecondaryButton label="Hủy lịch khám" onPress={() => setCancelling(true)} />
+          <TextButton danger label="Hủy lịch khám" onPress={() => setCancelling(true)} />
           <Text style={styles.hint}>Hủy được khi còn hơn 2 giờ tới giờ hẹn.</Text>
         </View>
       ) : null}
@@ -156,40 +179,35 @@ export function TicketScreen() {
   );
 }
 
+const spell = (code: string) => `Mã phiếu ${code.split('').join(' ')}`;
+
 function Note({ label, text }: { label: string; text: string }) {
   const styles = useStyles();
   return (
     <View accessible style={styles.note}>
       <Text style={styles.label}>{label}</Text>
-      <Text style={styles.text}>{text}</Text>
+      <Text style={styles.body}>{text}</Text>
     </View>
   );
 }
 
 const useStyles = themed((colors) => ({
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-  loading: { height: 240 },
-  called: { gap: 2, paddingHorizontal: 24, paddingVertical: 20, borderRadius: radius.card, backgroundColor: colors.primary },
-  calledTitle: { fontFamily: fonts.body, fontSize: 32, lineHeight: 42, letterSpacing: -1, color: colors.onPrimary },
-  calledText: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 26, color: colors.onPrimary },
-  ticket: { overflow: 'hidden', borderRadius: 36, backgroundColor: colors.card },
-  stub: { alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
+  head: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.md },
+  when: { flexGrow: 1 },
+  date: { ...text.body, fontFamily: fonts.bold, color: colors.ink },
+  time: { ...text.number, color: colors.ink },
+  until: { ...text.caption, color: colors.muted },
+  live: { gap: space.xs },
+  calledTitle: { ...text.title, color: colors.mint },
+  calledText: { ...text.body, fontFamily: fonts.bold, color: colors.onDeep },
+  onDeep: { ...text.caption, color: colors.onDeepMuted },
+  number: { ...text.number, color: colors.mint },
+  pass: { alignItems: 'center' },
   qr: { borderRadius: radius.field, overflow: 'hidden' },
-  queue: { alignItems: 'center', paddingTop: 8 },
-  number: { fontFamily: fonts.light, fontSize: 132, lineHeight: 146, letterSpacing: -6, color: colors.ink },
-  codeBox: { alignItems: 'center' },
-  code: { fontFamily: fonts.medium, fontSize: 32, lineHeight: 42, letterSpacing: 4, color: colors.ink },
-  label: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.muted },
-  hint: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.muted, textAlign: 'center' },
-  tear: { height: 32, justifyContent: 'center' },
-  hole: { position: 'absolute', width: 32, height: 32, borderRadius: radius.pill, backgroundColor: colors.page },
-  left: { left: -16 },
-  right: { right: -16 },
-  dash: { marginHorizontal: 28, borderTopWidth: 2, borderStyle: 'dashed', borderColor: colors.muted },
-  body: { gap: 8, padding: 12, paddingTop: 4, paddingBottom: 20 },
-  room: { minHeight: 56, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', justifyContent: 'space-between', columnGap: 12, paddingHorizontal: 20, paddingVertical: 8, borderRadius: 32, backgroundColor: colors.page },
-  roomNumber: { fontFamily: fonts.medium, fontSize: 20, lineHeight: 28, letterSpacing: -0.4, color: colors.ink },
-  note: { paddingHorizontal: 12, paddingTop: 8 },
-  text: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.ink },
-  cancel: { gap: 8, marginTop: 4 },
+  code: { ...text.title, color: colors.ink },
+  hint: { ...text.caption, color: colors.muted, textAlign: 'center' },
+  note: { gap: space.xs, paddingHorizontal: space.lg, paddingVertical: space.md },
+  label: { ...text.caption, color: colors.muted },
+  body: { ...text.body, color: colors.ink },
+  cancel: { gap: space.xs },
 }));

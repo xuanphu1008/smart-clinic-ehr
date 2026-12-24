@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 
-import { fonts } from '../theme';
+import { space, text } from '../theme';
 import { themed, useColors } from '../themed';
 import { PrimaryButton } from '../ui/buttons';
 import { Icon } from '../ui/Icon';
@@ -27,7 +27,7 @@ export function CheckEmailSlip({ onLogin, onClose }: { onLogin: () => void; onCl
 }
 
 const useStyles = themed((colors) => ({
-  body: { alignItems: 'center', gap: 18, paddingVertical: 12 },
+  body: { alignItems: 'center', gap: space.lg, paddingVertical: space.md },
   badge: { width: 88, height: 88, borderRadius: 44, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.soft },
-  text: { fontFamily: fonts.body, fontSize: 16, color: colors.ink, textAlign: 'center' },
+  text: { ...text.body, color: colors.ink, textAlign: 'center' },
 }));

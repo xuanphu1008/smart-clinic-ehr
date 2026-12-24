@@ -7,7 +7,7 @@ import Animated, { FadeInLeft, FadeInRight } from 'react-native-reanimated';
 import { INVALID_FIELDS, register, type RegisterErrors, type RegisterValues, validate } from './actions';
 import { errorsOfStep, firstStepWithError, type Step } from './steps';
 import { webUrl } from '../lib/supabase';
-import { fonts } from '../theme';
+import { radius, space, text } from '../theme';
 import { themed, useColors } from '../themed';
 import { PrimaryButton, SwitchLine, TextLink } from '../ui/buttons';
 import { Field, Labelled, useFieldStyles } from '../ui/Field';
@@ -194,17 +194,17 @@ export function RegisterForm({ onSent, onError, onSwitch, onClose }: RegisterFor
 }
 
 const useStyles = themed((colors) => ({
-  progress: { flexDirection: 'row', gap: 6 },
-  notch: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.page },
+  progress: { flexDirection: 'row', gap: space.sm },
+  notch: { flex: 1, height: 6, borderRadius: radius.pill, backgroundColor: colors.line },
   done: { backgroundColor: colors.primary },
-  step: { gap: 14 },
-  date: { fontFamily: fonts.body, fontSize: 16, color: colors.ink },
+  step: { gap: space.md },
+  date: { ...text.body, color: colors.ink },
   placeholder: { color: colors.muted },
-  consent: { flexDirection: 'row', gap: 12, minHeight: 48 },
+  consent: { flexDirection: 'row', gap: space.md, minHeight: 48 },
   check: {
     width: 24,
     height: 24,
-    borderRadius: 6,
+    borderRadius: radius.field / 2,
     borderWidth: 1,
     borderColor: colors.muted,
     backgroundColor: colors.card,
@@ -212,5 +212,5 @@ const useStyles = themed((colors) => ({
     justifyContent: 'center',
   },
   checked: { borderColor: colors.primary, backgroundColor: colors.primary },
-  consentText: { flex: 1, fontFamily: fonts.body, fontSize: 16, color: colors.ink },
+  consentText: { ...text.body, flex: 1, color: colors.ink },
 }));

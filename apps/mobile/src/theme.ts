@@ -79,7 +79,6 @@ const dark: Colors = {
 export const palettes = { light, dark };
 
 export const fonts = {
-  light: 'BeVietnamPro_300Light',
   body: 'BeVietnamPro_400Regular',
   medium: 'BeVietnamPro_500Medium',
   bold: 'BeVietnamPro_600SemiBold',

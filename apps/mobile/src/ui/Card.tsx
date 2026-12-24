@@ -5,7 +5,6 @@ import Svg, { Circle } from 'react-native-svg';
 
 import { radius, space, text } from '../theme';
 import { themed, useColors } from '../themed';
-import { Icon } from './Icon';
 
 const RINGS = [70, 125, 180, 235];
 
@@ -22,7 +21,7 @@ export function Rings() {
 }
 
 type ScreenProps = {
-  title: string;
+  title?: string;
   caption?: string;
   top?: ReactNode;
   action?: ReactNode;
@@ -38,19 +37,21 @@ export function Screen({ title, caption, top, action, footer, scroll, children }
     <View style={[styles.page, { paddingTop: insets.top }]}>
       <ScrollView {...scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: space.xxl + (footer ? 0 : insets.bottom) }]}>
         {top}
-        <View style={styles.heading}>
-          <View style={styles.headingText}>
-            {caption ? (
-              <Text accessibilityLiveRegion="polite" style={styles.caption}>
-                {caption}
+        {title ? (
+          <View style={styles.heading}>
+            <View style={styles.headingText}>
+              {caption ? (
+                <Text accessibilityLiveRegion="polite" style={styles.caption}>
+                  {caption}
+                </Text>
+              ) : null}
+              <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={styles.title}>
+                {title}
               </Text>
-            ) : null}
-            <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={styles.title}>
-              {title}
-            </Text>
+            </View>
+            {action}
           </View>
-          {action}
-        </View>
+        ) : null}
         {children}
       </ScrollView>
       {footer}
@@ -80,18 +81,6 @@ export function Card({ dark, style, children }: { dark?: boolean; style?: StyleP
   );
 }
 
-export function CornerArrow() {
-  const colors = useColors();
-  const styles = useStyles();
-  return (
-    <View style={styles.notch}>
-      <View style={styles.arrow}>
-        <Icon name="open" color={colors.ink} size={22} />
-      </View>
-    </View>
-  );
-}
-
 const useStyles = themed((colors) => ({
   rings: { position: 'absolute', top: 0, right: 0, width: '100%', maxWidth: 360, aspectRatio: 1 },
   page: { flex: 1, backgroundColor: colors.page },
@@ -104,6 +93,4 @@ const useStyles = themed((colors) => ({
   sectionTitle: { ...text.heading, color: colors.ink },
   card: { gap: space.md, padding: space.lg, borderRadius: radius.card, backgroundColor: colors.card },
   dark: { overflow: 'hidden', padding: space.edge, borderRadius: radius.hero, backgroundColor: colors.deep },
-  notch: { position: 'absolute', top: -10, right: -10, padding: 10, borderRadius: 38, backgroundColor: colors.page },
-  arrow: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
 }));

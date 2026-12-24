@@ -1,19 +1,23 @@
 import { useState } from 'react';
-import { Alert, Linking } from 'react-native';
+import { Alert, Linking, View } from 'react-native';
 
 import app from '../../app.json';
 import { supabase, webUrl } from '../lib/supabase';
 import { useLoad } from '../lib/useLoad';
 import { useProfiles } from '../profiles/ProfilesProvider';
+import { space } from '../theme';
+import { useColors } from '../themed';
 import { BackButton, SecondaryButton } from '../ui/buttons';
-import { Card, Screen, Section } from '../ui/Card';
+import { Screen, Section } from '../ui/Card';
+import { Icon } from '../ui/Icon';
+import { List, ListRow } from '../ui/List';
 import { Segments } from '../ui/Segments';
 import { APPEARANCES, saveAppearance, savedAppearance } from './appearance';
-import { LinkRow, Row } from './rows';
 
 const loadEmail = async () => (await supabase.auth.getSession()).data.session?.user.email;
 
 export function SettingsScreen() {
+  const colors = useColors();
   const { user } = useProfiles();
   const { data: email } = useLoad(loadEmail);
   const [appearance, setAppearance] = useState(savedAppearance);
@@ -32,9 +36,9 @@ export function SettingsScreen() {
   return (
     <Screen top={<BackButton />} title="Cài đặt">
       <Section title="Tài khoản">
-        <Card>
-          <Row icon="user" label={user.fullName} detail={email ?? undefined} />
-        </Card>
+        <List>
+          <ListRow title={user.fullName} detail={email ?? undefined} leading={<Icon name="user" color={colors.ink} size={22} />} />
+        </List>
       </Section>
       <Section title="Giao diện">
         <Segments
@@ -48,16 +52,25 @@ export function SettingsScreen() {
         />
       </Section>
       <Section title="Quyền riêng tư">
-        <Card>
-          <LinkRow external icon="note" label="Chính sách dữ liệu" detail="Mở trên trang web" onPress={() => Linking.openURL(`${webUrl}/privacy`)} />
-        </Card>
+        <List>
+          <ListRow
+            title="Chính sách dữ liệu"
+            detail="Mở trên trang web"
+            leading={<Icon name="note" color={colors.ink} size={22} />}
+            trailing={<Icon name="open" color={colors.muted} />}
+            accessibilityRole="link"
+            onPress={() => Linking.openURL(`${webUrl}/privacy`)}
+          />
+        </List>
       </Section>
       <Section title="Giới thiệu">
-        <Card>
-          <Row icon="info" label={app.expo.name} detail={`Phiên bản ${app.expo.version}`} />
-        </Card>
+        <List>
+          <ListRow title={app.expo.name} detail={`Phiên bản ${app.expo.version}`} leading={<Icon name="info" color={colors.ink} size={22} />} />
+        </List>
       </Section>
-      <SecondaryButton label={leaving ? 'Đang đăng xuất…' : 'Đăng xuất'} disabled={leaving} onPress={signOut} />
+      <View style={{ marginTop: space.md }}>
+        <SecondaryButton label={leaving ? 'Đang đăng xuất…' : 'Đăng xuất'} disabled={leaving} onPress={signOut} />
+      </View>
     </Screen>
   );
 }

@@ -1,6 +1,6 @@
 import { Text, View } from 'react-native';
 
-import { fonts, radius, text } from '../theme';
+import { fonts, radius, space, text } from '../theme';
 import { themed, useColors } from '../themed';
 import { Icon } from './Icon';
 
@@ -16,7 +16,7 @@ export function Notice({ text, danger }: { text: string; danger?: boolean }) {
 }
 
 const useStyles = themed((colors) => ({
-  box: { flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 20, paddingVertical: 14, borderRadius: radius.card, backgroundColor: colors.soft },
+  box: { flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.edge, paddingVertical: space.md, borderRadius: radius.card, backgroundColor: colors.soft },
   text: { ...text.body, flex: 1, fontFamily: fonts.medium, color: colors.onSoft },
   dangerBox: { backgroundColor: colors.dangerSoft },
   dangerText: { color: colors.danger },

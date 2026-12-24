@@ -12,22 +12,27 @@ import {
   SEVERITY_LABELS,
 } from '@smart-clinic/shared';
 import { useCallback } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { Text, View } from 'react-native';
 
 import { formatDate } from '../lib/format';
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/useLoad';
 import { useProfiles } from '../profiles/ProfilesProvider';
 import { ProfileSwitcher } from '../profiles/ProfileSwitcher';
-import { fonts, radius, space } from '../theme';
+import { fonts, radius, space, text } from '../theme';
 import { themed, useColors } from '../themed';
 import { WebLink } from '../ui/buttons';
-import { Card, Rings, Screen, Section } from '../ui/Card';
-import { EmptyState, LoadError } from '../ui/EmptyState';
+import { Screen, Section } from '../ui/Card';
+import { LoadError } from '../ui/EmptyState';
+import { Icon } from '../ui/Icon';
+import { List, ListRow, ValueRow } from '../ui/List';
+import { Skeleton } from '../ui/Skeleton';
 import { Pill, type PillTone } from '../ui/StatusPill';
 import { bySeverity } from './allergies';
 
 const SEVERITY_TONES: Record<NonNullable<Allergy['severity']>, PillTone> = { MILD: 'plain', MODERATE: 'warn', SEVERE: 'danger' };
+
+const UNDECLARED = 'Chưa khai báo';
 
 async function loadHealth(profileId: string) {
   const health = await fetchProfileHealth(supabase, profileId);
@@ -59,128 +64,101 @@ function Health({ profile }: { profile: ProfileSummary }) {
   const { data, failed, reload } = useLoad(useCallback(() => loadHealth(profile.id), [profile.id]));
 
   if (failed) return <LoadError message={`Không tải được thông tin sức khỏe của ${profile.fullName}.`} onRetry={reload} />;
-  if (!data) return <ActivityIndicator accessibilityLabel="Đang tải thông tin sức khỏe" color={colors.ink} style={styles.loading} />;
+  if (!data) return <Skeleton label="Đang tải thông tin sức khỏe" height={72} count={3} />;
   const { health, ingredientNames } = data;
 
   return (
     <>
-      <Section title="Dị ứng">
-        {health.allergies.length ? (
-          bySeverity(health.allergies).map((allergy) => (
-            <AllergyCard key={allergy.id} allergy={allergy} ingredient={allergy.ingredientId ? ingredientNames.get(allergy.ingredientId) : undefined} />
-          ))
-        ) : (
-          <Card style={styles.undeclared}>
-            <Text maxFontSizeMultiplier={1.3} style={styles.undeclaredTitle}>
-              Chưa khai báo.
-            </Text>
-            <Text style={styles.undeclaredText}>Không có nghĩa là không dị ứng.</Text>
-          </Card>
-        )}
-      </Section>
+      {health.allergies.length ? (
+        <Section title="Dị ứng">
+          <List>
+            {bySeverity(health.allergies).map((allergy) => (
+              <AllergyRow key={allergy.id} allergy={allergy} ingredient={allergy.ingredientId ? ingredientNames.get(allergy.ingredientId) : undefined} />
+            ))}
+          </List>
+        </Section>
+      ) : (
+        <View accessible style={styles.undeclared}>
+          <Icon name="info" color={colors.warn} size={24} />
+          <View style={styles.undeclaredText}>
+            <Text style={styles.undeclaredTitle}>Chưa khai báo dị ứng</Text>
+            <Text style={styles.warning}>Không có nghĩa là không dị ứng.</Text>
+          </View>
+        </View>
+      )}
       <Section title="Bệnh nền">
-        {health.conditions.length ? (
-          health.conditions.map((condition) => <ConditionCard key={condition.id} condition={condition} />)
-        ) : (
-          <EmptyState title="Chưa khai báo" />
-        )}
+        <List>
+          {health.conditions.length ? (
+            health.conditions.map((condition) => <ConditionRow key={condition.id} condition={condition} />)
+          ) : (
+            <ListRow title="Chưa khai báo" />
+          )}
+        </List>
       </Section>
-      <Section title="Chỉ số">
+      <Section title="Chỉ số cơ thể">
         <Vitals health={health} />
       </Section>
-      {profile.isOwner ? <WebLink label="Cập nhật trên trang web" path={`/patient/profiles/${profile.id}`} /> : null}
+      {profile.isOwner ? (
+        <View style={styles.update}>
+          <WebLink label="Cập nhật trên trang web" path={`/patient/profiles/${profile.id}`} />
+        </View>
+      ) : null}
       <Section title="Đơn thuốc và xét nghiệm">
-        <EmptyState title="Tính năng đang được xây dựng" />
+        <List>
+          <ListRow title="Tính năng đang được xây dựng" />
+        </List>
       </Section>
     </>
   );
 }
 
-function AllergyCard({ allergy, ingredient }: { allergy: Allergy; ingredient?: string }) {
+function AllergyRow({ allergy, ingredient }: { allergy: Allergy; ingredient?: string }) {
   const styles = useStyles();
+  const matched = ingredient ? sameName(ingredient, allergy.allergenText) : !!allergy.ingredientId;
   return (
-    <View accessible style={styles.record}>
-      <Text maxFontSizeMultiplier={1.3} style={styles.allergen}>
-        {allergy.allergenText}
-      </Text>
+    <ListRow title={allergy.allergenText}>
       {allergy.reaction ? <Text style={styles.reaction}>{allergy.reaction}</Text> : null}
-      {ingredient && !sameName(ingredient, allergy.allergenText) ? <Text style={styles.detail}>Hoạt chất: {ingredient}</Text> : null}
-      <View style={styles.pills}>
-        {allergy.severity ? <Pill tone={SEVERITY_TONES[allergy.severity]} label={`Mức độ: ${SEVERITY_LABELS[allergy.severity]}`} /> : null}
-        {allergy.ingredientId ? null : <Pill label="Chưa đối chiếu được" />}
-        {allergy.source === 'DOCTOR' ? <Pill label="Bác sĩ ghi" /> : null}
-      </View>
-    </View>
+      {matched ? null : <Text style={styles.detail}>Hoạt chất: {ingredient ?? 'chưa đối chiếu được'}</Text>}
+      {allergy.severity || allergy.source === 'DOCTOR' ? (
+        <View style={styles.pills}>
+          {allergy.severity ? <Pill tone={SEVERITY_TONES[allergy.severity]} label={`Mức độ: ${SEVERITY_LABELS[allergy.severity]}`} /> : null}
+          {allergy.source === 'DOCTOR' ? <Pill label="Bác sĩ ghi" /> : null}
+        </View>
+      ) : null}
+    </ListRow>
   );
 }
 
-function ConditionCard({ condition }: { condition: Condition }) {
-  const styles = useStyles();
+function ConditionRow({ condition }: { condition: Condition }) {
   return (
-    <View accessible style={styles.record}>
-      <Text style={styles.condition}>{condition.conditionText}</Text>
-      {condition.onsetDate ? <Text style={styles.detail}>Khởi phát {formatDate(condition.onsetDate)}</Text> : null}
+    <ListRow title={condition.conditionText} detail={condition.onsetDate ? `Khởi phát ${formatDate(condition.onsetDate)}` : undefined}>
       {condition.source === 'DOCTOR' ? <Pill label="Bác sĩ ghi" /> : null}
-    </View>
+    </ListRow>
   );
 }
 
 function Vitals({ health }: { health: ProfileHealth }) {
-  const styles = useStyles();
   const known = health.bloodType !== 'UNKNOWN';
   return (
-    <View style={styles.vitals}>
-      <View accessible style={styles.blood}>
-        <Rings />
-        <Text style={styles.onDark}>Nhóm máu</Text>
-        <Text maxFontSizeMultiplier={1.1} style={known ? styles.bloodType : styles.bloodUnknown}>
-          {BLOOD_TYPE_LABELS[health.bloodType]}
-        </Text>
-      </View>
-      <View style={styles.measures}>
-        <Measure label="Chiều cao" value={health.heightCm} unit="cm" />
-        <Measure label="Cân nặng" value={health.weightKg} unit="kg" />
-      </View>
-    </View>
+    <List>
+      <ValueRow key="blood" label="Nhóm máu" value={known ? BLOOD_TYPE_LABELS[health.bloodType] : UNDECLARED} quiet={!known} />
+      <Measure key="height" label="Chiều cao" value={health.heightCm} unit="cm" />
+      <Measure key="weight" label="Cân nặng" value={health.weightKg} unit="kg" />
+    </List>
   );
 }
 
 function Measure({ label, value, unit }: { label: string; value: number | null; unit: string }) {
-  const styles = useStyles();
-  return (
-    <View accessible style={styles.measure}>
-      <Text style={styles.detail}>{label}</Text>
-      {value === null ? (
-        <Text style={styles.missing}>Chưa khai báo</Text>
-      ) : (
-        <Text maxFontSizeMultiplier={1.1} style={styles.number}>
-          {formatDecimal(value)}
-          <Text style={styles.unit}> {unit}</Text>
-        </Text>
-      )}
-    </View>
-  );
+  return <ValueRow label={label} value={value === null ? UNDECLARED : `${formatDecimal(value)} ${unit}`} quiet={value === null} />;
 }
 
 const useStyles = themed((colors) => ({
-  loading: { height: 240 },
-  undeclared: { gap: 4, paddingVertical: 24, backgroundColor: colors.warnSoft },
-  undeclaredTitle: { fontFamily: fonts.body, fontSize: 28, lineHeight: 38, letterSpacing: -1, color: colors.ink },
-  undeclaredText: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 24, color: colors.warn },
-  record: { gap: 4, padding: 20, borderRadius: radius.card, backgroundColor: colors.card },
-  allergen: { fontFamily: fonts.body, fontSize: 28, lineHeight: 38, letterSpacing: -1, color: colors.ink },
-  reaction: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.ink },
-  detail: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.muted },
-  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 6, marginTop: 6 },
-  condition: { fontFamily: fonts.medium, fontSize: 20, lineHeight: 28, letterSpacing: -0.4, color: colors.ink },
-  vitals: { flexDirection: 'row', gap: space.md },
-  blood: { flex: 1, minHeight: 208, justifyContent: 'space-between', overflow: 'hidden', padding: 20, borderRadius: radius.card, backgroundColor: colors.deep },
-  onDark: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.onDeepMuted },
-  bloodType: { marginLeft: -4, fontFamily: fonts.light, fontSize: 80, lineHeight: 96, letterSpacing: -5, color: colors.mint },
-  bloodUnknown: { fontFamily: fonts.light, fontSize: 32, lineHeight: 42, letterSpacing: -1, color: colors.onDeep },
-  measures: { flex: 1, gap: space.md },
-  measure: { flex: 1, justifyContent: 'space-between', padding: 18, borderRadius: radius.card, backgroundColor: colors.card },
-  number: { fontFamily: fonts.light, fontSize: 40, lineHeight: 50, letterSpacing: -2, color: colors.ink },
-  unit: { fontFamily: fonts.medium, fontSize: 16, letterSpacing: 0, color: colors.muted },
-  missing: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 24, color: colors.ink },
+  undeclared: { flexDirection: 'row', gap: space.md, marginTop: space.md, padding: space.lg, borderRadius: radius.card, backgroundColor: colors.warnSoft },
+  undeclaredText: { flex: 1 },
+  update: { marginTop: space.md },
+  undeclaredTitle: { ...text.body, fontFamily: fonts.bold, color: colors.warn },
+  warning: { ...text.body, color: colors.warn },
+  reaction: { ...text.body, color: colors.ink },
+  detail: { ...text.caption, color: colors.muted },
+  pills: { flexDirection: 'row', flexWrap: 'wrap', gap: space.xs, marginTop: space.xs },
 }));

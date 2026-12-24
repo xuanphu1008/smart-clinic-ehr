@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from 'react';
 import { Text, TextInput, type TextInputProps, View } from 'react-native';
 
-import { fonts, radius } from '../theme';
+import { fonts, radius, space, text } from '../theme';
 import { themed, useColors } from '../themed';
 import { Icon, type IconName } from './Icon';
 import { PressScale } from './PressScale';
@@ -50,24 +50,24 @@ export function Labelled({ label, error, children }: { label: string; error?: st
 }
 
 export const useFieldStyles = themed((colors) => ({
-  field: { gap: 6 },
-  label: { fontFamily: fonts.medium, fontSize: 16, color: colors.ink },
+  field: { gap: space.sm },
+  label: { ...text.body, fontFamily: fonts.medium, color: colors.ink },
   box: {
-    height: 56,
+    minHeight: 56,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 10,
-    paddingHorizontal: 16,
+    gap: space.md,
+    paddingHorizontal: space.lg,
     borderRadius: radius.field,
     borderWidth: 1,
     borderColor: colors.muted,
     backgroundColor: colors.card,
   },
-  focused: { borderWidth: 2, borderColor: colors.ink, paddingHorizontal: 15 },
+  focused: { borderWidth: 2, borderColor: colors.primary, paddingHorizontal: space.lg - 1 },
   invalid: { borderColor: colors.danger },
-  input: { flex: 1, height: 52, padding: 0, fontFamily: fonts.body, fontSize: 16, color: colors.ink },
-  tall: { height: undefined, minHeight: 128, alignItems: 'flex-start', paddingTop: 16, paddingBottom: 12 },
-  tallInput: { height: undefined, minHeight: 96, lineHeight: 24, textAlignVertical: 'top' },
-  eye: { width: 48, height: 48, marginRight: -12, alignItems: 'center', justifyContent: 'center' },
-  error: { fontFamily: fonts.medium, fontSize: 16, color: colors.danger },
+  input: { ...text.body, flex: 1, minHeight: 52, padding: 0, color: colors.ink },
+  tall: { minHeight: 128, alignItems: 'flex-start', paddingTop: space.lg, paddingBottom: space.md },
+  tallInput: { minHeight: 96, textAlignVertical: 'top' },
+  eye: { width: 48, height: 48, marginRight: -space.md, alignItems: 'center', justifyContent: 'center' },
+  error: { ...text.body, fontFamily: fonts.medium, color: colors.danger },
 }));

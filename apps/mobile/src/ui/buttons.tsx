@@ -63,7 +63,7 @@ export function RoundButton({ label, icon, onPress, disabled }: ButtonProps & { 
   );
 }
 
-export function TextButton({ label, icon, accessibilityLabel, onPress, disabled }: ButtonProps & { icon?: IconName; accessibilityLabel?: string }) {
+export function TextButton({ label, icon, danger, accessibilityLabel, onPress, disabled }: ButtonProps & { icon?: IconName; danger?: boolean; accessibilityLabel?: string }) {
   const colors = useColors();
   const styles = useStyles();
   return (
@@ -74,8 +74,8 @@ export function TextButton({ label, icon, accessibilityLabel, onPress, disabled 
       onPress={onPress}
       style={[styles.textButton, disabled && styles.disabled]}
     >
-      {icon ? <Icon name={icon} color={colors.onSoft} /> : null}
-      <Text style={[styles.label, styles.onSoft]}>{label}</Text>
+      {icon ? <Icon name={icon} color={danger ? colors.danger : colors.onSoft} /> : null}
+      <Text style={[styles.label, danger ? styles.dangerText : styles.onSoft]}>{label}</Text>
     </PressScale>
   );
 }
@@ -104,9 +104,9 @@ export function WebLink({ label, path }: { label: string; path: string }) {
   const colors = useColors();
   const styles = useStyles();
   return (
-    <PressScale accessibilityRole="link" onPress={() => Linking.openURL(`${webUrl}${path}`)} style={styles.web}>
-      <Text style={styles.webText}>{label}</Text>
-      <Icon name="open" color={colors.ink} />
+    <PressScale accessibilityRole="link" onPress={() => Linking.openURL(`${webUrl}${path}`)} style={[styles.button, styles.secondary]}>
+      <Text style={[styles.label, styles.onSoft]}>{label}</Text>
+      <Icon name="open" color={colors.onSoft} />
     </PressScale>
   );
 }
@@ -135,12 +135,11 @@ const useStyles = themed((colors) => ({
   danger: { backgroundColor: colors.danger },
   onSoft: { color: colors.onSoft },
   onDanger: { color: colors.onDanger },
+  dangerText: { color: colors.danger },
   disabled: { opacity: 0.7 },
   label: { ...text.body, flexShrink: 1, fontFamily: fonts.bold, textAlign: 'center' },
   link: { minHeight: 48, justifyContent: 'center', borderRadius: radius.field },
-  linkText: { ...text.body, fontFamily: fonts.bold, color: colors.ink, textDecorationLine: 'underline' },
-  web: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, paddingHorizontal: space.xl, paddingVertical: space.md, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.muted },
-  webText: { ...text.body, flex: 1, fontFamily: fonts.medium, color: colors.ink },
+  linkText: { ...text.body, fontFamily: fonts.bold, color: colors.onSoft },
   line: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.field },
   question: { ...text.body, color: colors.muted, textAlign: 'center' },
 }));

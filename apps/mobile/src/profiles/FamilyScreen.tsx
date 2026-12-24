@@ -1,18 +1,18 @@
 import { useNavigation } from '@react-navigation/native';
 import { type Appointment, GENDER_LABELS, type ProfileSummary, RELATIONSHIP_LABELS, todayInVietnam } from '@smart-clinic/shared';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { Linking, View } from 'react-native';
 
 import { ageLabel, formatDate, formatTime, relativeDay } from '../lib/format';
+import { webUrl } from '../lib/supabase';
 import type { AppNavigation } from '../nav/Tabs';
-import { LinkRow } from '../settings/rows';
-import { fonts, radius } from '../theme';
+import { space } from '../theme';
 import { themed, useColors } from '../themed';
 import { Avatar } from '../ui/Avatar';
-import { WebLink } from '../ui/buttons';
-import { Card, CornerArrow, Screen, Section } from '../ui/Card';
+import { Screen, Section } from '../ui/Card';
 import { LoadError } from '../ui/EmptyState';
 import { Icon } from '../ui/Icon';
-import { PressScale } from '../ui/PressScale';
+import { List, ListRow } from '../ui/List';
+import { Skeleton } from '../ui/Skeleton';
 import { nextVisit } from '../visits/visits';
 import { useProfiles, useReloadOnFocus } from './ProfilesProvider';
 
@@ -35,92 +35,90 @@ export function FamilyScreen() {
   return (
     <Screen title="Gia đình" caption={profiles ? `${profiles.length} hồ sơ sức khỏe` : undefined}>
       {failed ? <LoadError message="Không tải được hồ sơ mới nhất." onRetry={reload} /> : null}
-      {!profiles && !failed ? <ActivityIndicator accessibilityLabel="Đang tải hồ sơ" color={colors.ink} /> : null}
+      {!profiles && !failed ? <Skeleton label="Đang tải hồ sơ" height={72} count={3} /> : null}
       {self ? (
-        <View accessible style={styles.self}>
-          <Avatar name={self.fullName} size={104} tone={toneOf(self.id)} />
-          <View style={styles.info}>
-            <Text maxFontSizeMultiplier={1.3} style={styles.selfName}>
-              {self.fullName}
-            </Text>
-            <Text style={styles.detail}>
-              {GENDER_LABELS[self.gender]} · {ageLabel(self.dateOfBirth, todayInVietnam())}
-            </Text>
-            <Text style={styles.detail}>Sinh ngày {formatDate(self.dateOfBirth)}</Text>
-          </View>
-        </View>
+        <List>
+          <ListRow
+            large
+            title={self.fullName}
+            detail={`Tôi · ${GENDER_LABELS[self.gender]} · ${ageLabel(self.dateOfBirth, todayInVietnam())}`}
+            leading={<Avatar name={self.fullName} size={56} tone={toneOf(self.id)} />}
+            trailing={<Icon name="next" color={colors.muted} />}
+            accessibilityHint="Mở hồ sơ sức khỏe"
+            onPress={() => openHealth(self)}
+          />
+        </List>
       ) : null}
       {profiles ? (
         <Section title="Người thân">
-          {relatives.map((profile) => (
-            <Relative key={profile.id} profile={profile} visits={visits} onPress={() => openHealth(profile)} />
-          ))}
-          <WebLink label="Thêm người thân trên trang web" path="/patient/profiles/new" />
+          <List inset={72}>
+            {relatives.map((profile) => (
+              <Relative key={profile.id} profile={profile} visits={visits} onPress={() => openHealth(profile)} />
+            ))}
+            <ListRow
+              accent
+              title="Thêm người thân"
+              detail="Mở trang web"
+              leading={
+                <View style={styles.add}>
+                  <Icon name="plus" color={colors.onSoft} />
+                </View>
+              }
+              trailing={<Icon name="open" color={colors.onSoft} />}
+              accessibilityRole="link"
+              onPress={() => Linking.openURL(`${webUrl}/patient/profiles/new`)}
+            />
+          </List>
         </Section>
       ) : null}
       {shared.length ? (
         <Section title="Được chia sẻ với tôi">
-          {shared.map((profile) => (
-            <Relative key={profile.id} profile={profile} visits={visits} onPress={() => openHealth(profile)} />
-          ))}
+          <List inset={72}>
+            {shared.map((profile) => (
+              <Relative key={profile.id} profile={profile} visits={visits} onPress={() => openHealth(profile)} />
+            ))}
+          </List>
         </Section>
       ) : null}
-      <Section title="Tài khoản">
-        <Card>
-          <LinkRow icon="gear" label="Cài đặt" detail="Giao diện, quyền riêng tư, đăng xuất" onPress={() => navigate('Settings')} />
-        </Card>
-      </Section>
+      <View style={styles.settings}>
+        <List>
+          <ListRow
+            title="Cài đặt"
+            leading={<Icon name="gear" color={colors.ink} size={22} />}
+            trailing={<Icon name="next" color={colors.muted} />}
+            onPress={() => navigate('Settings')}
+          />
+        </List>
+      </View>
     </Screen>
   );
 }
 
 function Relative({ profile, visits, onPress }: { profile: ProfileSummary; visits: Appointment[] | null; onPress: () => void }) {
   const colors = useColors();
-  const styles = useStyles();
   const { toneOf } = useProfiles();
   const today = todayInVietnam();
   const next = nextVisit(visits?.filter(({ profileId }) => profileId === profile.id) ?? [], today);
-  const about = `${profile.isOwner ? `${RELATIONSHIP_LABELS[profile.relationship]} · ` : ''}${GENDER_LABELS[profile.gender]} · ${ageLabel(profile.dateOfBirth, today)}`;
-  const schedule = next
-    ? `${relativeDay(next.appointmentDate, today) || formatDate(next.appointmentDate)}, ${formatTime(next.slotStartTime)}`
-    : 'Chưa có lịch khám sắp tới';
+  const age = ageLabel(profile.dateOfBirth, today);
+  const about = `${profile.isOwner ? `${RELATIONSHIP_LABELS[profile.relationship]} · ` : ''}${GENDER_LABELS[profile.gender]} · ${age}`;
+  const day = next ? relativeDay(next.appointmentDate, today) : '';
+  const schedule = next ? `${day || formatDate(next.appointmentDate)}, ${formatTime(next.slotStartTime)}` : 'Chưa có lịch khám sắp tới';
+  const upcoming = next && `Khám ${day.toLocaleLowerCase('vi') || `${next.appointmentDate.slice(8)}/${next.appointmentDate.slice(5, 7)}`} ${formatTime(next.slotStartTime)}`;
 
   return (
-    <PressScale
+    <ListRow
+      title={profile.fullName}
+      detail={[profile.isOwner ? RELATIONSHIP_LABELS[profile.relationship] : 'Chỉ xem', age, upcoming].filter(Boolean).join(' · ')}
+      leading={<Avatar name={profile.fullName} tone={toneOf(profile.id)} />}
+      trailing={<Icon name="next" color={colors.muted} />}
       accessibilityLabel={[profile.fullName, about, !profile.isOwner && 'Chỉ xem', visits && schedule].filter(Boolean).join(', ')}
       accessibilityHint="Mở hồ sơ sức khỏe"
       onPress={onPress}
-      style={styles.card}
-    >
-      <View style={styles.person}>
-        <Avatar name={profile.fullName} size={56} tone={toneOf(profile.id)} />
-        <View style={styles.info}>
-          <Text style={styles.name}>{profile.fullName}</Text>
-          <Text style={styles.detail}>{about}</Text>
-          {profile.isOwner ? null : <Text style={styles.chip}>Chỉ xem</Text>}
-        </View>
-      </View>
-      {visits ? (
-        <View style={styles.visit}>
-          <Icon name="calendar" color={next ? colors.ink : colors.muted} />
-          <Text style={[styles.visitText, !next && styles.quiet]}>{schedule}</Text>
-        </View>
-      ) : null}
-      <CornerArrow />
-    </PressScale>
+    />
   );
 }
 
 const useStyles = themed((colors) => ({
-  self: { flexDirection: 'row', alignItems: 'center', gap: 20, marginTop: 4 },
-  selfName: { fontFamily: fonts.body, fontSize: 30, lineHeight: 39, letterSpacing: -1, color: colors.ink },
-  info: { flex: 1 },
-  card: { gap: 12, padding: 12, borderRadius: 36, backgroundColor: colors.card },
-  person: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingRight: 52 },
-  name: { fontFamily: fonts.medium, fontSize: 19, lineHeight: 27, letterSpacing: -0.3, color: colors.ink },
-  detail: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.muted },
-  chip: { alignSelf: 'flex-start', marginTop: 4, paddingHorizontal: 14, paddingVertical: 6, borderRadius: radius.pill, overflow: 'hidden', backgroundColor: colors.page, fontFamily: fonts.medium, fontSize: 14, color: colors.ink },
-  visit: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, borderRadius: 26, backgroundColor: colors.page },
-  visitText: { flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 24, color: colors.ink },
-  quiet: { fontFamily: fonts.body, color: colors.muted },
+  add: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.soft },
+  settings: { marginTop: space.edge },
 }));
