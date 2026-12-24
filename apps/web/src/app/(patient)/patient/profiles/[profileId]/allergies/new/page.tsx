@@ -34,7 +34,7 @@ async function NewAllergy({
   const ingredients = await fetchIngredients(supabase);
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
       <h1 className="text-title">Thêm dị ứng</h1>
       <AllergyForm
         profileId={profile.id}

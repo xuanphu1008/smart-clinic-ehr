@@ -48,7 +48,7 @@ async function EditAllergy({ params }: { params: Params }) {
   )?.name;
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
       <h1 className="text-title">Sửa dị ứng</h1>
       <AllergyForm
         profileId={profile.id}

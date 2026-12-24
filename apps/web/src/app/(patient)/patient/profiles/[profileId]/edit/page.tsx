@@ -32,7 +32,7 @@ async function EditProfile({
   if (!profile || !profile.isOwner) notFound();
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
       <h1 className="text-title">Sửa thông tin hành chính</h1>
       <ProfileForm
         profileId={profile.id}

@@ -3,6 +3,7 @@ import {
   type Account,
   createDoctorAccount,
   createPatient,
+  PATIENT_NAME,
   readDatabase,
   staff,
   STAFF,
@@ -160,4 +161,59 @@ test('hai bac si trung ten co hai muc rieng', async ({ page }) => {
   await login(page, await staff('receptionist'), '/reception');
   await expect(page.getByRole('heading', { level: 2, name: fullName, exact: true })).toHaveCount(2);
   expect(duplicateKeys).toEqual([]);
+});
+
+function addOwnAppointment(patientId: string, doctorId: string, daysAhead: number, status: 'CONFIRMED' | 'CANCELLED') {
+  const bookingCode = randomCode();
+  const cancelled = status === 'CANCELLED';
+  writeDatabase(
+    `insert into public.appointments (booking_code, profile_id, doctor_id, appointment_date, slot_start_time, slot_end_time, status, cancel_reason, cancelled_by)
+     values ('${bookingCode}', (select id from public.family_profiles where owner_user_id = '${patientId}' and relationship = 'self'), '${doctorId}',
+       (now() at time zone 'Asia/Ho_Chi_Minh')::date + ${daysAhead}, '09:00', '09:30', '${status}',
+       ${cancelled ? "'Ban viec'" : 'null'}, ${cancelled ? `'${patientId}'` : 'null'})`,
+  );
+  const [{ id }] = readDatabase(`select id from public.appointments where booking_code = '${bookingCode}'`);
+  return { id: id as string, bookingCode };
+}
+
+const profileAccessCount = (userId: string) =>
+  readDatabase(
+    `select count(*)::int as n from public.audit_logs
+     where actor_user_id = '${userId}'
+        or profile_id in (select id from public.family_profiles where owner_user_id = '${userId}')`,
+  )[0].n;
+
+test('trang gia dinh hien lich sap toi gan nhat va khong ghi nhat ky doc ho so', async ({ page }) => {
+  const patient = await createPatient();
+  const { doctorId } = await createQueueDoctor(`Bac Si Gan Nhat ${randomCode()}`);
+  addOwnAppointment(patient.id, doctorId, 1, 'CANCELLED');
+  const next = addOwnAppointment(patient.id, doctorId, 2, 'CONFIRMED');
+  addOwnAppointment(patient.id, doctorId, 5, 'CONFIRMED');
+  const before = profileAccessCount(patient.id);
+
+  await login(page, patient, '/patient');
+  const block = page.getByRole('region', { name: 'Lịch khám gần nhất' });
+  await expect(block.getByRole('link', { name: 'Mở phiếu khám' })).toHaveAttribute('href', `/patient/appointments/${next.id}`);
+  await expect(block.getByText('Phòng P201')).toBeVisible();
+  expect(profileAccessCount(patient.id)).toBe(before);
+});
+
+test('phieu kham tren dien thoai thay du gio, nguoi kham va ma QR ma khong cuon', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 812 });
+  const patient = await createPatient();
+  const { doctorId } = await createQueueDoctor(`Bac Si Phieu Hep ${randomCode()}`);
+  const appointment = addOwnAppointment(patient.id, doctorId, 2, 'CONFIRMED');
+
+  await login(page, patient, '/patient');
+  await page.goto(`/patient/appointments/${appointment.id}`);
+  const main = page.getByRole('main');
+  for (const item of [
+    main.getByText('09:00', { exact: true }),
+    main.getByText(PATIENT_NAME, { exact: true }),
+    main.getByText(appointment.bookingCode, { exact: true }),
+    main.locator('svg:has(title)').filter({ hasText: 'Mã QR của phiếu khám' }),
+  ]) {
+    await expect(item).toBeInViewport({ ratio: 1 });
+  }
+  await expectNoSidewaysScroll(page);
 });

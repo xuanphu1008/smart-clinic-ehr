@@ -9,7 +9,7 @@ export function BookingCodeQr({ bookingCode }: { bookingCode: string }) {
     <QRCodeSVG
       value={bookingCode}
       title={QR_TITLE}
-      size={208}
+      size={192}
       level="M"
       marginSize={4}
       bgColor="#ffffff"

@@ -52,7 +52,7 @@ async function ProfileDetail({
     : {};
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <Link href="/patient" className="w-fit underline">
         ← Hồ sơ gia đình
       </Link>
@@ -63,48 +63,47 @@ async function ProfileDetail({
         <Badge variant="neutral">
           {profile.isOwner ? RELATIONSHIP_LABELS[profile.relationship] : "Chỉ xem"}
         </Badge>
+        {profile.isOwner && (
+          <Button asChild variant="outline" className="ml-auto">
+            <Link href={`/patient/profiles/${profile.id}/sharing`}>
+              Thành viên và chia sẻ
+            </Link>
+          </Button>
+        )}
       </div>
-      <Card>
-        <CardHeader className="flex flex-row items-center justify-between gap-3">
-          <CardTitle>Thông tin hành chính</CardTitle>
-          {profile.isOwner && (
-            <Button asChild variant="outline" size="sm">
-              <Link
-                href={`/patient/profiles/${profile.id}/edit`}
-                aria-label="Sửa thông tin hành chính"
-              >
-                Sửa
-              </Link>
-            </Button>
-          )}
-        </CardHeader>
-        <CardContent>
-          <dl className="flex flex-col gap-2">
-            <Row label="Ngày sinh" value={formatDate(profile.dateOfBirth)} />
-            <Row label="Giới tính" value={GENDER_LABELS[profile.gender]} />
-            <Row label="Số điện thoại" value={profile.phone ?? "Chưa khai báo"} />
-            <Row
-              label="Số thẻ BHYT"
-              value={profile.insuranceNumber ?? "Chưa khai báo"}
-            />
-          </dl>
-        </CardContent>
-      </Card>
       <HealthSections
         health={health}
         ingredientNames={ingredientNames}
         profileId={profile.id}
         canEdit={profile.isOwner}
-      />
-      {profile.isOwner && (
-        <div>
-          <Button asChild variant="outline">
-            <Link href={`/patient/profiles/${profile.id}/sharing`}>
-              Thành viên và chia sẻ
-            </Link>
-          </Button>
-        </div>
-      )}
+      >
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between gap-3">
+            <CardTitle>Thông tin hành chính</CardTitle>
+            {profile.isOwner && (
+              <Button asChild variant="outline" size="sm">
+                <Link
+                  href={`/patient/profiles/${profile.id}/edit`}
+                  aria-label="Sửa thông tin hành chính"
+                >
+                  Sửa
+                </Link>
+              </Button>
+            )}
+          </CardHeader>
+          <CardContent>
+            <dl className="flex flex-col divide-y *:py-2 *:first:pt-0 *:last:pb-0">
+              <Row label="Ngày sinh" value={formatDate(profile.dateOfBirth)} />
+              <Row label="Giới tính" value={GENDER_LABELS[profile.gender]} />
+              <Row label="Số điện thoại" value={profile.phone ?? "Chưa khai báo"} />
+              <Row
+                label="Số thẻ BHYT"
+                value={profile.insuranceNumber ?? "Chưa khai báo"}
+              />
+            </dl>
+          </CardContent>
+        </Card>
+      </HealthSections>
       {profile.isOwner && profile.relationship !== "self" && (
         <div>
           <DeleteProfileButton profileId={profile.id} fullName={profile.fullName} />
