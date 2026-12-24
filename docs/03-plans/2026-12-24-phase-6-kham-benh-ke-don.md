@@ -1,7 +1,7 @@
 # Kế hoạch: Phase 6 – Khám bệnh, chỉ định, kê đơn, ký bệnh án (6A tầng dữ liệu, 6B màn hình bác sĩ)
 
 - **Ngày**: 2026-12-24
-- **Trạng thái**: đã duyệt (2026-12-24), chưa bắt đầu viết mã
+- **Trạng thái**: đã duyệt (2026-12-24). Bước A1 đến A3 xong (2026-12-24) trên nhánh `feat/phase-6a-kham-benh-du-lieu`, chưa gộp, chưa push. Đang chờ Duyệt 1
 - **Liên quan**: SRS 2.4 (FR-03.1 đến FR-03.4, AI-04 phần A), `docs/01-requirements/flows/03-kham-benh-ke-don.md`, luồng 2 mục 4, luồng 4 mục 3, `docs/02-architecture/database-design.md` mục 3.8 đến 3.16, 4.8, 4.9, 4.11, 5; ADR-0002; `docs/90-decisions-pending.md` mục 14, 24
 - **Nhánh khi làm**: `feat/phase-6a-kham-benh-du-lieu`, rồi `feat/phase-6b-kham-benh-giao-dien`, cắt từ `main`
 
@@ -71,7 +71,7 @@ Bác sĩ đi hết một ca trên web: gọi số, xem tóm tắt sức khỏe, 
 
 ## Các bước – 6A: tầng dữ liệu
 
-### Bước A1. Bệnh án, sinh hiệu, chẩn đoán
+### Bước A1. Bệnh án, sinh hiệu, chẩn đoán (xong 2026-12-24)
 **Tệp**: migration `medical_records`; `supabase/tests/21_medical_records_test.sql`.
 - Bảng `medical_records` theo mục 3.8. Trigger chặn sửa, xóa khi đã có `signed_at`.
 - `private.lock_open_encounter(appointment_id)`: khóa dòng, kiểm bác sĩ của lịch (`NOT_TREATING_DOCTOR`), trạng thái `IN_CONSULTATION` hoặc `TESTING` (`ENCOUNTER_NOT_OPEN`), chưa ký (`RECORD_SIGNED`). Mọi hàm ghi của phase gọi hàm này.
@@ -83,7 +83,7 @@ Bác sĩ đi hết một ca trên web: gọi số, xem tóm tắt sức khỏe, 
 
 **Kiểm**: bác sĩ khác, lễ tân, quản trị viên, bệnh nhân đều không đọc, không ghi được; từng ngưỡng sinh hiệu ở hai biên; mã cấm làm bệnh chính bị từ chối; bỏ về có lý do thì hủy, thiếu lý do thì không; `16_appointments_rpc_test.sql` vẫn đạt.
 
-### Bước A2. Chỉ định và kết quả xét nghiệm
+### Bước A2. Chỉ định và kết quả xét nghiệm (xong 2026-12-24)
 **Tệp**: migration `lab_orders`; `supabase/tests/22_lab_orders_test.sql`.
 - `lab_test_catalog`: thay `unit`, `reference_range` bằng `metrics_template` (mảng `{code, name, unit, ref_low, ref_high}`). Nạp khoảng 12 dịch vụ thường gặp, giá giả lập.
 - `lab_orders_and_results` theo mục 3.9.
@@ -93,7 +93,7 @@ Bác sĩ đi hết một ca trên web: gọi số, xem tóm tắt sức khỏe, 
 
 **Kiểm**: cờ khi chỉ có một đầu khoảng tham chiếu, khi giá trị là chữ; bác sĩ khác không tải tệp vào được; đường dẫn sai dạng bị từ chối, không gây lỗi hệ thống.
 
-### Bước A3. Danh mục thuốc và 30 thuốc đầu
+### Bước A3. Danh mục thuốc và 30 thuốc đầu (xong 2026-12-24)
 **Tệp**: migration `drug_catalog`, `drug_catalog_data`; `supabase/tests/23_drug_catalog_test.sql`; sửa số đếm 34 hoạt chất trong `08_catalog_test.sql`.
 - `drugs`, `drug_ingredients`, `drug_interactions`, `drug_condition_rules`; RLS theo khuôn `active_ingredients`.
 - `search_drugs(query, limit)`: tìm theo tên thương mại hoặc hoạt chất, không dấu, dùng lại `private.normalize_search` và khuôn `search_icd10_codes`.
@@ -102,7 +102,15 @@ Bác sĩ đi hết một ca trên web: gọi số, xem tóm tắt sức khỏe, 
 
 **Kiểm**: tìm có dấu, không dấu, theo hoạt chất; thuốc ngừng dùng không hiện; chỉ quản trị viên ghi được.
 
-> **DỪNG – Duyệt 1**: người dùng rà danh sách 30 thuốc, cặp tương tác và 12 dịch vụ xét nghiệm trước khi dựng đơn thuốc lên trên.
+**Kết quả kiểm DDInter 2.0 (2026-12-24)**
+- Trang tải chỉ có tệp của nhóm ATC A, B, D, H, L, P, R, V. Thiếu C (tim mạch), J (kháng sinh), M, N (thần kinh), G, S. Vì vậy không tải tệp nào.
+- Trang kiểm tra tương tác trên web có đủ mức độ, cơ chế, xử trí và mã của từng cặp, kể cả các nhóm thiếu ở trên. Đã tra mọi cặp của 32 hoạt chất: 23 Major, 124 Moderate, 30 Minor, 235 Unknown, 84 cặp không có. 177 cặp có mức độ được nạp; đã đối chiếu lại tên, mức độ và mã với trang nguồn, khớp cả 177.
+- Cặp "Unknown" hoặc không có thì không nạp. Ở 6B, giao diện phải nói "chưa có dữ liệu", không được hiện là an toàn.
+- Quy tắc bệnh nền cũng lấy từ DDInter (phần thuốc với bệnh). Domperidone và gliclazide không có trong DDInter nên không đưa vào.
+
+**Khác kế hoạch**: 32 thuốc thay vì 30; chưa tạo chỉ mục GiST trên tên thuốc vì chỉ `match_drug_candidates` (phase OCR) cần, 32 dòng thì tìm không cần chỉ mục.
+
+> **DỪNG – Duyệt 1** (danh sách: `../01-requirements/danh-muc-thuoc-xet-nghiem.md`): người dùng rà danh sách 30 thuốc, cặp tương tác và 12 dịch vụ xét nghiệm trước khi dựng đơn thuốc lên trên.
 
 ### Bước A4. Đơn thuốc nháp và kiểm tra an toàn
 **Tệp**: migration `prescriptions`; `supabase/tests/24_prescriptions_test.sql`.

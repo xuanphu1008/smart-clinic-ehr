@@ -5,7 +5,7 @@ Cập nhật 2026-12-24 (app di động đợt 1). Trang này chỉ ghi những 
 ## Có gì
 | Loại | Nơi | Số lượng | Lệnh |
 |---|---|---|---|
-| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 20 tệp, 977 test | `npm run db:test` |
+| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 23 tệp, 1357 test | `npm run db:test` |
 | Đặt lịch đồng thời (Postgres thật) | `scripts/concurrent-booking.mjs` | 1 kịch bản | `npm run test:concurrency` |
 | Đầu-cuối (Playwright) | `tests/e2e/` | 13 tệp, 160 test | `npm run test:e2e` |
 | Hàm thuần của app di động | `apps/mobile/src/**/*.test.ts` | 11 tệp, 40 test | `npm test -w @smart-clinic/mobile` |
@@ -50,6 +50,9 @@ npm run db:test
 | `18` | `book_appointment` từ chối `DOCTOR_INACTIVE` khi tài khoản bác sĩ bị khóa (`users.is_active = false`) dù `doctors.is_active` còn true; mở khóa thì đặt lại được |
 | `19` | `family_profiles_select` thêm nhánh `is_treating_doctor(id)`: bác sĩ đang điều trị đọc được tên hồ sơ, bác sĩ khác không đọc được, vẫn không ghi được |
 | `20` | `account_deletion_requests`: quyền đọc, gửi trùng, rút lại; `complete_account_deletion` khóa tài khoản, thu hồi thành viên hai chiều, liên kết, thiết bị, hủy lịch sắp tới; bị chặn khi có lần khám chưa xong và khi đó không đổi gì; số dòng nhật ký |
+| `21` | `medical_records`: tạo nháp khi gọi vào khám, ngưỡng sinh hiệu ở hai biên, chẩn đoán, dị ứng và bệnh nền do bác sĩ ghi, bác sĩ kết thúc ca giữa chừng, khóa sau ký, từ chối mọi vai trò khác |
+| `22` | `lab_test_catalog`, `lab_orders_and_results`: chỉ định, nhập và nhập lại kết quả, cờ thấp hoặc cao do CSDL tính, hủy chỉ định, chính sách tệp của bucket `medical-files` |
+| `23` | Danh mục thuốc, tương tác, quy tắc bệnh nền: số dòng đã nạp, nguồn của từng cặp, ràng buộc, `search_drugs`, chỉ quản trị viên ghi được |
 
 ## Playwright
 ```
