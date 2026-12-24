@@ -22,6 +22,7 @@
 | Phân tích luồng nghiệp vụ, thiết kế CSDL | **Xong**: luồng 1–5 và thiết kế CSDL đã chốt (2026-12-12) | | `../01-requirements/flows/`, `../02-architecture/database-design.md` |
 | Mobile: cuốn sổ và đăng nhập (làm trước web) | Xong 2026-12-23, giao diện sổ đã được thay (2026-12-24) | `../03-plans/2026-12-23-mobile-so-tay-auth-motion.md` | Phần xác thực vẫn dùng |
 | Mobile: ngôn ngữ teal/mint, app bệnh nhân đợt 1 | Đang làm trên `feat/mobile-so-tay`, chưa push. Xong Bước 0 đến 6 (2026-12-24) | `../03-plans/2026-12-24-ngon-ngu-thiet-ke-va-app-benh-nhan.md` | Kế tiếp: thử trên điện thoại thật (người dùng hoãn sang lần sau). Mới thử trên máy ảo |
+| Mobile: cài đặt, chế độ tối, hoàn thiện UI/UX | Đang làm trên `feat/mobile-so-tay` | `../03-plans/2026-12-24-cai-dat-va-che-do-toi.md` | Nghiên cứu ở `../02-architecture/ui-ux-research.md` |
 
 ## Nhật ký
 - **2026-12-12**: soạn skill cấp dự án (đặt tạm ở `_skills-staging/` vì không ghi được vào `.claude`), dựng khung `docs/` và `CLAUDE.md`.

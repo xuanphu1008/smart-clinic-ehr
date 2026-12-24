@@ -1,7 +1,7 @@
 # Sửa UI/UX app bệnh nhân sau đánh giá
 
 - **Ngày**: 2026-12-24
-- **Trạng thái**: đã duyệt, đang làm
+- **Trạng thái**: Bước 0 đến 2 xong; Bước 3 và 4 chuyển sang `2026-12-24-cai-dat-va-che-do-toi.md`
 - **Nhánh**: `feat/mobile-so-tay`. Commit cục bộ từng bước, không push, không gộp.
 - **Liên quan**: FR-01.2, FR-02.1 đến FR-02.3; ADR-0004
 
