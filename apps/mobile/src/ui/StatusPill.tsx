@@ -7,6 +7,7 @@ type Status = Appointment['status'];
 
 const TONES = {
   active: { backgroundColor: colors.mint, color: colors.ink },
+  now: { backgroundColor: colors.ink, color: colors.mint },
   warn: { backgroundColor: colors.warnSoft, color: colors.warn },
   danger: { backgroundColor: colors.danger, color: colors.card },
   plain: { backgroundColor: colors.page, color: colors.ink },
@@ -18,7 +19,7 @@ const STATUS_TONES: Record<Status, PillTone> = {
   PENDING: 'warn',
   CONFIRMED: 'active',
   CHECKED_IN: 'active',
-  IN_CONSULTATION: 'active',
+  IN_CONSULTATION: 'now',
   TESTING: 'warn',
   COMPLETED: 'plain',
   CANCELLED: 'plain',

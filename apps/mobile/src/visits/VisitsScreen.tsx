@@ -1,5 +1,5 @@
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
-import { type Appointment, DAY_OF_WEEK_LABELS, todayInVietnam } from '@smart-clinic/shared';
+import { type Appointment, APPOINTMENT_STATUS_LABELS, DAY_OF_WEEK_LABELS, todayInVietnam } from '@smart-clinic/shared';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { formatTime, givenName, relativeDay, weekdayOf } from '../lib/format';
@@ -20,7 +20,7 @@ export const NO_DOCTOR = 'Chưa có tên bác sĩ';
 export const dayOf = (visit: Appointment) => visit.appointmentDate.slice(8);
 export const monthOf = (visit: Appointment) => `Tháng ${Number(visit.appointmentDate.slice(5, 7))}`;
 
-const describe = (visit: Appointment) => `ngày ${dayOf(visit)} ${monthOf(visit)} năm ${visit.appointmentDate.slice(0, 4)}, ${formatTime(visit.slotStartTime)}`;
+export const describe = (visit: Appointment) => `ngày ${dayOf(visit)} ${monthOf(visit)} năm ${visit.appointmentDate.slice(0, 4)}, ${formatTime(visit.slotStartTime)}`;
 
 export function VisitsScreen() {
   const { profiles, visits, failed, reload, select } = useProfiles();
@@ -145,7 +145,12 @@ export function VisitTile({ visit, title, detail, onPress }: { visit: Appointmen
 
 function PastVisit({ visit, patient, onPress }: { visit: Appointment; patient?: string; onPress: () => void }) {
   return (
-    <PressScale onPress={onPress} style={styles.past}>
+    <PressScale
+      accessibilityLabel={[patient, visit.doctorFullName ?? NO_DOCTOR, visit.specialtyName, describe(visit), APPOINTMENT_STATUS_LABELS[visit.status]].filter(Boolean).join(', ')}
+      accessibilityHint="Mở phiếu khám"
+      onPress={onPress}
+      style={styles.past}
+    >
       <View style={styles.pastDate}>
         <Text maxFontSizeMultiplier={1.1} style={styles.pastDay}>
           {dayOf(visit)}

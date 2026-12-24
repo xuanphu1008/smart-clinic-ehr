@@ -63,7 +63,7 @@ const styles = StyleSheet.create({
   bar: { flexDirection: 'row' },
   back: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: 6 },
   backText: { fontFamily: fonts.medium, fontSize: 16, color: colors.muted },
-  closeSpot: { position: 'absolute', top: 4, right: -4 },
+  closeSpot: { position: 'absolute', top: 4, right: 0 },
   close: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.page },
   title: { paddingRight: 56, fontFamily: fonts.medium, fontSize: 28, lineHeight: 38, letterSpacing: -0.5, color: colors.ink },
   subtitle: { paddingRight: 56, fontFamily: fonts.body, fontSize: 16, color: colors.muted },

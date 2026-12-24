@@ -36,7 +36,7 @@ const SUMMARY_IN_VIEW = dock.height + dock.gap + space.edge;
 const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
 export function SlotScreen() {
-  const { doctor } = useRoute<RouteProp<RootParams, 'Slots'>>().params;
+  const { doctor, again } = useRoute<RouteProp<RootParams, 'Slots'>>().params;
   const { navigate, popToTop } = useNavigation<AppNavigation>();
   const { profiles, selected, failed: profilesFailed, reload: reloadProfiles, select } = useProfiles();
   const slots = useLoad(useCallback(() => fetchAvailableSlots(supabase, doctor.id), [doctor.id]));
@@ -95,11 +95,10 @@ export function SlotScreen() {
     }
 
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
-    AccessibilityInfo.announceForAccessibility('Đã đặt lịch khám.');
     select(profileId);
     const [appointmentId] = await Promise.all([fetchAppointmentIdByBookingCode(supabase, bookingCode).catch(() => null), reloadProfiles()]);
     popToTop();
-    if (appointmentId) navigate('Ticket', { appointmentId });
+    if (appointmentId) navigate('Ticket', { appointmentId, notice: `Đã đặt lịch khám cho ${givenName(patient?.fullName ?? '')}.` });
     else navigate('Main', { screen: 'Visits' });
   }
 
@@ -108,7 +107,7 @@ export function SlotScreen() {
       <Screen
         top={<BackButton disabled={sending} />}
         title="Chọn giờ khám"
-        caption={`Bước 3 trên 3 · ${doctor.fullName}`}
+        caption={again ? `Đặt lại với ${doctor.fullName}` : `Bước 3 trên 3 · ${doctor.fullName}`}
         scroll={{ ref: page, ...track }}
         footer={day && slot && !atEnd && !sending ? <ChosenBar day={day} slot={slot} patient={patient} onNext={review} /> : null}
       >

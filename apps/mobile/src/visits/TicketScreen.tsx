@@ -1,17 +1,19 @@
-import { type RouteProp, useFocusEffect, useRoute } from '@react-navigation/native';
+import { type RouteProp, useFocusEffect, useNavigation, useRoute } from '@react-navigation/native';
 import { fetchDoctors, todayInVietnam } from '@smart-clinic/shared';
-import { useCallback, useState } from 'react';
-import { ActivityIndicator, AppState, StyleSheet, Text, View } from 'react-native';
+import * as Haptics from 'expo-haptics';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, AppState, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/useLoad';
-import type { RootParams } from '../nav/Tabs';
+import type { AppNavigation, RootParams } from '../nav/Tabs';
 import { useProfiles } from '../profiles/ProfilesProvider';
 import { colors, fonts, radius } from '../theme';
-import { BackButton, SecondaryButton } from '../ui/buttons';
+import { BackButton, PrimaryButton, SecondaryButton } from '../ui/buttons';
 import { Screen } from '../ui/Card';
 import { EmptyState, LoadError } from '../ui/EmptyState';
+import { Notice } from '../ui/Notice';
 import { StatusPill } from '../ui/StatusPill';
 import { CancelSheet } from './CancelSheet';
 import { isUpcoming } from './visits';
@@ -23,8 +25,10 @@ const loadDoctors = () => fetchDoctors(supabase);
 
 export function TicketScreen() {
   const { params } = useRoute<RouteProp<RootParams, 'Ticket'>>();
-  const { profiles, visits, failed, reload } = useProfiles();
+  const { navigate } = useNavigation<AppNavigation>();
+  const { profiles, visits, failed, reload, select } = useProfiles();
   const [cancelling, setCancelling] = useState(false);
+  const [notice, setNotice] = useState(params.notice);
   const { data: doctors } = useLoad(loadDoctors);
 
   const visit = visits?.find(({ id }) => id === params.appointmentId);
@@ -32,7 +36,27 @@ export function TicketScreen() {
   const today = todayInVietnam();
   const upcoming = !!visit && isUpcoming(visit, today);
   const live = upcoming && visit.appointmentDate === today;
-  const room = upcoming ? doctors?.find(({ id }) => id === visit.doctorId)?.roomNumber : null;
+  const doctor = doctors?.find(({ id }) => id === visit?.doctorId);
+  const room = upcoming ? doctor?.roomNumber : null;
+  const called = live && visit.status === 'IN_CONSULTATION';
+  const seen = useRef(visit?.status);
+  const page = useRef<ScrollViewInstance>(null);
+
+  useEffect(() => {
+    if (called && seen.current && seen.current !== visit.status) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
+    seen.current = visit?.status;
+  }, [called, visit?.status]);
+
+  function cancelled() {
+    setNotice('Đã hủy lịch khám.');
+    page.current?.scrollTo({ y: 0, animated: false });
+  }
+
+  function bookAgain() {
+    if (!visit || !doctor) return;
+    select(visit.profileId);
+    navigate('Slots', { doctor, again: true });
+  }
 
   useFocusEffect(
     useCallback(() => {
@@ -53,6 +77,7 @@ export function TicketScreen() {
   return (
     <Screen
       title="Phiếu khám"
+      scroll={{ ref: page }}
       top={
         <View style={styles.top}>
           <BackButton />
@@ -60,9 +85,18 @@ export function TicketScreen() {
         </View>
       }
     >
+      {notice ? <Notice text={notice} /> : null}
       {failed ? <LoadError message="Không cập nhật được phiếu khám." onRetry={reload} /> : null}
       {!visits && !failed ? <ActivityIndicator accessibilityLabel="Đang tải phiếu khám" color={colors.ink} style={styles.loading} /> : null}
       {visits && !visit ? <EmptyState title="Không tìm thấy phiếu khám" detail="Phiếu không còn, hoặc hồ sơ này không còn được chia sẻ với bạn." /> : null}
+      {called ? (
+        <View accessible accessibilityLiveRegion="assertive" style={styles.called}>
+          <Text maxFontSizeMultiplier={1.3} style={styles.calledTitle}>
+            Đến lượt khám
+          </Text>
+          <Text style={styles.calledText}>{room ? `Mời vào phòng ${room}` : 'Mời vào gặp bác sĩ'}</Text>
+        </View>
+      ) : null}
       {visit ? (
         <View style={styles.ticket}>
           <View style={styles.stub}>
@@ -72,6 +106,7 @@ export function TicketScreen() {
                 <Text maxFontSizeMultiplier={1.1} style={styles.number}>
                   {visit.queueNumber}
                 </Text>
+                {live ? <Text style={styles.hint}>Số chờ của bác sĩ này hôm nay.</Text> : null}
               </View>
             ) : visit.status === 'CONFIRMED' ? (
               <View accessible accessibilityRole="image" accessibilityLabel="Mã QR của phiếu khám">
@@ -112,7 +147,8 @@ export function TicketScreen() {
           <Text style={styles.hint}>Hủy được khi còn hơn 2 giờ tới giờ hẹn.</Text>
         </View>
       ) : null}
-      {visit && cancelling ? <CancelSheet visit={visit} patient={patient?.fullName ?? ''} onClose={() => setCancelling(false)} onChanged={reload} /> : null}
+      {visit && !upcoming && patient?.isOwner && doctor?.isActive ? <PrimaryButton icon="calendar" label="Đặt lại với bác sĩ này" onPress={bookAgain} /> : null}
+      {visit && cancelling ? <CancelSheet visit={visit} patient={patient?.fullName ?? ''} onClose={() => setCancelling(false)} onChanged={reload} onCancelled={cancelled} /> : null}
     </Screen>
   );
 }
@@ -129,6 +165,9 @@ function Note({ label, text }: { label: string; text: string }) {
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   loading: { height: 240 },
+  called: { gap: 2, paddingHorizontal: 24, paddingVertical: 20, borderRadius: radius.card, backgroundColor: colors.mint },
+  calledTitle: { fontFamily: fonts.body, fontSize: 32, lineHeight: 42, letterSpacing: -1, color: colors.ink },
+  calledText: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 26, color: colors.ink },
   ticket: { overflow: 'hidden', borderRadius: 36, backgroundColor: colors.card },
   stub: { alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
   queue: { alignItems: 'center', paddingTop: 8 },

@@ -14,7 +14,7 @@ import { Field } from '../ui/Field';
 
 const REASON_REQUIRED = errorMessage({ message: 'CANCEL_REASON_REQUIRED' });
 
-export function CancelSheet({ visit, patient, onClose, onChanged }: { visit: Appointment; patient: string; onClose: () => void; onChanged: () => Promise<void> }) {
+export function CancelSheet({ visit, patient, onClose, onChanged, onCancelled }: { visit: Appointment; patient: string; onClose: () => void; onChanged: () => Promise<void>; onCancelled: () => void }) {
   const insets = useSafeAreaInsets();
   const [reason, setReason] = useState('');
   const [missing, setMissing] = useState(false);
@@ -48,7 +48,7 @@ export function CancelSheet({ visit, patient, onClose, onChanged }: { visit: App
       return;
     }
     await onChanged();
-    AccessibilityInfo.announceForAccessibility('Đã hủy lịch khám.');
+    onCancelled();
     onClose();
   }
 

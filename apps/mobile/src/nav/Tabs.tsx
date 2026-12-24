@@ -20,10 +20,10 @@ export type TabParams = { Home: undefined; Visits: { profileId?: string } | unde
 
 export type RootParams = {
   Main: NavigatorScreenParams<TabParams>;
-  Ticket: { appointmentId: string };
+  Ticket: { appointmentId: string; notice?: string };
   Specialties: undefined;
   Doctors: { specialty: Specialty };
-  Slots: { doctor: DoctorDirectoryEntry };
+  Slots: { doctor: DoctorDirectoryEntry; again?: boolean };
 };
 
 export type AppNavigation = CompositeNavigationProp<BottomTabNavigationProp<TabParams>, NativeStackNavigationProp<RootParams>>;

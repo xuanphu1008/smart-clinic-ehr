@@ -95,7 +95,7 @@ const styles = StyleSheet.create({
   label: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 16, color: colors.ink, textAlign: 'center' },
   link: { minHeight: 48, justifyContent: 'center' },
   linkText: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, textDecorationLine: 'underline' },
-  web: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 24, borderRadius: 32, borderWidth: 1, borderColor: colors.muted },
+  web: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 32, borderWidth: 1, borderColor: colors.muted },
   webText: { flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 24, color: colors.ink },
   line: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
   question: { fontFamily: fonts.body, fontSize: 16, color: colors.muted, textAlign: 'center' },

@@ -1,5 +1,5 @@
 import { useNavigation } from '@react-navigation/native';
-import { type Appointment, DAY_OF_WEEK_LABELS, type ProfileSummary, todayInVietnam } from '@smart-clinic/shared';
+import { type Appointment, APPOINTMENT_STATUS_LABELS, DAY_OF_WEEK_LABELS, type ProfileSummary, todayInVietnam } from '@smart-clinic/shared';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { givenName, relativeDay, weekdayOf } from '../lib/format';
@@ -13,7 +13,7 @@ import { LoadError } from '../ui/EmptyState';
 import { PressScale } from '../ui/PressScale';
 import { StatusPill } from '../ui/StatusPill';
 import { nextVisit } from '../visits/visits';
-import { NO_DOCTOR, PersonRow, VisitTile, VisitWhen } from '../visits/VisitsScreen';
+import { describe, NO_DOCTOR, PersonRow, VisitTile, VisitWhen } from '../visits/VisitsScreen';
 
 export function HomeScreen() {
   const { user, profiles, visits, failed, reload, select } = useProfiles();
@@ -79,7 +79,12 @@ export function HomeScreen() {
 
 function NextVisit({ visit, patient, today, onPress }: { visit: Appointment; patient: string; today: string; onPress: () => void }) {
   return (
-    <PressScale accessibilityHint="Mở phiếu khám" onPress={onPress} style={styles.hero}>
+    <PressScale
+      accessibilityLabel={['Lịch khám sắp tới', relativeDay(visit.appointmentDate, today), describe(visit), `người khám ${patient}`, visit.doctorFullName ?? NO_DOCTOR, visit.specialtyName, APPOINTMENT_STATUS_LABELS[visit.status]].filter(Boolean).join(', ')}
+      accessibilityHint="Mở phiếu khám"
+      onPress={onPress}
+      style={styles.hero}
+    >
       <View style={styles.status}>
         <StatusPill status={visit.status} />
         <Text style={styles.detail}>{relativeDay(visit.appointmentDate, today)}</Text>
@@ -114,7 +119,7 @@ function PersonTile({ profile, visit, onPress }: { profile: ProfileSummary; visi
 const styles = StyleSheet.create({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 },
   today: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 24, color: colors.muted },
-  loading: { height: 240 },
+  loading: { height: 360 },
   empty: { minHeight: 280, justifyContent: 'space-between' },
   emptyTitle: { fontFamily: fonts.light, fontSize: 42, lineHeight: 54, letterSpacing: -1.5, color: colors.onDeep },
   accent: { color: colors.mint },
