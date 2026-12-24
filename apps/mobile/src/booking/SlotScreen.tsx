@@ -22,7 +22,7 @@ import { useLoad } from '../lib/useLoad';
 import type { AppNavigation, RootParams } from '../nav/Tabs';
 import { useProfiles } from '../profiles/ProfilesProvider';
 import { ProfilePills } from '../profiles/ProfileSwitcher';
-import { dock, fonts, radius, space } from '../theme';
+import { fonts, radius, space } from '../theme';
 import { themed, useColors } from '../themed';
 import { BackButton, PrimaryButton } from '../ui/buttons';
 import { Card, Screen, Section } from '../ui/Card';
@@ -33,7 +33,7 @@ import { useAtEnd } from '../ui/useAtEnd';
 import { groupSlots } from './slots';
 
 const NOTE_MAX = 500;
-const SUMMARY_IN_VIEW = dock.height + dock.gap + space.edge;
+const SUMMARY_IN_VIEW = space.xxl * 3;
 const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
 export function SlotScreen() {
@@ -265,6 +265,7 @@ function Summary({ day, slot, patient, doctor, fee, sending, onSubmit }: Summary
         <Line label="Phí khám" value={formatMoney(fee)} />
       </View>
       <PrimaryButton
+        onDark
         label={sending ? 'Đang đặt lịch…' : patient ? `Đặt lịch cho ${givenName(patient.fullName)}` : 'Đặt lịch'}
         disabled={sending}
         onPress={onSubmit}
@@ -289,17 +290,17 @@ const useStyles = themed((colors) => ({
   bleed: { marginHorizontal: -space.edge },
   row: { gap: 8, paddingHorizontal: space.edge },
   day: { width: 76, alignItems: 'center', paddingVertical: 14, borderRadius: radius.card, backgroundColor: colors.card },
-  active: { backgroundColor: colors.chosen },
+  active: { backgroundColor: colors.primary },
   weekday: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.muted },
-  onActive: { color: colors.onChosen },
+  onActive: { color: colors.onPrimary },
   dayNumber: { fontFamily: fonts.light, fontSize: 40, lineHeight: 50, letterSpacing: -2, color: colors.ink },
-  activeNumber: { color: colors.chosenAccent },
+  activeNumber: { color: colors.onPrimary },
   slots: { flexDirection: 'row', flexWrap: 'wrap', margin: -4 },
   slotCell: { width: '25%', padding: 4 },
   slot: { minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.card },
   full: { backgroundColor: 'transparent' },
   time: { fontFamily: fonts.medium, fontSize: 17, lineHeight: 24, color: colors.ink },
-  activeTime: { fontFamily: fonts.bold, color: colors.onChosen },
+  activeTime: { fontFamily: fonts.bold, color: colors.onPrimary },
   fullTime: { color: colors.muted, textDecorationLine: 'line-through' },
   count: { alignSelf: 'flex-end', marginTop: -4, fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
   hint: { marginTop: 8, fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.muted, textAlign: 'center' },
@@ -319,7 +320,7 @@ const useStyles = themed((colors) => ({
   chosen: { flexGrow: 1 },
   chosenTime: { fontFamily: fonts.medium, fontSize: 20, lineHeight: 28, letterSpacing: -0.4, color: colors.ink },
   chosenFor: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.muted },
-  summary: { gap: 20, marginTop: 12, borderRadius: 36 },
+  summary: { gap: 20, marginTop: 12 },
   onDark: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.onDeepMuted },
   bigTime: { marginLeft: -4, fontFamily: fonts.light, fontSize: 84, lineHeight: 98, letterSpacing: -5, color: colors.mint },
   lines: { gap: 8 },

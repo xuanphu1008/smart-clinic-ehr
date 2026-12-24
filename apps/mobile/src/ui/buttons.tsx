@@ -2,29 +2,44 @@ import { useNavigation } from '@react-navigation/native';
 import { Linking, Text, View } from 'react-native';
 
 import { webUrl } from '../lib/supabase';
-import { fonts, radius } from '../theme';
+import { fonts, radius, space, text } from '../theme';
 import { themed, useColors } from '../themed';
 import { Icon, type IconName } from './Icon';
 import { PressScale } from './PressScale';
 
 type ButtonProps = { label: string; onPress: () => void; disabled?: boolean };
 
-export function PrimaryButton({ label, icon, onPress, disabled }: ButtonProps & { icon?: IconName }) {
+export function PrimaryButton({ label, icon, onDark, onPress, disabled }: ButtonProps & { icon?: IconName; onDark?: boolean }) {
   const colors = useColors();
   const styles = useStyles();
+  const color = onDark ? colors.onMint : colors.onPrimary;
   return (
-    <PressScale accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={[styles.button, styles.primary, disabled && styles.disabled]}>
-      {icon ? <Icon name={icon} color={colors.onMint} /> : null}
-      <Text style={[styles.label, styles.onMint]}>{label}</Text>
+    <PressScale
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      layer={color}
+      onPress={onPress}
+      style={[styles.button, onDark ? styles.mint : styles.primary, disabled && styles.disabled]}
+    >
+      {icon ? <Icon name={icon} color={color} /> : null}
+      <Text style={[styles.label, { color }]}>{label}</Text>
     </PressScale>
   );
 }
 
-export function SecondaryButton({ label, onPress, disabled }: ButtonProps) {
+export function SecondaryButton({ label, icon, compact, accessibilityLabel, onPress, disabled }: ButtonProps & { icon?: IconName; compact?: boolean; accessibilityLabel?: string }) {
+  const colors = useColors();
   const styles = useStyles();
   return (
-    <PressScale accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={[styles.button, styles.secondary, disabled && styles.disabled]}>
-      <Text style={styles.label}>{label}</Text>
+    <PressScale
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.button, styles.secondary, compact && styles.compact, disabled && styles.disabled]}
+    >
+      {icon ? <Icon name={icon} color={colors.onSoft} /> : null}
+      <Text style={[styles.label, styles.onSoft]}>{label}</Text>
     </PressScale>
   );
 }
@@ -38,18 +53,12 @@ export function DangerButton({ label, onPress, disabled }: ButtonProps) {
   );
 }
 
-export function RoundButton({ label, icon, primary, onPress, disabled }: ButtonProps & { icon: IconName; primary?: boolean }) {
+export function RoundButton({ label, icon, onPress, disabled }: ButtonProps & { icon: IconName }) {
   const colors = useColors();
   const styles = useStyles();
   return (
-    <PressScale
-      accessibilityLabel={label}
-      accessibilityState={{ disabled }}
-      disabled={disabled}
-      onPress={onPress}
-      style={[styles.round, primary ? styles.primary : styles.secondary, disabled && styles.disabled]}
-    >
-      <Icon name={icon} color={primary ? colors.onMint : colors.ink} size={24} />
+    <PressScale accessibilityLabel={label} accessibilityState={{ disabled }} disabled={disabled} onPress={onPress} style={[styles.round, disabled && styles.disabled]}>
+      <Icon name={icon} color={colors.ink} size={24} />
     </PressScale>
   );
 }
@@ -96,20 +105,22 @@ export function SwitchLine({ question, action, onPress, disabled }: { question: 
 }
 
 const useStyles = themed((colors) => ({
-  button: { minHeight: 60, flexDirection: 'row', gap: 10, paddingHorizontal: 24, paddingVertical: 12, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  button: { minHeight: 52, flexDirection: 'row', gap: space.sm, paddingHorizontal: space.xl, paddingVertical: space.md, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
+  compact: { minHeight: 48, alignSelf: 'flex-start', paddingLeft: space.lg, paddingRight: space.edge, paddingVertical: space.sm },
   back: { alignSelf: 'flex-start' },
-  round: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center' },
-  primary: { backgroundColor: colors.mint },
-  secondary: { backgroundColor: colors.card },
+  round: { width: 48, height: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
+  primary: { backgroundColor: colors.primary },
+  mint: { backgroundColor: colors.mint },
+  secondary: { backgroundColor: colors.soft },
   danger: { backgroundColor: colors.danger },
-  onMint: { color: colors.onMint },
+  onSoft: { color: colors.onSoft },
   onDanger: { color: colors.onDanger },
   disabled: { opacity: 0.7 },
-  label: { flexShrink: 1, fontFamily: fonts.bold, fontSize: 16, color: colors.ink, textAlign: 'center' },
-  link: { minHeight: 48, justifyContent: 'center' },
-  linkText: { fontFamily: fonts.bold, fontSize: 16, color: colors.ink, textDecorationLine: 'underline' },
-  web: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 32, borderWidth: 1, borderColor: colors.muted },
-  webText: { flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 24, color: colors.ink },
-  line: { minHeight: 48, alignItems: 'center', justifyContent: 'center' },
-  question: { fontFamily: fonts.body, fontSize: 16, color: colors.muted, textAlign: 'center' },
+  label: { ...text.body, flexShrink: 1, fontFamily: fonts.bold, textAlign: 'center' },
+  link: { minHeight: 48, justifyContent: 'center', borderRadius: radius.field },
+  linkText: { ...text.body, fontFamily: fonts.bold, color: colors.ink, textDecorationLine: 'underline' },
+  web: { minHeight: 64, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: space.md, paddingHorizontal: space.xl, paddingVertical: space.md, borderRadius: radius.pill, borderWidth: 1, borderColor: colors.muted },
+  webText: { ...text.body, flex: 1, fontFamily: fonts.medium, color: colors.ink },
+  line: { minHeight: 48, alignItems: 'center', justifyContent: 'center', borderRadius: radius.field },
+  question: { ...text.body, color: colors.muted, textAlign: 'center' },
 }));

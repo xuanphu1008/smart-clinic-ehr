@@ -34,7 +34,7 @@ export function Segments<T extends string>({ options, value, surface = 'page', o
           onPress={() => onChange(option.value)}
           style={styles.segment}
         >
-          {value === option.value ? <Icon name="check" color={colors.onMint} size={16} /> : null}
+          {value === option.value ? <Icon name="check" color={colors.onSoft} size={16} /> : null}
           <Text adjustsFontSizeToFit numberOfLines={1} maxFontSizeMultiplier={1.3} style={[styles.text, value === option.value && styles.selected]}>
             {option.label}
           </Text>
@@ -45,9 +45,9 @@ export function Segments<T extends string>({ options, value, surface = 'page', o
 }
 
 const useStyles = themed((colors) => ({
-  track: { height: 56, flexDirection: 'row', padding: 4, borderRadius: 28 },
-  indicator: { position: 'absolute', top: 4, bottom: 4, left: 4, borderRadius: 24, backgroundColor: colors.mint },
+  track: { minHeight: 56, flexDirection: 'row', padding: 4, borderRadius: 28 },
+  indicator: { position: 'absolute', top: 4, bottom: 4, left: 4, borderRadius: 24, backgroundColor: colors.soft },
   segment: { flex: 1, flexDirection: 'row', gap: 6, paddingHorizontal: 8, alignItems: 'center', justifyContent: 'center' },
   text: { flexShrink: 1, fontFamily: fonts.medium, fontSize: 16, color: colors.ink },
-  selected: { fontFamily: fonts.bold, color: colors.onMint },
+  selected: { fontFamily: fonts.bold, color: colors.onSoft },
 }));

@@ -1,7 +1,7 @@
 # ADR-0004: Ngôn ngữ thiết kế teal/mint cho app và web
 
 - **Ngày**: 2026-12-24
-- **Trạng thái**: đã chấp nhận
+- **Trạng thái**: đã chấp nhận; bảng màu, cỡ chữ và bố cục đã thay bằng ADR-0005 (app di động)
 
 ## Bối cảnh
 Kiểu "sổ tay khám bệnh" trên app di động không còn là hướng người dùng muốn. Người dùng chọn hướng của thiết kế tham khảo Medora (bản Patient App, Behance), chỉ học bố cục, nhịp chữ và cách dùng màu; không dùng logo, tên hay ảnh.

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { Text } from 'react-native';
 
-import { fonts } from '../theme';
+import { fonts, text } from '../theme';
 import { themed } from '../themed';
 import { SecondaryButton } from './buttons';
 import { Card } from './Card';
@@ -30,8 +30,8 @@ export function LoadError({ message, onRetry }: { message: string; onRetry: () =
 }
 
 const useStyles = themed((colors) => ({
-  title: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 26, color: colors.ink },
-  detail: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.muted },
+  title: { ...text.body, fontFamily: fonts.bold, color: colors.ink },
+  detail: { ...text.body, color: colors.muted },
   error: { backgroundColor: colors.dangerSoft },
-  errorText: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 24, color: colors.danger },
+  errorText: { ...text.body, fontFamily: fonts.medium, color: colors.danger },
 }));

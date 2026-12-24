@@ -1,14 +1,14 @@
 import { APPOINTMENT_STATUS_LABELS, type Appointment } from '@smart-clinic/shared';
 import { StyleSheet, Text } from 'react-native';
 
-import { type Colors, fonts, radius } from '../theme';
+import { type Colors, fonts, radius, text } from '../theme';
 import { useColors } from '../themed';
 
 type Status = Appointment['status'];
 
 const tonesOf = (colors: Colors) => ({
-  active: { backgroundColor: colors.mint, color: colors.onMint },
-  now: { backgroundColor: colors.chosen, color: colors.chosenAccent },
+  active: { backgroundColor: colors.soft, color: colors.onSoft },
+  now: { backgroundColor: colors.primary, color: colors.onPrimary },
   warn: { backgroundColor: colors.warnSoft, color: colors.warn },
   danger: { backgroundColor: colors.danger, color: colors.onDanger },
   plain: { backgroundColor: colors.page, color: colors.ink },
@@ -36,5 +36,5 @@ export function StatusPill({ status }: { status: Status }) {
 }
 
 const styles = StyleSheet.create({
-  pill: { alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 4, borderRadius: radius.pill, overflow: 'hidden', fontFamily: fonts.bold, fontSize: 14 },
+  pill: { alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 4, borderRadius: radius.pill, overflow: 'hidden', ...text.caption, fontFamily: fonts.bold },
 });

@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ScrollView, Text, View } from 'react-native';
 
-import { fonts, space } from '../theme';
+import { fonts, space, text } from '../theme';
 import { themed, useColors } from '../themed';
 import { Icon } from '../ui/Icon';
 import { PressScale } from '../ui/PressScale';
@@ -68,7 +68,7 @@ const useStyles = themed((colors) => ({
   backText: { fontFamily: fonts.medium, fontSize: 16, color: colors.muted },
   closeSpot: { position: 'absolute', top: 4, right: 0 },
   close: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.page },
-  title: { paddingRight: 56, fontFamily: fonts.medium, fontSize: 28, lineHeight: 38, letterSpacing: -0.5, color: colors.ink },
+  title: { ...text.title, paddingRight: 56, color: colors.ink },
   subtitle: { paddingRight: 56, fontFamily: fonts.body, fontSize: 16, color: colors.muted },
   scroll: { flexGrow: 0, flexShrink: 1, marginHorizontal: -4 },
   fields: { gap: 14, padding: 4 },

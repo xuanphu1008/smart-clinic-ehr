@@ -3,7 +3,7 @@ import { ScrollView, type StyleProp, Text, View, type ViewStyle } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
-import { dock, fonts, radius, space } from '../theme';
+import { radius, space, text } from '../theme';
 import { themed, useColors } from '../themed';
 import { Icon } from './Icon';
 
@@ -15,7 +15,7 @@ export function Rings() {
   return (
     <Svg viewBox="0 0 240 240" style={styles.rings}>
       {RINGS.map((r) => (
-        <Circle key={r} cx={240} cy={0} r={r} fill="none" stroke={colors.teal} strokeWidth={1} strokeOpacity={0.45} />
+        <Circle key={r} cx={240} cy={0} r={r} fill="none" stroke={colors.teal} strokeWidth={1} strokeOpacity={0.3} />
       ))}
     </Svg>
   );
@@ -36,7 +36,7 @@ export function Screen({ title, caption, top, action, footer, scroll, children }
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.page, { paddingTop: insets.top }]}>
-      <ScrollView {...scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + dock.height + dock.gap + 24 }]}>
+      <ScrollView {...scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}>
         {top}
         <View style={styles.heading}>
           <View style={styles.headingText}>
@@ -95,15 +95,15 @@ export function CornerArrow() {
 const useStyles = themed((colors) => ({
   rings: { position: 'absolute', top: 0, right: 0, width: '100%', maxWidth: 360, aspectRatio: 1 },
   page: { flex: 1, backgroundColor: colors.page },
-  content: { gap: space.gap, paddingHorizontal: space.edge, paddingTop: space.edge },
-  heading: { flexDirection: 'row', alignItems: 'flex-end', gap: space.gap, marginBottom: 8 },
-  headingText: { flex: 1 },
-  caption: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.muted },
-  title: { marginLeft: -2, fontFamily: fonts.body, fontSize: 48, lineHeight: 60, letterSpacing: -2, color: colors.ink },
-  section: { gap: space.gap, marginTop: 20 },
-  sectionTitle: { fontFamily: fonts.body, fontSize: 24, lineHeight: 32, letterSpacing: -0.6, color: colors.ink },
-  card: { gap: space.gap, padding: 20, borderRadius: radius.card, backgroundColor: colors.card },
-  dark: { overflow: 'hidden', padding: 24, backgroundColor: colors.deep },
+  content: { gap: space.md, paddingHorizontal: space.edge, paddingTop: space.lg },
+  heading: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: space.md, marginBottom: space.sm },
+  headingText: { flexGrow: 1, flexShrink: 1 },
+  caption: { ...text.caption, color: colors.muted },
+  title: { ...text.title, color: colors.ink },
+  section: { gap: space.md, marginTop: space.edge },
+  sectionTitle: { ...text.heading, color: colors.ink },
+  card: { gap: space.md, padding: space.lg, borderRadius: radius.card, backgroundColor: colors.card },
+  dark: { overflow: 'hidden', padding: space.edge, borderRadius: radius.hero, backgroundColor: colors.deep },
   notch: { position: 'absolute', top: -10, right: -10, padding: 10, borderRadius: 38, backgroundColor: colors.page },
   arrow: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
 }));

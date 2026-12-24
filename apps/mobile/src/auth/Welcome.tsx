@@ -39,7 +39,7 @@ export function Welcome({ notice, onChoose }: { notice: string; onChoose: (mode:
 }
 
 const useStyles = themed((colors) => ({
-  page: { flex: 1, gap: space.gap, padding: space.edge },
+  page: { flex: 1, gap: space.md, padding: space.edge },
   hero: { flex: 1, justifyContent: 'space-between', overflow: 'hidden', padding: 24, borderRadius: radius.card, backgroundColor: colors.deep },
   brand: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   mark: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.mint },

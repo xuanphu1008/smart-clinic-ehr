@@ -3,10 +3,9 @@ import { useRef } from 'react';
 import { ScrollView, type ScrollViewInstance, Text, View } from 'react-native';
 
 import { givenName } from '../lib/format';
-import { fonts, radius, space } from '../theme';
-import { themed, useColors } from '../themed';
+import { fonts, radius, space, text } from '../theme';
+import { themed } from '../themed';
 import { Avatar } from '../ui/Avatar';
-import { Icon } from '../ui/Icon';
 import { PressScale } from '../ui/PressScale';
 import { useProfiles } from './ProfilesProvider';
 
@@ -26,7 +25,7 @@ type ProfilePillsProps = {
 };
 
 export function ProfilePills({ profiles, selectedId, everyone, disabled, onSelect, describe }: ProfilePillsProps) {
-  const colors = useColors();
+  const { toneOf } = useProfiles();
   const styles = useStyles();
   const list = useRef<ScrollViewInstance>(null);
   const choices = profiles.map(({ id, fullName }) => ({ id, fullName, label: givenName(fullName), hint: describe(fullName) }));
@@ -43,17 +42,10 @@ export function ProfilePills({ profiles, selectedId, everyone, disabled, onSelec
               accessibilityState={{ selected: active, disabled }}
               disabled={disabled}
               onPress={() => onSelect(id)}
-              style={[styles.pill, active && styles.active]}
+              style={[styles.pill, !id && styles.everyone, active && styles.active]}
             >
-              {id ? (
-                <Avatar name={fullName} size={44} tone={active ? 'mint' : 'page'} />
-              ) : (
-                <View style={[styles.group, active && styles.activeGroup]}>
-                  <Icon name="family" color={active ? colors.onMint : colors.ink} size={22} />
-                </View>
-              )}
+              {id ? <Avatar name={fullName} size={28} tone={toneOf(id)} /> : null}
               <Text style={[styles.label, active && styles.activeLabel]}>{label}</Text>
-              {active ? <Icon name="check" color={colors.chosenAccent} size={18} /> : null}
             </PressScale>
           </View>
         );
@@ -64,11 +56,10 @@ export function ProfilePills({ profiles, selectedId, everyone, disabled, onSelec
 
 const useStyles = themed((colors) => ({
   bleed: { flexGrow: 0, marginHorizontal: -space.edge },
-  row: { gap: 8, paddingHorizontal: space.edge },
-  pill: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 6, paddingRight: 20, borderRadius: radius.pill, backgroundColor: colors.card },
-  active: { backgroundColor: colors.chosen },
-  group: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.page },
-  activeGroup: { backgroundColor: colors.mint },
-  label: { fontFamily: fonts.medium, fontSize: 17, color: colors.ink },
-  activeLabel: { fontFamily: fonts.bold, color: colors.onChosen },
+  row: { gap: space.sm, paddingHorizontal: space.edge },
+  pill: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.sm, paddingLeft: space.sm, paddingRight: space.md, borderRadius: radius.pill, borderWidth: 2, borderColor: 'transparent', backgroundColor: colors.card },
+  everyone: { paddingLeft: space.lg, paddingRight: space.lg, justifyContent: 'center' },
+  active: { borderColor: colors.onSoft, backgroundColor: colors.soft },
+  label: { ...text.body, fontFamily: fonts.medium, color: colors.ink },
+  activeLabel: { fontFamily: fonts.bold, color: colors.onSoft },
 }));

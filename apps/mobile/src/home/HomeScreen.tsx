@@ -1,31 +1,38 @@
 import { useNavigation } from '@react-navigation/native';
-import { type Appointment, APPOINTMENT_STATUS_LABELS, DAY_OF_WEEK_LABELS, type ProfileSummary, todayInVietnam } from '@smart-clinic/shared';
-import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
+import { type Appointment, APPOINTMENT_STATUS_LABELS, DAY_OF_WEEK_LABELS, fetchDoctor, type ProfileSummary, todayInVietnam } from '@smart-clinic/shared';
+import { useCallback } from 'react';
+import { Text, View } from 'react-native';
 
-import { givenName, relativeDay, weekdayOf } from '../lib/format';
+import { formatTime, givenName, relativeDay, weekdayOf } from '../lib/format';
+import { supabase } from '../lib/supabase';
+import { useLoad } from '../lib/useLoad';
 import type { AppNavigation } from '../nav/Tabs';
+import { toneColors } from '../profiles/personTone';
 import { useProfiles, useReloadOnFocus } from '../profiles/ProfilesProvider';
-import { fonts, radius, space } from '../theme';
+import { fonts, radius, space, text } from '../theme';
 import { themed, useColors } from '../themed';
 import { Avatar } from '../ui/Avatar';
-import { PrimaryButton, RoundButton } from '../ui/buttons';
-import { Card, CornerArrow, Screen, Section } from '../ui/Card';
+import { PrimaryButton, RoundButton, SecondaryButton } from '../ui/buttons';
+import { Card, Screen, Section } from '../ui/Card';
 import { LoadError } from '../ui/EmptyState';
+import { Icon } from '../ui/Icon';
 import { PressScale } from '../ui/PressScale';
-import { StatusPill } from '../ui/StatusPill';
+import { Skeleton } from '../ui/Skeleton';
 import { nextVisit } from '../visits/visits';
-import { describe, NO_DOCTOR, PersonRow, VisitTile, VisitWhen } from '../visits/VisitsScreen';
+import { careOf, dayLabel, describe, NO_DOCTOR } from '../visits/VisitsScreen';
+
+const HERO_HEIGHT = 263;
 
 export function HomeScreen() {
-  const colors = useColors();
   const styles = useStyles();
   const { user, profiles, visits, failed, reload, select } = useProfiles();
   const { navigate } = useNavigation<AppNavigation>();
   useReloadOnFocus();
 
   const today = todayInVietnam();
-  const next = visits && nextVisit(visits, today);
+  const next = visits ? nextVisit(visits, today) : undefined;
   const patient = profiles?.find(({ id }) => id === next?.profileId);
+  const book = () => navigate('Specialties');
 
   function openVisits(profileId: string) {
     select(profileId);
@@ -34,47 +41,41 @@ export function HomeScreen() {
 
   return (
     <Screen
-      title={`Chào,\n${givenName(user.fullName)}!`}
-      top={
-        <View style={styles.top}>
-          <Avatar name={user.fullName} size={56} />
-          <Text style={styles.today}>
-            {DAY_OF_WEEK_LABELS[weekdayOf(today)]}, {today.slice(8)}/{today.slice(5, 7)}
-          </Text>
-          <RoundButton icon="gear" label="Cài đặt" onPress={() => navigate('Settings')} />
-        </View>
-      }
+      caption={`${DAY_OF_WEEK_LABELS[weekdayOf(today)]}, ${Number(today.slice(8))} tháng ${Number(today.slice(5, 7))}`}
+      title={`Chào ${givenName(user.fullName)}`}
+      action={<RoundButton icon="gear" label="Cài đặt" onPress={() => navigate('Settings')} />}
     >
       {failed ? <LoadError message="Không tải được lịch khám mới nhất." onRetry={reload} /> : null}
       {next ? (
         <NextVisit visit={next} patient={patient?.fullName ?? ''} today={today} onPress={() => navigate('Ticket', { appointmentId: next.id })} />
       ) : visits ? (
-        <Card dark style={styles.empty}>
-          <Text maxFontSizeMultiplier={1.3} style={styles.emptyTitle}>
-            Chưa có{'\n'}lịch khám{'\n'}
-            <Text style={styles.accent}>sắp tới.</Text>
-          </Text>
+        <Card dark>
+          <Text style={styles.heading}>Chưa có lịch khám sắp tới</Text>
           <Text style={styles.onDark}>Đặt lịch cho bạn hoặc người thân, lịch sẽ hiện ở đây.</Text>
+          <PrimaryButton onDark icon="plus" label="Đặt lịch khám" onPress={book} />
         </Card>
       ) : failed ? null : (
-        <ActivityIndicator accessibilityLabel="Đang tải lịch khám" color={colors.ink} style={styles.loading} />
+        <Skeleton label="Đang tải lịch khám" height={HERO_HEIGHT} />
       )}
-      <PrimaryButton icon="plus" label="Đặt lịch khám" onPress={() => navigate('Specialties')} />
+      {visits && !next ? null : <SecondaryButton icon="plus" label="Đặt lịch khám" onPress={book} />}
       {visits && profiles && profiles.length > 1 ? (
         <Section title="Cả nhà">
-          <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.row}>
-            {profiles.map((profile) => (
-              <PersonTile
-                key={profile.id}
-                profile={profile}
-                visit={nextVisit(
-                  visits.filter(({ profileId }) => profileId === profile.id),
-                  today,
-                )}
-                onPress={() => openVisits(profile.id)}
-              />
+          <View style={styles.grid}>
+            {profiles.map((profile, index) => (
+              <View key={profile.id} style={styles.cell}>
+                <PersonTile
+                  profile={profile}
+                  visit={nextVisit(
+                    visits.filter(({ profileId }) => profileId === profile.id),
+                    today,
+                  )}
+                  today={today}
+                  wide={index === profiles.length - 1 && profiles.length % 2 === 1}
+                  onPress={() => openVisits(profile.id)}
+                />
+              </View>
             ))}
-          </ScrollView>
+          </View>
         </Section>
       ) : null}
     </Screen>
@@ -82,60 +83,92 @@ export function HomeScreen() {
 }
 
 function NextVisit({ visit, patient, today, onPress }: { visit: Appointment; patient: string; today: string; onPress: () => void }) {
+  const colors = useColors();
   const styles = useStyles();
+  const { toneOf } = useProfiles();
+  const { data: doctor } = useLoad(useCallback(() => fetchDoctor(supabase, visit.doctorId), [visit.doctorId]));
+  const room = doctor?.id === visit.doctorId && doctor.roomNumber ? `Phòng ${doctor.roomNumber}` : '';
+  const status = APPOINTMENT_STATUS_LABELS[visit.status];
+
+  return (
+    <Card dark>
+      <View
+        accessible
+        accessibilityLabel={['Lịch khám sắp tới', relativeDay(visit.appointmentDate, today), describe(visit), room, `người khám ${patient}`, visit.doctorFullName ?? NO_DOCTOR, visit.specialtyName, status].filter(Boolean).join(', ')}
+        style={styles.info}
+      >
+        <View style={styles.status}>
+          <Text style={styles.strong}>{dayLabel(visit.appointmentDate, today)}</Text>
+          <View style={styles.badge}>
+            {visit.status === 'CONFIRMED' ? <Icon name="check" color={colors.onDeepMuted} size={16} /> : null}
+            <Text style={styles.statusText}>{status}</Text>
+          </View>
+        </View>
+        <View style={styles.when}>
+          <Text maxFontSizeMultiplier={1.3} style={styles.time}>
+            {formatTime(visit.slotStartTime)}
+          </Text>
+          {room ? <Text style={styles.heading}>{room}</Text> : null}
+        </View>
+        <View style={styles.person}>
+          <Avatar name={patient} tone={toneOf(visit.profileId)} />
+          <View style={styles.personText}>
+            <Text style={styles.strong}>{patient}</Text>
+            <Text style={styles.statusText}>{careOf(visit)}</Text>
+          </View>
+        </View>
+      </View>
+      <PrimaryButton onDark icon="ticket" label="Mở phiếu khám" onPress={onPress} />
+    </Card>
+  );
+}
+
+type PersonTileProps = { profile: ProfileSummary; visit?: Appointment; today: string; wide: boolean; onPress: () => void };
+
+function PersonTile({ profile, visit, today, wide, onPress }: PersonTileProps) {
+  const colors = useColors();
+  const styles = useStyles();
+  const tone = useProfiles().toneOf(profile.id);
+  const { backgroundColor, color } = toneColors(colors, tone);
+
   return (
     <PressScale
-      accessibilityLabel={['Lịch khám sắp tới', relativeDay(visit.appointmentDate, today), describe(visit), `người khám ${patient}`, visit.doctorFullName ?? NO_DOCTOR, visit.specialtyName, APPOINTMENT_STATUS_LABELS[visit.status]].filter(Boolean).join(', ')}
-      accessibilityHint="Mở phiếu khám"
+      accessibilityLabel={`${profile.fullName}, ${visit ? `sắp khám ${describe(visit)}` : 'chưa có lịch'}`}
       onPress={onPress}
-      style={styles.hero}
+      style={[styles.tile, wide && styles.wide, { backgroundColor }]}
     >
-      <View style={styles.status}>
-        <StatusPill status={visit.status} />
-        <Text style={styles.detail}>{relativeDay(visit.appointmentDate, today)}</Text>
+      <Avatar name={profile.fullName} tone={tone} onCard />
+      <View style={wide && styles.personText}>
+        <Text style={[styles.tileName, { color }]}>{givenName(profile.fullName)}</Text>
+        <Text style={[styles.tileWhen, { color }]}>{visit ? shortWhen(visit, today) : 'Chưa có lịch'}</Text>
       </View>
-      <View style={styles.when}>
-        <VisitWhen visit={visit} />
-      </View>
-      <PersonRow name={patient} detail="Người khám" patient />
-      <PersonRow name={visit.doctorFullName ?? NO_DOCTOR} detail={visit.specialtyName ?? 'Bác sĩ'} />
-      <CornerArrow />
     </PressScale>
   );
 }
 
-function PersonTile({ profile, visit, onPress }: { profile: ProfileSummary; visit?: Appointment; onPress: () => void }) {
-  const styles = useStyles();
-  const name = givenName(profile.fullName);
-  if (visit) return <VisitTile visit={visit} title={name} detail="Sắp khám" onPress={onPress} />;
-
-  return (
-    <PressScale accessibilityLabel={`${profile.fullName}, chưa có lịch`} onPress={onPress} style={styles.tile}>
-      <Avatar name={profile.fullName} size={52} tone="page" />
-      <View>
-        <Text numberOfLines={1} style={styles.tileName}>
-          {name}
-        </Text>
-        <Text style={styles.detail}>Chưa có lịch</Text>
-      </View>
-    </PressScale>
-  );
+function shortWhen(visit: Appointment, today: string) {
+  const date = visit.appointmentDate;
+  const soon = Date.parse(date) - Date.parse(today) < 7 * 86_400_000;
+  const day = relativeDay(date, today) || (soon ? DAY_OF_WEEK_LABELS[weekdayOf(date)] : `${date.slice(8)}/${date.slice(5, 7)}`);
+  return `${day}, ${formatTime(visit.slotStartTime)}`;
 }
 
 const useStyles = themed((colors) => ({
-  top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 },
-  today: { flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 24, color: colors.muted },
-  loading: { height: 360 },
-  empty: { minHeight: 280, justifyContent: 'space-between' },
-  emptyTitle: { fontFamily: fonts.light, fontSize: 42, lineHeight: 54, letterSpacing: -1.5, color: colors.onDeep },
-  accent: { color: colors.mint },
-  onDark: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.onDeepMuted },
-  hero: { gap: 8, padding: 12, paddingTop: 20, borderRadius: 36, backgroundColor: colors.card },
-  status: { minHeight: 32, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10, paddingLeft: 8, paddingRight: 64 },
-  when: { paddingHorizontal: 8 },
-  detail: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.muted },
-  bleed: { marginHorizontal: -space.edge },
-  row: { gap: space.gap, paddingHorizontal: space.edge },
-  tile: { width: 176, minHeight: 168, justifyContent: 'space-between', gap: 16, padding: 18, borderRadius: radius.card, backgroundColor: colors.card },
-  tileName: { fontFamily: fonts.medium, fontSize: 20, lineHeight: 28, letterSpacing: -0.4, color: colors.ink },
+  info: { gap: space.lg },
+  status: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: space.sm },
+  badge: { flexDirection: 'row', alignItems: 'center', gap: space.xs },
+  when: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'baseline', columnGap: space.md, marginTop: -space.md },
+  time: { ...text.number, color: colors.onDeep },
+  heading: { ...text.heading, color: colors.onDeep },
+  strong: { ...text.body, fontFamily: fonts.bold, color: colors.onDeep },
+  statusText: { ...text.caption, color: colors.onDeepMuted },
+  onDark: { ...text.body, color: colors.onDeepMuted },
+  person: { flexDirection: 'row', alignItems: 'center', gap: space.md, marginBottom: space.sm },
+  personText: { flex: 1 },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
+  cell: { flexGrow: 1, flexBasis: '45%' },
+  tile: { minHeight: 132, justifyContent: 'space-between', gap: space.md, padding: space.lg, borderRadius: radius.card },
+  wide: { minHeight: 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'flex-start' },
+  tileName: { ...text.body, fontFamily: fonts.bold },
+  tileWhen: { ...text.caption },
 }));

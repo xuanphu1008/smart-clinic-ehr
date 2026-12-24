@@ -19,7 +19,7 @@ import { useProfiles, useReloadOnFocus } from './ProfilesProvider';
 export function FamilyScreen() {
   const colors = useColors();
   const styles = useStyles();
-  const { profiles, visits, failed, reload, select } = useProfiles();
+  const { profiles, visits, failed, reload, select, toneOf } = useProfiles();
   const { navigate } = useNavigation<AppNavigation>();
   useReloadOnFocus();
 
@@ -38,7 +38,7 @@ export function FamilyScreen() {
       {!profiles && !failed ? <ActivityIndicator accessibilityLabel="Đang tải hồ sơ" color={colors.ink} /> : null}
       {self ? (
         <View accessible style={styles.self}>
-          <Avatar name={self.fullName} size={104} />
+          <Avatar name={self.fullName} size={104} tone={toneOf(self.id)} />
           <View style={styles.info}>
             <Text maxFontSizeMultiplier={1.3} style={styles.selfName}>
               {self.fullName}
@@ -77,6 +77,7 @@ export function FamilyScreen() {
 function Relative({ profile, visits, onPress }: { profile: ProfileSummary; visits: Appointment[] | null; onPress: () => void }) {
   const colors = useColors();
   const styles = useStyles();
+  const { toneOf } = useProfiles();
   const today = todayInVietnam();
   const next = nextVisit(visits?.filter(({ profileId }) => profileId === profile.id) ?? [], today);
   const about = `${profile.isOwner ? `${RELATIONSHIP_LABELS[profile.relationship]} · ` : ''}${GENDER_LABELS[profile.gender]} · ${ageLabel(profile.dateOfBirth, today)}`;
@@ -92,7 +93,7 @@ function Relative({ profile, visits, onPress }: { profile: ProfileSummary; visit
       style={styles.card}
     >
       <View style={styles.person}>
-        <Avatar name={profile.fullName} size={56} tone={profile.isOwner ? 'mint' : 'page'} />
+        <Avatar name={profile.fullName} size={56} tone={toneOf(profile.id)} />
         <View style={styles.info}>
           <Text style={styles.name}>{profile.fullName}</Text>
           <Text style={styles.detail}>{about}</Text>

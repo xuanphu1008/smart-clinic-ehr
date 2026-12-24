@@ -1,7 +1,7 @@
 # Kế hoạch: Làm lại giao diện app bệnh nhân theo nguyên tắc thiết kế
 
 - **Ngày**: 2026-12-24
-- **Trạng thái**: nháp, chờ duyệt
+- **Trạng thái**: đã duyệt (2026-12-24, nút chính teal đậm), đang làm
 - **Nhánh**: `feat/mobile-so-tay`. Commit cục bộ từng bước, không push, không gộp.
 - **Liên quan**: `../02-architecture/ui-ux-research.md` phần 1 đến 3; ADR-0004; FR về đặt lịch và hồ sơ gia đình
 - **Tạm dừng**: Bước 3 đến 7 của `2026-12-24-cai-dat-va-che-do-toi.md`, làm tiếp sau kế hoạch này
@@ -32,7 +32,7 @@ Sửa bảy điểm người dùng nêu: cỡ chữ, khoảng trắng, kiểu ch
 - Trang chủ: khối đậm có giờ, phòng, người khám, nút "Mở phiếu khám"; nút "Đặt lịch khám"; ô màu cho từng người. Khi chưa có lịch, khối đậm mời đặt lịch.
 - Lịch khám: danh sách dọc theo ngày, giờ ở cột trái.
 
-⛔ **Duyệt 1**: ảnh hai màn, sáng và tối, đặt cạnh bản cũ.
+⛔ **Duyệt 1**: ảnh hai màn, sáng và tối, đặt cạnh bản cũ. Bước 1 và 2 xong ngày 2026-12-24, đang chờ duyệt.
 
 ### Bước 3. Đặt lịch
 - Chọn chuyên khoa: một danh sách.

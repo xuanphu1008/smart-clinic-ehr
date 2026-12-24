@@ -4,6 +4,7 @@ import { createContext, type ReactNode, useCallback, useContext, useEffect, useM
 import { AppState } from 'react-native';
 
 import { supabase } from '../lib/supabase';
+import { personTone, type Tone } from './personTone';
 
 type Profiles = {
   user: CurrentUser;
@@ -13,6 +14,7 @@ type Profiles = {
   reload: () => Promise<void>;
   selected: ProfileSummary | undefined;
   select: (id: string) => void;
+  toneOf: (id: string) => Tone;
 };
 
 const ProfilesContext = createContext<Profiles | null>(null);
@@ -70,7 +72,16 @@ export function ProfilesProvider({ user, children }: { user: CurrentUser; childr
   }, [reload]);
 
   const value = useMemo(
-    () => ({ user, profiles, visits, failed, reload, select, selected: profiles?.find(({ id }) => id === selectedId) ?? profiles?.[0] }),
+    () => ({
+      user,
+      profiles,
+      visits,
+      failed,
+      reload,
+      select,
+      selected: profiles?.find(({ id }) => id === selectedId) ?? profiles?.[0],
+      toneOf: (id: string) => personTone(profiles?.map((profile) => profile.id) ?? [], id),
+    }),
     [user, profiles, visits, failed, reload, selectedId],
   );
 

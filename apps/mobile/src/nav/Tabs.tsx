@@ -2,7 +2,9 @@ import { type BottomTabNavigationProp, createBottomTabNavigator } from '@react-n
 import { type CompositeNavigationProp, DefaultTheme, NavigationContainer, type NavigatorScreenParams } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { DoctorDirectoryEntry, Specialty } from '@smart-clinic/shared';
-import { Text } from 'react-native';
+import { useEffect } from 'react';
+import { Text, View } from 'react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DoctorScreen } from '../booking/DoctorScreen';
@@ -12,7 +14,7 @@ import { HealthScreen } from '../health/HealthScreen';
 import { HomeScreen } from '../home/HomeScreen';
 import { FamilyScreen } from '../profiles/FamilyScreen';
 import { SettingsScreen } from '../settings/SettingsScreen';
-import { dock, fonts, space } from '../theme';
+import { fonts, radius, space, text } from '../theme';
 import { themed, useColors } from '../themed';
 import { Icon, type IconName } from '../ui/Icon';
 import { TicketScreen } from '../visits/TicketScreen';
@@ -41,28 +43,46 @@ const TABS: Record<keyof TabParams, { title: string; icon: IconName }> = {
   Family: { title: 'Gia đình', icon: 'family' },
 };
 
-function TabBar() {
+function TabIcon({ name, active }: { name: IconName; active: boolean }) {
   const colors = useColors();
+  const styles = useStyles();
+  const progress = useSharedValue(active ? 1 : 0);
+  const pill = useAnimatedStyle(() => ({ opacity: progress.value, transform: [{ scaleX: 0.4 + 0.6 * progress.value }] }));
+
+  useEffect(() => {
+    progress.value = withTiming(active ? 1 : 0, { duration: 200 });
+  }, [active, progress]);
+
+  return (
+    <View style={styles.icon}>
+      <Animated.View style={[styles.pill, pill]} />
+      <Icon name={name} color={active ? colors.onSoft : colors.muted} size={24} />
+    </View>
+  );
+}
+
+function TabBar() {
   const styles = useStyles();
   const { bottom } = useSafeAreaInsets();
   return (
     <Tab.Navigator
-      screenOptions={({ route }) => ({
-        headerShown: false,
-        title: TABS[route.name].title,
-        tabBarStyle: [styles.dock, { bottom: bottom + dock.gap }],
-        tabBarItemStyle: styles.item,
-        tabBarActiveBackgroundColor: colors.mint,
-        tabBarIconStyle: styles.iconBox,
-        tabBarIcon: ({ focused }) => (
-          <Icon name={TABS[route.name].icon} color={focused ? colors.onMint : colors.muted} size={24} />
-        ),
-        tabBarLabel: ({ focused }) => (
-          <Text allowFontScaling={false} numberOfLines={1} style={[styles.label, focused && styles.focusedLabel]}>
-            {TABS[route.name].title}
-          </Text>
-        ),
-      })}
+      screenOptions={({ route, navigation }) => {
+        const state = navigation.getState();
+        const active = state.routes[state.index].key === route.key;
+        return {
+          headerShown: false,
+          title: TABS[route.name].title,
+          tabBarStyle: [styles.bar, { height: 64 + bottom, paddingBottom: bottom }],
+          tabBarItemStyle: styles.item,
+          tabBarIconStyle: styles.icon,
+          tabBarIcon: () => <TabIcon name={TABS[route.name].icon} active={active} />,
+          tabBarLabel: ({ focused }) => (
+            <Text allowFontScaling={false} numberOfLines={1} style={[styles.label, focused && styles.focusedLabel]}>
+              {TABS[route.name].title}
+            </Text>
+          ),
+        };
+      }}
     >
       <Tab.Screen name="Home" component={HomeScreen} />
       <Tab.Screen
@@ -100,21 +120,10 @@ export function Tabs() {
 }
 
 const useStyles = themed((colors) => ({
-  dock: {
-    position: 'absolute',
-    height: dock.height,
-    marginHorizontal: space.edge,
-    paddingTop: 6,
-    paddingBottom: 6,
-    paddingHorizontal: 6,
-    borderTopWidth: 0,
-    borderRadius: 34,
-    backgroundColor: colors.raised,
-    elevation: 0,
-    boxShadow: '0px 8px 28px rgba(20,28,27,0.14)',
-  },
-  item: { borderRadius: 28, overflow: 'hidden' },
-  iconBox: { width: 28, height: 28 },
-  label: { marginTop: 2, fontFamily: fonts.medium, fontSize: 14, color: colors.muted },
-  focusedLabel: { fontFamily: fonts.bold, color: colors.onMint },
+  bar: { paddingTop: space.xs, borderTopWidth: 1, borderTopColor: colors.line, backgroundColor: colors.raised, elevation: 0 },
+  item: { padding: 0 },
+  icon: { width: 60, height: 32, alignItems: 'center', justifyContent: 'center' },
+  pill: { position: 'absolute', width: 60, height: 32, borderRadius: radius.pill, backgroundColor: colors.soft },
+  label: { ...text.caption, marginTop: space.xs, fontFamily: fonts.medium, color: colors.muted },
+  focusedLabel: { fontFamily: fonts.bold, color: colors.onSoft },
 }));

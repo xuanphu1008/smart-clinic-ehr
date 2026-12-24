@@ -29,7 +29,7 @@ export function TicketScreen() {
   const styles = useStyles();
   const { params } = useRoute<RouteProp<RootParams, 'Ticket'>>();
   const { navigate } = useNavigation<AppNavigation>();
-  const { profiles, visits, failed, reload, select } = useProfiles();
+  const { profiles, visits, failed, reload, select, toneOf } = useProfiles();
   const [cancelling, setCancelling] = useState(false);
   const [notice, setNotice] = useState(params.notice);
   const { data: doctors } = useLoad(loadDoctors);
@@ -131,7 +131,7 @@ export function TicketScreen() {
           </View>
           <View style={styles.body}>
             <VisitWhen visit={visit} range />
-            <PersonRow name={patient?.fullName ?? ''} detail="Người khám" patient />
+            <PersonRow name={patient?.fullName ?? ''} detail="Người khám" tone={toneOf(visit.profileId)} />
             <PersonRow name={visit.doctorFullName ?? NO_DOCTOR} detail={visit.specialtyName ?? 'Bác sĩ'} />
             {room ? (
               <View accessible style={styles.room}>
@@ -169,9 +169,9 @@ function Note({ label, text }: { label: string; text: string }) {
 const useStyles = themed((colors) => ({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   loading: { height: 240 },
-  called: { gap: 2, paddingHorizontal: 24, paddingVertical: 20, borderRadius: radius.card, backgroundColor: colors.mint },
-  calledTitle: { fontFamily: fonts.body, fontSize: 32, lineHeight: 42, letterSpacing: -1, color: colors.onMint },
-  calledText: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 26, color: colors.onMint },
+  called: { gap: 2, paddingHorizontal: 24, paddingVertical: 20, borderRadius: radius.card, backgroundColor: colors.primary },
+  calledTitle: { fontFamily: fonts.body, fontSize: 32, lineHeight: 42, letterSpacing: -1, color: colors.onPrimary },
+  calledText: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 26, color: colors.onPrimary },
   ticket: { overflow: 'hidden', borderRadius: 36, backgroundColor: colors.card },
   stub: { alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
   qr: { borderRadius: radius.field, overflow: 'hidden' },

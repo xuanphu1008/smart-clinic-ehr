@@ -180,7 +180,7 @@ export function RegisterForm({ onSent, onError, onSwitch, onClose }: RegisterFor
               style={styles.consent}
             >
               <View style={[styles.check, values.consent && styles.checked]}>
-                {values.consent ? <Icon name="check" color={colors.onMint} size={16} /> : null}
+                {values.consent ? <Icon name="check" color={colors.onPrimary} size={16} /> : null}
               </View>
               <Text style={styles.consentText}>Tôi đã đọc và đồng ý với chính sách xử lý dữ liệu, gồm cả dữ liệu sức khỏe.</Text>
             </Pressable>
@@ -196,7 +196,7 @@ export function RegisterForm({ onSent, onError, onSwitch, onClose }: RegisterFor
 const useStyles = themed((colors) => ({
   progress: { flexDirection: 'row', gap: 6 },
   notch: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.page },
-  done: { backgroundColor: colors.ink },
+  done: { backgroundColor: colors.primary },
   step: { gap: 14 },
   date: { fontFamily: fonts.body, fontSize: 16, color: colors.ink },
   placeholder: { color: colors.muted },
@@ -211,6 +211,6 @@ const useStyles = themed((colors) => ({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  checked: { borderColor: colors.ink, backgroundColor: colors.mint },
+  checked: { borderColor: colors.primary, backgroundColor: colors.primary },
   consentText: { flex: 1, fontFamily: fonts.body, fontSize: 16, color: colors.ink },
 }));

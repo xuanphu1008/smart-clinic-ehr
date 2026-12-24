@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
 
-import { nextVisit, splitVisits } from './visits.ts';
+import { groupByDay, nextVisit, splitVisits } from './visits.ts';
 
 const visit = (id: string, appointmentDate: string, slotStartTime: string, status = 'CONFIRMED') =>
   ({ id, appointmentDate, slotStartTime, status }) as Parameters<typeof nextVisit>[0][number];
@@ -39,4 +39,16 @@ test('splits visits into upcoming first-to-last and past last-to-first', () => {
   );
   assert.deepEqual(upcoming.map(({ id }) => id), ['near', 'far']);
   assert.deepEqual(past.map(({ id }) => id), ['cancelled', 'stale', 'old']);
+});
+
+test('groups visits by day, days and times in order', () => {
+  const days = groupByDay([visit('c', '2026-12-26', '19:00:00'), visit('b', '2026-12-24', '19:30:00'), visit('a', '2026-12-24', '19:00:00')]);
+  assert.deepEqual(
+    days.map(({ date, visits }) => [date, visits.map(({ id }) => id)]),
+    [
+      ['2026-12-24', ['a', 'b']],
+      ['2026-12-26', ['c']],
+    ],
+  );
+  assert.deepEqual(groupByDay([]), []);
 });

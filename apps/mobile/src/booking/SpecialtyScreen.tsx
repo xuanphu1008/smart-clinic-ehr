@@ -61,7 +61,7 @@ function SpecialtyTile({ specialty, doctors, onPress }: { specialty: Specialty; 
       <View style={styles.faces}>
         {doctors.slice(0, FACES).map((doctor, index) => (
           <View key={doctor.id} style={[styles.face, index > 0 && styles.overlap]}>
-            <Avatar name={doctor.fullName} size={44} tone={index === 0 ? 'mint' : 'page'} />
+            <Avatar name={doctor.fullName} />
           </View>
         ))}
       </View>
@@ -78,7 +78,7 @@ function SpecialtyTile({ specialty, doctors, onPress }: { specialty: Specialty; 
 
 const useStyles = themed((colors) => ({
   loading: { height: 240 },
-  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.gap },
+  grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.md },
   cell: { flexGrow: 1, flexBasis: '45%' },
   tile: { minHeight: 188, justifyContent: 'space-between', gap: 24, padding: 18, borderRadius: radius.card, backgroundColor: colors.card },
   faces: { flexDirection: 'row' },

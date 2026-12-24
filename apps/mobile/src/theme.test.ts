@@ -5,18 +5,28 @@ import { type Colors, palettes } from './theme.ts';
 
 type Token = keyof Colors;
 
+const TONES: [Token, Token][] = [
+  ['rose', 'onRose'],
+  ['blue', 'onBlue'],
+  ['violet', 'onViolet'],
+  ['olive', 'onOlive'],
+  ['sand', 'onSand'],
+  ['sky', 'onSky'],
+];
+
 const TEXT: [Token, Token[]][] = [
-  ['ink', ['page', 'card', 'raised', 'warnSoft']],
+  ['ink', ['page', 'card', 'raised', 'line', 'warnSoft']],
   ['muted', ['page', 'card', 'raised']],
+  ['onPrimary', ['primary']],
+  ['onSoft', ['soft', 'page', 'card']],
   ['onMint', ['mint']],
-  ['onChosen', ['chosen']],
-  ['chosenAccent', ['chosen']],
   ['onDeep', ['deep']],
   ['onDeepMuted', ['deep']],
   ['mint', ['deep']],
   ['danger', ['dangerSoft', 'card', 'page']],
   ['onDanger', ['danger']],
   ['warn', ['warnSoft']],
+  ...TONES.map(([tone, onTone]): [Token, Token[]] => [onTone, [tone, 'card']]),
 ];
 
 function luminance(hex: string) {
@@ -42,8 +52,8 @@ for (const [name, colors] of Object.entries(palettes)) {
     }
   });
 
-  test(`mục đang chọn nổi trên nền ${name}, 3:1`, () => {
-    assert.ok(contrast(colors.chosen, colors.card) >= 3);
-    assert.ok(contrast(colors.chosen, colors.page) >= 3);
+  test(`nút chính tách khỏi nền ${name}, 3:1`, () => {
+    assert.ok(contrast(colors.primary, colors.card) >= 3);
+    assert.ok(contrast(colors.primary, colors.page) >= 3);
   });
 }
