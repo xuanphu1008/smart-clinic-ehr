@@ -12,7 +12,7 @@ import { Screen, Section } from '../ui/Card';
 import { EmptyState, LoadError } from '../ui/EmptyState';
 import { Icon } from '../ui/Icon';
 import { List, ListRow } from '../ui/List';
-import { Skeleton } from '../ui/Skeleton';
+import { SkeletonList } from '../ui/Skeleton';
 
 const loadDirectory = async () => {
   const [specialties, doctors] = await Promise.all([fetchSpecialties(supabase), fetchDoctors(supabase, { activeOnly: true })]);
@@ -30,7 +30,7 @@ export function SpecialtyScreen() {
   return (
     <Screen top={<BackButton label="Đặt lịch khám" />} title="Chọn chuyên khoa" caption="Bước 1 trên 3">
       {failed ? <LoadError message="Không tải được danh sách chuyên khoa." onRetry={reload} /> : null}
-      {!data && !failed ? <Skeleton label="Đang tải chuyên khoa" height={64} count={5} /> : null}
+      {!data && !failed ? <SkeletonList label="Đang tải chuyên khoa" rows={5} /> : null}
       {open?.length ? (
         <List>
           {open.map(({ specialty, doctors }) => (

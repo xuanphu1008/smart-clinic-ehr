@@ -24,7 +24,7 @@ export function Sheet({ shakes, children }: { shakes: number; children: ReactNod
   }));
 
   useEffect(() => {
-    progress.value = withTiming(1, { duration: 420, easing: Easing.bezier(...motion.curve), reduceMotion: ReduceMotion.Never });
+    progress.value = withTiming(1, { duration: motion.enter, easing: Easing.bezier(...motion.curve), reduceMotion: ReduceMotion.Never });
   }, [progress]);
 
   useEffect(() => {

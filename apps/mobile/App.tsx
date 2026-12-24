@@ -26,7 +26,7 @@ import { ProfilesProvider } from './src/profiles/ProfilesProvider';
 import { savedAppearance } from './src/settings/appearance';
 import { themed, useColors } from './src/themed';
 
-const TICK_MS = 240;
+const TICK_MS = 600;
 
 Appearance.setColorScheme(savedAppearance());
 

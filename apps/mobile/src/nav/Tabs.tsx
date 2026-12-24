@@ -4,7 +4,7 @@ import { createNativeStackNavigator, type NativeStackNavigationProp } from '@rea
 import type { DoctorDirectoryEntry, Specialty } from '@smart-clinic/shared';
 import { useEffect } from 'react';
 import { Text, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
+import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DoctorScreen } from '../booking/DoctorScreen';
@@ -15,7 +15,7 @@ import { HealthScreen } from '../health/HealthScreen';
 import { HomeScreen } from '../home/HomeScreen';
 import { FamilyScreen } from '../profiles/FamilyScreen';
 import { SettingsScreen } from '../settings/SettingsScreen';
-import { fonts, radius, space, text } from '../theme';
+import { fonts, motion, radius, space, text } from '../theme';
 import { themed, useColors } from '../themed';
 import { Icon, type IconName } from '../ui/Icon';
 import { TicketScreen } from '../visits/TicketScreen';
@@ -48,11 +48,12 @@ const TABS: Record<keyof TabParams, { title: string; icon: IconName }> = {
 function TabIcon({ name, active }: { name: IconName; active: boolean }) {
   const colors = useColors();
   const styles = useStyles();
+  const reduced = useReducedMotion();
   const progress = useSharedValue(active ? 1 : 0);
-  const pill = useAnimatedStyle(() => ({ opacity: progress.value, transform: [{ scaleX: 0.4 + 0.6 * progress.value }] }));
+  const pill = useAnimatedStyle(() => ({ opacity: progress.value, transform: [{ scaleX: reduced ? 1 : 0.4 + 0.6 * progress.value }] }));
 
   useEffect(() => {
-    progress.value = withTiming(active ? 1 : 0, { duration: 200 });
+    progress.value = withTiming(active ? 1 : 0, { duration: motion.fade });
   }, [active, progress]);
 
   return (
@@ -73,6 +74,8 @@ function TabBar() {
         const active = state.routes[state.index].key === route.key;
         return {
           headerShown: false,
+          animation: 'fade',
+          transitionSpec: { animation: 'timing', config: { duration: motion.fade } },
           title: TABS[route.name].title,
           tabBarStyle: [styles.bar, { height: 64 + bottom, paddingBottom: bottom }],
           tabBarItemStyle: styles.item,
@@ -105,11 +108,12 @@ function TabBar() {
 
 export function Tabs() {
   const colors = useColors();
+  const reduced = useReducedMotion();
   const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: colors.page } };
 
   return (
     <NavigationContainer theme={theme}>
-      <Stack.Navigator screenOptions={{ headerShown: false }}>
+      <Stack.Navigator screenOptions={{ headerShown: false, animation: reduced ? 'fade' : 'ios_from_right' }}>
         <Stack.Screen name="Main" component={TabBar} />
         <Stack.Screen name="Ticket" component={TicketScreen} />
         <Stack.Screen name="Specialties" component={SpecialtyScreen} />

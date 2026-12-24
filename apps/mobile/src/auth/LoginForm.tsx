@@ -1,14 +1,13 @@
 import type { CurrentUser } from '@smart-clinic/shared';
 import { useState } from 'react';
 import { Linking, View } from 'react-native';
-import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { login } from './actions';
 import { webUrl } from '../lib/supabase';
-import { themed, useColors } from '../themed';
+import { themed } from '../themed';
 import { PrimaryButton, SwitchLine, TextLink } from '../ui/buttons';
 import { Field } from '../ui/Field';
-import { Icon } from '../ui/Icon';
+import { Tick } from '../ui/Tick';
 import { SheetLayout } from './SheetLayout';
 
 type LoginFormProps = {
@@ -19,7 +18,6 @@ type LoginFormProps = {
 };
 
 export function LoginForm({ onSignedIn, onError, onSwitch, onClose }: LoginFormProps) {
-  const colors = useColors();
   const styles = useStyles();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -50,11 +48,9 @@ export function LoginForm({ onSignedIn, onError, onSwitch, onClose }: LoginFormP
       onClose={onClose}
       footer={
         state === 'confirmed' ? (
-          <Animated.View entering={ZoomIn.duration(220)} accessibilityLabel="Đã xác nhận" style={styles.confirmed}>
-            <View style={styles.tick}>
-              <Icon name="check" color={colors.onPrimary} size={32} />
-            </View>
-          </Animated.View>
+          <View accessible accessibilityLabel="Đã xác nhận" style={styles.confirmed}>
+            <Tick size={64} />
+          </View>
         ) : (
           <>
             <PrimaryButton label={state === 'sending' ? 'Đang đăng nhập…' : 'Đăng nhập'} onPress={submit} disabled={busy} />
@@ -93,8 +89,7 @@ export function LoginForm({ onSignedIn, onError, onSwitch, onClose }: LoginFormP
   );
 }
 
-const useStyles = themed((colors) => ({
+const useStyles = themed(() => ({
   forgot: { alignItems: 'flex-end' },
   confirmed: { height: 112, alignItems: 'center', justifyContent: 'center' },
-  tick: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.primary },
 }));

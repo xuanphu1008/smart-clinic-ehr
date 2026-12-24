@@ -18,7 +18,7 @@ import { Card, Screen } from '../ui/Card';
 import { EmptyState, LoadError } from '../ui/EmptyState';
 import { List, ListRow, ValueRow } from '../ui/List';
 import { Notice } from '../ui/Notice';
-import { Skeleton } from '../ui/Skeleton';
+import { Skeleton, SkeletonList } from '../ui/Skeleton';
 import { StatusPill } from '../ui/StatusPill';
 import { CancelSheet } from './CancelSheet';
 import { isUpcoming } from './visits';
@@ -101,7 +101,13 @@ export function TicketScreen() {
     >
       {notice ? <Notice text={notice} /> : null}
       {failed ? <LoadError message="Không cập nhật được phiếu khám." onRetry={reload} /> : null}
-      {!visits && !failed ? <Skeleton label="Đang tải phiếu khám" height={96} count={3} /> : null}
+      {!visits && !failed ? (
+        <>
+          <Skeleton label="Đang tải phiếu khám" height={96} />
+          <Skeleton height={300} />
+          <SkeletonList rows={2} avatar />
+        </>
+      ) : null}
       {visits && !visit ? <EmptyState title="Không tìm thấy phiếu khám" detail="Phiếu không còn, hoặc hồ sơ này không còn được chia sẻ với bạn." /> : null}
       {visit ? (
         <View style={styles.head}>

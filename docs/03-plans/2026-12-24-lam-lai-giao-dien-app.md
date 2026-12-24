@@ -43,10 +43,10 @@ Sửa bảy điểm người dùng nêu: cỡ chữ, khoảng trắng, kiểu ch
 ⛔ **Duyệt 2**: ảnh và video ngắn của luồng. Bước 3 xong và được duyệt ngày 2026-12-24.
 
 ### Bước 4. Các màn còn lại
-Phiếu khám, hộp hủy, Sức khỏe, Gia đình, Cài đặt, đăng nhập, đăng ký. Xong ngày 2026-12-24, đang chờ người dùng xem ảnh.
+Phiếu khám, hộp hủy, Sức khỏe, Gia đình, Cài đặt, đăng nhập, đăng ký. Xong và được duyệt ngày 2026-12-24.
 
 ### Bước 5. Chuyển động
-Trượt khi mở trang con, mờ khi đổi tab, khung chờ thay vòng quay, dấu tích khi đặt xong. Dùng Reanimated và React Navigation có sẵn; tắt khi máy bật giảm chuyển động.
+Trượt khi mở trang con, mờ khi đổi tab, khung chờ thay vòng quay, dấu tích khi đặt xong. Dùng Reanimated và React Navigation có sẵn; tắt khi máy bật giảm chuyển động. Xong ngày 2026-12-24; còn khoảng trống ngắn khi rời trang, xem `PROGRESS.md`.
 
 ### Bước 6. Kiểm tra cuối và tài liệu
 `PROGRESS.md`, `CLAUDE.md`, `docs/05-testing/README.md`.

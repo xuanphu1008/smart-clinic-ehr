@@ -45,7 +45,7 @@ Mỗi người trong nhà có một màu trong sáu cặp `rose`, `blue`, `viole
 - Trạng thái luôn có chữ. Vùng bấm từ 48.
 
 ### Chuyển động
-Nhấn: lớp phủ 10% và thu nhỏ nhẹ. Đổi tab mờ khoảng 200 ms, mở trang con khoảng 280 ms, chờ tải bằng khung có hình của nội dung. Tắt phần di chuyển khi máy bật giảm chuyển động.
+Nhấn: lớp phủ 10% và thu nhỏ nhẹ; dòng trong danh sách chỉ có lớp phủ. Đổi tab mờ 200 ms, mở trang con trượt ngang khoảng 200 ms (kiểu có sẵn của thư viện trên Android), bảng đăng nhập và dấu tích 280 ms, chờ tải bằng khung có hình của nội dung. Tắt phần di chuyển khi máy bật giảm chuyển động.
 
 ## Hệ quả
 - `apps/mobile/src/theme.ts` là nơi duy nhất khai báo màu, chữ, khoảng cách, bo góc; `theme.test.ts` đo tương phản cả hai bảng màu.

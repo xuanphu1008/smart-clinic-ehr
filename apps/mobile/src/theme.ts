@@ -100,4 +100,6 @@ export const motion = {
   quick: { damping: 26, stiffness: 320, mass: 1 },
   curve: [0.22, 1, 0.36, 1],
   stagger: 45,
+  fade: 200,
+  enter: 280,
 } as const;

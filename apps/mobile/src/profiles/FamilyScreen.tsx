@@ -12,7 +12,7 @@ import { Screen, Section } from '../ui/Card';
 import { LoadError } from '../ui/EmptyState';
 import { Icon } from '../ui/Icon';
 import { List, ListRow } from '../ui/List';
-import { Skeleton } from '../ui/Skeleton';
+import { SkeletonList } from '../ui/Skeleton';
 import { nextVisit } from '../visits/visits';
 import { useProfiles, useReloadOnFocus } from './ProfilesProvider';
 
@@ -35,7 +35,7 @@ export function FamilyScreen() {
   return (
     <Screen title="Gia đình" caption={profiles ? `${profiles.length} hồ sơ sức khỏe` : undefined}>
       {failed ? <LoadError message="Không tải được hồ sơ mới nhất." onRetry={reload} /> : null}
-      {!profiles && !failed ? <Skeleton label="Đang tải hồ sơ" height={72} count={3} /> : null}
+      {!profiles && !failed ? <SkeletonList label="Đang tải hồ sơ" avatar /> : null}
       {self ? (
         <List>
           <ListRow

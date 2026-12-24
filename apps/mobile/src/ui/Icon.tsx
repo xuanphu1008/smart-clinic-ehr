@@ -1,6 +1,6 @@
 import Svg, { Path } from 'react-native-svg';
 
-const PATHS = {
+export const PATHS = {
   user: 'M 12 4 a 4 4 0 1 1 -0.1 0 M 4 20 c 0 -4 3.6 -6 8 -6 s 8 2 8 6',
   mail: 'M 4 6 H 20 V 18 H 4 Z M 4 7 L 12 13 L 20 7',
   lock: 'M 6 11 H 18 V 20 H 6 Z M 8.5 11 V 8 a 3.5 3.5 0 0 1 7 0 V 11',

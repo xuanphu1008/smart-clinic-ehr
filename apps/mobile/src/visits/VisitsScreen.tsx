@@ -15,7 +15,7 @@ import { Screen, Section } from '../ui/Card';
 import { EmptyState, LoadError } from '../ui/EmptyState';
 import { Icon } from '../ui/Icon';
 import { List, ListRow } from '../ui/List';
-import { Skeleton } from '../ui/Skeleton';
+import { SkeletonList } from '../ui/Skeleton';
 import { StatusPill } from '../ui/StatusPill';
 import { groupByDay, splitVisits } from './visits';
 
@@ -68,7 +68,7 @@ export function VisitsScreen() {
         <ProfilePills profiles={profiles} everyone="Cả nhà" selectedId={person?.id ?? ''} onSelect={filter} describe={(name) => `Xem lịch của ${name}`} />
       ) : null}
       {failed ? <LoadError message="Không tải được lịch khám mới nhất." onRetry={reload} /> : null}
-      {!shown && !failed ? <Skeleton label="Đang tải lịch khám" height={72} count={3} /> : null}
+      {!shown && !failed ? <SkeletonList label="Đang tải lịch khám" avatar /> : null}
       {groupByDay(upcoming).map((day) => (
         <View key={day.date} style={styles.day}>
           <Text accessibilityRole="header" style={styles.dayName}>

@@ -48,7 +48,7 @@ export function ListRow({ title, detail, leading, trailing, onPress, accessibili
   );
 
   return onPress ? (
-    <PressScale accessibilityRole={accessibilityRole} accessibilityLabel={accessibilityLabel} accessibilityHint={accessibilityHint} onPress={onPress} style={styles.row}>
+    <PressScale still accessibilityRole={accessibilityRole} accessibilityLabel={accessibilityLabel} accessibilityHint={accessibilityHint} onPress={onPress} style={styles.row}>
       {content}
     </PressScale>
   ) : (

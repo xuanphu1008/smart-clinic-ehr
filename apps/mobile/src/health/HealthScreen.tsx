@@ -26,7 +26,7 @@ import { Screen, Section } from '../ui/Card';
 import { LoadError } from '../ui/EmptyState';
 import { Icon } from '../ui/Icon';
 import { List, ListRow, ValueRow } from '../ui/List';
-import { Skeleton } from '../ui/Skeleton';
+import { SkeletonList } from '../ui/Skeleton';
 import { Pill, type PillTone } from '../ui/StatusPill';
 import { bySeverity } from './allergies';
 
@@ -64,7 +64,7 @@ function Health({ profile }: { profile: ProfileSummary }) {
   const { data, failed, reload } = useLoad(useCallback(() => loadHealth(profile.id), [profile.id]));
 
   if (failed) return <LoadError message={`Không tải được thông tin sức khỏe của ${profile.fullName}.`} onRetry={reload} />;
-  if (!data) return <Skeleton label="Đang tải thông tin sức khỏe" height={72} count={3} />;
+  if (!data) return <SkeletonList label="Đang tải thông tin sức khỏe" />;
   const { health, ingredientNames } = data;
 
   return (

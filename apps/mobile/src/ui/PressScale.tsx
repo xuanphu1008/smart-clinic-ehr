@@ -5,9 +5,9 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withSprin
 import { motion } from '../theme';
 import { useColors } from '../themed';
 
-type PressScaleProps = Omit<PressableProps, 'style' | 'children'> & { style?: StyleProp<ViewStyle>; layer?: string; children: ReactNode };
+type PressScaleProps = Omit<PressableProps, 'style' | 'children'> & { style?: StyleProp<ViewStyle>; layer?: string; still?: boolean; children: ReactNode };
 
-export function PressScale({ style, layer, children, ...props }: PressScaleProps) {
+export function PressScale({ style, layer, still, children, ...props }: PressScaleProps) {
   const colors = useColors();
   const reduced = useReducedMotion();
   const scale = useSharedValue(1);
@@ -23,7 +23,7 @@ export function PressScale({ style, layer, children, ...props }: PressScaleProps
         {...props}
         onPressIn={() => {
           pressed.value = withTiming(1, { duration: 50 });
-          if (!reduced) scale.value = withSpring(0.985, motion.quick);
+          if (!reduced && !still) scale.value = withSpring(0.985, motion.quick);
         }}
         onPressOut={() => {
           pressed.value = withTiming(0, { duration: 160 });
