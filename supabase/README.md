@@ -14,7 +14,7 @@ Thêm ở Phase 2: `catalog` (bảng `active_ingredients` với 34 hoạt chất
 | `functions/` | Edge Functions. Hiện có `view-shared-profile`; gửi thông báo đẩy, việc theo lịch (cron), webhook ở phase sau |
 | `templates/` | Mẫu thư của Supabase Auth: `confirmation.html` (xác nhận email), `recovery.html` (đặt lại mật khẩu) |
 | `tests/` | Kiểm thử pgTAP cho hàm CSDL và RLS, chạy bằng `supabase test db` |
-| `seed.sql` | Dữ liệu **giả lập** (chưa tạo, thuộc phase sau). Tuyệt đối không dữ liệu bệnh nhân thật |
+| `seed.sql` | Dữ liệu **giả lập**, chỉ nạp trên máy khi `db:reset` (hiện có 34 mã ICD-10 tạm). Tuyệt đối không dữ liệu bệnh nhân thật |
 
 Nghiệp vụ lõi đặt ở hàm CSDL (ADR-0002): đặt lịch chống trùng slot, chuyển trạng thái hàng đợi, lưu đơn thuốc và sinh `medication_logs`, kiểm tra an toàn đơn thuốc theo danh mục. **Không xử lý HTTP trong PL/pgSQL.** RLS bật trên mọi bảng chứa dữ liệu bệnh nhân. Mọi truy cập dữ liệu y tế phải có nhật ký.
 

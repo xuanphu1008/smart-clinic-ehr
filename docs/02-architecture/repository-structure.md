@@ -16,7 +16,7 @@ smart-clinic-ehr/
 │   ├── functions/        Edge Functions: view-shared-profile; push, cron, webhook ở phase sau
 │   ├── templates/        mẫu thư của Supabase Auth
 │   ├── tests/            pgTAP cho hàm CSDL và RLS
-│   └── seed.sql          dữ liệu giả lập (chưa tạo, thuộc phase sau)
+│   └── seed.sql          dữ liệu giả lập, chỉ nạp trên máy (hiện có 34 mã ICD-10 tạm)
 ├── services/
 │   └── ai/               Python + FastAPI: prompts/, guardrails/, evals/
 ├── tests/e2e/            kiểm thử đầu-cuối (Playwright)
@@ -68,4 +68,4 @@ Phase 5B (2026-12-23, nằm thẳng trên `main`): migration `appointments_docto
 Cài đặt ứng dụng, Bước 6 (2026-12-24, đã gộp vào `main`): migration `account_deletion_requests`; `packages/shared` thêm `account`; màn `DeletionScreen` trong `apps/mobile/src/settings/`, ô tích dùng chung `ui/CheckRow.tsx`; trang `(admin)/admin/account-requests` trong `apps/web`.
 
 ## Chưa làm
-Dự án Python (`services/ai`), `supabase/seed.sql`, các Edge Function gửi thông báo đẩy và việc theo lịch, Supabase Realtime và client trong trình duyệt (phase di động).
+Dự án Python (`services/ai`), các Edge Function gửi thông báo đẩy và việc theo lịch, Supabase Realtime và client trong trình duyệt (phase di động).

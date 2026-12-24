@@ -1,7 +1,7 @@
 # Kế hoạch: Phase 6 – Khám bệnh, chỉ định, kê đơn, ký bệnh án (6A tầng dữ liệu, 6B màn hình bác sĩ)
 
 - **Ngày**: 2026-12-24
-- **Trạng thái**: đã duyệt (2026-12-24). Bước A1 đến A3 xong (2026-12-24) trên nhánh `feat/phase-6a-kham-benh-du-lieu`, chưa gộp, chưa push. Đang chờ Duyệt 1
+- **Trạng thái**: đã duyệt (2026-12-24). Duyệt 1 đạt (2026-12-24). **6A xong, Duyệt 2 đạt, đã gộp vào `main` (2026-12-25)**, chưa push. 6B chưa bắt đầu
 - **Liên quan**: SRS 2.4 (FR-03.1 đến FR-03.4, AI-04 phần A), `docs/01-requirements/flows/03-kham-benh-ke-don.md`, luồng 2 mục 4, luồng 4 mục 3, `docs/02-architecture/database-design.md` mục 3.8 đến 3.16, 4.8, 4.9, 4.11, 5; ADR-0002; `docs/90-decisions-pending.md` mục 14, 24
 - **Nhánh khi làm**: `feat/phase-6a-kham-benh-du-lieu`, rồi `feat/phase-6b-kham-benh-giao-dien`, cắt từ `main`
 
@@ -129,6 +129,15 @@ Bác sĩ đi hết một ca trên web: gọi số, xem tóm tắt sức khỏe, 
 - `seed.sql`: khoảng 30 mã ICD-10 tạm. Đầu các tệp pgTAP `08`, `10`, `11` xóa bảng mã trong giao dịch thử, để không phụ thuộc mã nạp sẵn.
 
 **Kiểm**: thiếu chẩn đoán chính, còn chỉ định chờ, có `HIGH` thiếu lý do đều bị từ chối và **không đổi dòng nào**; ký hai lần thì lần sau bị từ chối; đúng số dòng `medication_logs`, bỏ mốc đã qua của ngày đầu; sau ký không hàm nào sửa được; quá 24 giờ không hủy được đơn; hai kết nối thật ký đơn xung đột cùng lúc thì lần sau thấy đơn của lần trước.
+
+**Khác kế hoạch khi làm 6A** (sau rà soát toàn nhánh, 2026-12-25)
+- Chẩn đoán chính và kèm của ca đang khám cũng được đối chiếu với thuốc như bệnh nền. Đặc tả chỉ ghi bệnh nền trong hồ sơ, nên ca chẩn đoán loét dạ dày mà kê ibuprofen trước đó không có cảnh báo. Chẩn đoán của lần khám trước không tính.
+- `check_prescription_safety` nhận `appointment_id` thay cho `profile_id`, và trả thêm `high_signature`. `sign_encounter`, `replace_prescription` nhận lại giá trị này: danh sách cảnh báo `HIGH` đã đổi kể từ lúc bác sĩ xem thì trả `SAFETY_WARNINGS_CHANGED`. **6B phải gửi giá trị của lần kiểm mới nhất và tải lại cảnh báo khi gặp lỗi này.**
+- Thuốc chưa khai hoạt chất ra thông báo `DRUG_WITHOUT_INGREDIENTS`, không im lặng.
+- Lần xem cảnh báo (`check_prescription_safety`) không ghi nhật ký `READ`, đúng luồng 3 mục 6 "chỉ đọc, không ghi"; lần mở ca khám trước đó đã có dòng `READ`.
+- Thêm migration `locked_staff_guard` (mục 29, 30 cũ của `../90-decisions-pending.md`).
+- Giới hạn đã biết: dị ứng aspirin cùng nhóm ATC `N02B` với paracetamol nên có cảnh báo `MODERATE` dù lâm sàng ít ý nghĩa; thuốc đã uống xong vẫn được tính khi đơn của nó còn thuốc khác chưa hết ngày; ca bị hủy giữa chừng giữ nguyên đơn nháp.
+- Mục 31, 32 của `../90-decisions-pending.md` phải chốt trước Bước B5.
 
 > **DỪNG – Duyệt 2, hết 6A**: chạy đủ bộ kiểm tra, rà soát toàn nhánh bằng Opus. Web chưa đổi hành vi. Người dùng duyệt gộp.
 

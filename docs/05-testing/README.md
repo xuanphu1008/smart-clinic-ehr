@@ -1,12 +1,12 @@
 # Kiểm thử
 
-Cập nhật 2026-12-24 (app di động đợt 1). Trang này chỉ ghi những gì đã có trong kho.
+Cập nhật 2026-12-25 (Phase 6A). Trang này chỉ ghi những gì đã có trong kho.
 
 ## Có gì
 | Loại | Nơi | Số lượng | Lệnh |
 |---|---|---|---|
-| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 23 tệp, 1357 test | `npm run db:test` |
-| Đặt lịch đồng thời (Postgres thật) | `scripts/concurrent-booking.mjs` | 1 kịch bản | `npm run test:concurrency` |
+| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 26 tệp, 1738 test | `npm run db:test` |
+| Đồng thời (Postgres thật): đặt lịch, ký đơn xung đột | `scripts/concurrent-booking.mjs`, `scripts/concurrent-signing.mjs` | 2 kịch bản | `npm run test:concurrency` |
 | Đầu-cuối (Playwright) | `tests/e2e/` | 13 tệp, 160 test | `npm run test:e2e` |
 | Hàm thuần của app di động | `apps/mobile/src/**/*.test.ts` | 11 tệp, 40 test | `npm test -w @smart-clinic/mobile` |
 | Kiểm kiểu Edge Function (Deno) | `supabase/functions/` | 1 function | `npm run check:functions` |
@@ -29,9 +29,11 @@ npm run db:test
 ```
 `db:reset` xóa dữ liệu cục bộ và chạy lại mọi migration. Mỗi tệp test chạy trong một giao dịch rồi hoàn tác, nên `db:test` không để lại dữ liệu.
 
+`db:reset` nạp thêm `supabase/seed.sql` (34 mã ICD-10 tạm, chỉ trên máy). Tệp `08`, `10`, `11` xóa bảng mã trong giao dịch thử nên không phụ thuộc các mã này.
+
 **Đã chạy `test:e2e` thì phải `db:reset` trước khi `db:test`.** Kiểm thử đầu-cuối để lại tài khoản trong CSDL, còn nhiều test pgTAP đếm tổng số dòng nên sẽ hỏng. Thứ tự gọn nhất: `db:reset`, `db:test`, `test:e2e`.
 
-`npm run test:concurrency` (`scripts/concurrent-booking.mjs`, thêm ở Phase 4) mở nhiều kết nối Postgres thật, gọi `book_appointment` đồng thời vào cùng một slot `max_patients_per_slot = 1`, kiểm đúng một lượt đặt thành công và các lượt còn lại nhận `SLOT_FULL`. Cùng điều kiện với `db:test`: cần Supabase cục bộ đang chạy. Chạy ngay sau `db:test` (trước khi dữ liệu kiểm thử khác được tạo thêm).
+`npm run test:concurrency` (`scripts/concurrent-booking.mjs`, thêm ở Phase 4) mở nhiều kết nối Postgres thật, gọi `book_appointment` đồng thời vào cùng một slot `max_patients_per_slot = 1`, kiểm đúng một lượt đặt thành công và các lượt còn lại nhận `SLOT_FULL`. Cùng điều kiện với `db:test`: cần Supabase cục bộ đang chạy. Chạy ngay sau `db:test` (trước khi dữ liệu kiểm thử khác được tạo thêm). `scripts/concurrent-signing.mjs` (Phase 6A) cho hai bác sĩ ký cùng lúc hai đơn tương tác `HIGH` cho một hồ sơ: đúng một ca ký được, ca kia nhận `OVERRIDE_REASON_REQUIRED`.
 
 | Tệp | Phạm vi |
 |---|---|
