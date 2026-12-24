@@ -1,7 +1,7 @@
 # Kế hoạch: Phase 6 – Khám bệnh, chỉ định, kê đơn, ký bệnh án (6A tầng dữ liệu, 6B màn hình bác sĩ)
 
 - **Ngày**: 2026-12-24
-- **Trạng thái**: đã duyệt (2026-12-24), chưa bắt đầu viết mã
+- **Trạng thái**: đã duyệt (2026-12-24). Duyệt 1 đạt (2026-12-24). **6A xong, Duyệt 2 đạt, đã gộp vào `main` (2026-12-25)**, chưa push. 6B chưa bắt đầu
 - **Liên quan**: SRS 2.4 (FR-03.1 đến FR-03.4, AI-04 phần A), `docs/01-requirements/flows/03-kham-benh-ke-don.md`, luồng 2 mục 4, luồng 4 mục 3, `docs/02-architecture/database-design.md` mục 3.8 đến 3.16, 4.8, 4.9, 4.11, 5; ADR-0002; `docs/90-decisions-pending.md` mục 14, 24
 - **Nhánh khi làm**: `feat/phase-6a-kham-benh-du-lieu`, rồi `feat/phase-6b-kham-benh-giao-dien`, cắt từ `main`
 
@@ -71,7 +71,7 @@ Bác sĩ đi hết một ca trên web: gọi số, xem tóm tắt sức khỏe, 
 
 ## Các bước – 6A: tầng dữ liệu
 
-### Bước A1. Bệnh án, sinh hiệu, chẩn đoán
+### Bước A1. Bệnh án, sinh hiệu, chẩn đoán (xong 2026-12-24)
 **Tệp**: migration `medical_records`; `supabase/tests/21_medical_records_test.sql`.
 - Bảng `medical_records` theo mục 3.8. Trigger chặn sửa, xóa khi đã có `signed_at`.
 - `private.lock_open_encounter(appointment_id)`: khóa dòng, kiểm bác sĩ của lịch (`NOT_TREATING_DOCTOR`), trạng thái `IN_CONSULTATION` hoặc `TESTING` (`ENCOUNTER_NOT_OPEN`), chưa ký (`RECORD_SIGNED`). Mọi hàm ghi của phase gọi hàm này.
@@ -83,7 +83,7 @@ Bác sĩ đi hết một ca trên web: gọi số, xem tóm tắt sức khỏe, 
 
 **Kiểm**: bác sĩ khác, lễ tân, quản trị viên, bệnh nhân đều không đọc, không ghi được; từng ngưỡng sinh hiệu ở hai biên; mã cấm làm bệnh chính bị từ chối; bỏ về có lý do thì hủy, thiếu lý do thì không; `16_appointments_rpc_test.sql` vẫn đạt.
 
-### Bước A2. Chỉ định và kết quả xét nghiệm
+### Bước A2. Chỉ định và kết quả xét nghiệm (xong 2026-12-24)
 **Tệp**: migration `lab_orders`; `supabase/tests/22_lab_orders_test.sql`.
 - `lab_test_catalog`: thay `unit`, `reference_range` bằng `metrics_template` (mảng `{code, name, unit, ref_low, ref_high}`). Nạp khoảng 12 dịch vụ thường gặp, giá giả lập.
 - `lab_orders_and_results` theo mục 3.9.
@@ -93,7 +93,7 @@ Bác sĩ đi hết một ca trên web: gọi số, xem tóm tắt sức khỏe, 
 
 **Kiểm**: cờ khi chỉ có một đầu khoảng tham chiếu, khi giá trị là chữ; bác sĩ khác không tải tệp vào được; đường dẫn sai dạng bị từ chối, không gây lỗi hệ thống.
 
-### Bước A3. Danh mục thuốc và 30 thuốc đầu
+### Bước A3. Danh mục thuốc và 30 thuốc đầu (xong 2026-12-24)
 **Tệp**: migration `drug_catalog`, `drug_catalog_data`; `supabase/tests/23_drug_catalog_test.sql`; sửa số đếm 34 hoạt chất trong `08_catalog_test.sql`.
 - `drugs`, `drug_ingredients`, `drug_interactions`, `drug_condition_rules`; RLS theo khuôn `active_ingredients`.
 - `search_drugs(query, limit)`: tìm theo tên thương mại hoặc hoạt chất, không dấu, dùng lại `private.normalize_search` và khuôn `search_icd10_codes`.
@@ -102,7 +102,15 @@ Bác sĩ đi hết một ca trên web: gọi số, xem tóm tắt sức khỏe, 
 
 **Kiểm**: tìm có dấu, không dấu, theo hoạt chất; thuốc ngừng dùng không hiện; chỉ quản trị viên ghi được.
 
-> **DỪNG – Duyệt 1**: người dùng rà danh sách 30 thuốc, cặp tương tác và 12 dịch vụ xét nghiệm trước khi dựng đơn thuốc lên trên.
+**Kết quả kiểm DDInter 2.0 (2026-12-24)**
+- Trang tải chỉ có tệp của nhóm ATC A, B, D, H, L, P, R, V. Thiếu C (tim mạch), J (kháng sinh), M, N (thần kinh), G, S. Vì vậy không tải tệp nào.
+- Trang kiểm tra tương tác trên web có đủ mức độ, cơ chế, xử trí và mã của từng cặp, kể cả các nhóm thiếu ở trên. Đã tra mọi cặp của 32 hoạt chất: 23 Major, 124 Moderate, 30 Minor, 235 Unknown, 84 cặp không có. 177 cặp có mức độ được nạp; đã đối chiếu lại tên, mức độ và mã với trang nguồn, khớp cả 177.
+- Cặp "Unknown" hoặc không có thì không nạp. Ở 6B, giao diện phải nói "chưa có dữ liệu", không được hiện là an toàn.
+- Quy tắc bệnh nền cũng lấy từ DDInter (phần thuốc với bệnh). Domperidone và gliclazide không có trong DDInter nên không đưa vào.
+
+**Khác kế hoạch**: 32 thuốc thay vì 30; chưa tạo chỉ mục GiST trên tên thuốc vì chỉ `match_drug_candidates` (phase OCR) cần, 32 dòng thì tìm không cần chỉ mục.
+
+> **DỪNG – Duyệt 1** (danh sách: `../01-requirements/danh-muc-thuoc-xet-nghiem.md`): người dùng rà danh sách 30 thuốc, cặp tương tác và 12 dịch vụ xét nghiệm trước khi dựng đơn thuốc lên trên.
 
 ### Bước A4. Đơn thuốc nháp và kiểm tra an toàn
 **Tệp**: migration `prescriptions`; `supabase/tests/24_prescriptions_test.sql`.
@@ -121,6 +129,15 @@ Bác sĩ đi hết một ca trên web: gọi số, xem tóm tắt sức khỏe, 
 - `seed.sql`: khoảng 30 mã ICD-10 tạm. Đầu các tệp pgTAP `08`, `10`, `11` xóa bảng mã trong giao dịch thử, để không phụ thuộc mã nạp sẵn.
 
 **Kiểm**: thiếu chẩn đoán chính, còn chỉ định chờ, có `HIGH` thiếu lý do đều bị từ chối và **không đổi dòng nào**; ký hai lần thì lần sau bị từ chối; đúng số dòng `medication_logs`, bỏ mốc đã qua của ngày đầu; sau ký không hàm nào sửa được; quá 24 giờ không hủy được đơn; hai kết nối thật ký đơn xung đột cùng lúc thì lần sau thấy đơn của lần trước.
+
+**Khác kế hoạch khi làm 6A** (sau rà soát toàn nhánh, 2026-12-25)
+- Chẩn đoán chính và kèm của ca đang khám cũng được đối chiếu với thuốc như bệnh nền. Đặc tả chỉ ghi bệnh nền trong hồ sơ, nên ca chẩn đoán loét dạ dày mà kê ibuprofen trước đó không có cảnh báo. Chẩn đoán của lần khám trước không tính.
+- `check_prescription_safety` nhận `appointment_id` thay cho `profile_id`, và trả thêm `high_signature`. `sign_encounter`, `replace_prescription` nhận lại giá trị này: danh sách cảnh báo `HIGH` đã đổi kể từ lúc bác sĩ xem thì trả `SAFETY_WARNINGS_CHANGED`. **6B phải gửi giá trị của lần kiểm mới nhất và tải lại cảnh báo khi gặp lỗi này.**
+- Thuốc chưa khai hoạt chất ra thông báo `DRUG_WITHOUT_INGREDIENTS`, không im lặng.
+- Lần xem cảnh báo (`check_prescription_safety`) không ghi nhật ký `READ`, đúng luồng 3 mục 6 "chỉ đọc, không ghi"; lần mở ca khám trước đó đã có dòng `READ`.
+- Thêm migration `locked_staff_guard` (mục 29, 30 cũ của `../90-decisions-pending.md`).
+- Giới hạn đã biết: dị ứng aspirin cùng nhóm ATC `N02B` với paracetamol nên có cảnh báo `MODERATE` dù lâm sàng ít ý nghĩa; thuốc đã uống xong vẫn được tính khi đơn của nó còn thuốc khác chưa hết ngày; ca bị hủy giữa chừng giữ nguyên đơn nháp.
+- Mục 31, 32 của `../90-decisions-pending.md` phải chốt trước Bước B5.
 
 > **DỪNG – Duyệt 2, hết 6A**: chạy đủ bộ kiểm tra, rà soát toàn nhánh bằng Opus. Web chưa đổi hành vi. Người dùng duyệt gộp.
 

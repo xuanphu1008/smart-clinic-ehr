@@ -397,6 +397,162 @@ export type Database = {
           },
         ];
       };
+      drug_condition_rules: {
+        Row: {
+          atc_prefix: string | null;
+          icd10_prefix: string;
+          id: string;
+          ingredient_id: string | null;
+          note: string;
+          severity: Database["public"]["Enums"]["warning_severity"];
+          source: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          atc_prefix?: string | null;
+          icd10_prefix: string;
+          id?: string;
+          ingredient_id?: string | null;
+          note: string;
+          severity: Database["public"]["Enums"]["warning_severity"];
+          source: string;
+        };
+        Update: {
+          atc_prefix?: string | null;
+          icd10_prefix?: string;
+          id?: string;
+          ingredient_id?: string | null;
+          note?: string;
+          severity?: Database["public"]["Enums"]["warning_severity"];
+          source?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "drug_condition_rules_ingredient_id_fkey";
+            columns: ["ingredient_id"];
+            isOneToOne: false;
+            referencedRelation: "active_ingredients";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      drug_ingredients: {
+        Row: {
+          drug_id: string;
+          ingredient_id: string;
+          strength_amount: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          drug_id: string;
+          ingredient_id: string;
+          strength_amount: string;
+        };
+        Update: {
+          drug_id?: string;
+          ingredient_id?: string;
+          strength_amount?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "drug_ingredients_drug_id_fkey";
+            columns: ["drug_id"];
+            isOneToOne: false;
+            referencedRelation: "drugs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "drug_ingredients_ingredient_id_fkey";
+            columns: ["ingredient_id"];
+            isOneToOne: false;
+            referencedRelation: "active_ingredients";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      drug_interactions: {
+        Row: {
+          clinical_management: string | null;
+          id: string;
+          ingredient_a_id: string;
+          ingredient_b_id: string;
+          mechanism: string | null;
+          severity: Database["public"]["Enums"]["warning_severity"];
+          source: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          clinical_management?: string | null;
+          id?: string;
+          ingredient_a_id: string;
+          ingredient_b_id: string;
+          mechanism?: string | null;
+          severity: Database["public"]["Enums"]["warning_severity"];
+          source: string;
+        };
+        Update: {
+          clinical_management?: string | null;
+          id?: string;
+          ingredient_a_id?: string;
+          ingredient_b_id?: string;
+          mechanism?: string | null;
+          severity?: Database["public"]["Enums"]["warning_severity"];
+          source?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "drug_interactions_ingredient_a_id_fkey";
+            columns: ["ingredient_a_id"];
+            isOneToOne: false;
+            referencedRelation: "active_ingredients";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "drug_interactions_ingredient_b_id_fkey";
+            columns: ["ingredient_b_id"];
+            isOneToOne: false;
+            referencedRelation: "active_ingredients";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      drugs: {
+        Row: {
+          brand_name: string;
+          default_usage_instruction: string | null;
+          dosage_form: string;
+          id: string;
+          is_active: boolean;
+          registration_number: string | null;
+          route: string;
+          strength: string;
+          unit: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          brand_name: string;
+          default_usage_instruction?: string | null;
+          dosage_form: string;
+          id?: string;
+          is_active?: boolean;
+          registration_number?: string | null;
+          route: string;
+          strength: string;
+          unit: string;
+        };
+        Update: {
+          brand_name?: string;
+          default_usage_instruction?: string | null;
+          dosage_form?: string;
+          id?: string;
+          is_active?: boolean;
+          registration_number?: string | null;
+          route?: string;
+          strength?: string;
+          unit?: string;
+        };
+        Relationships: [];
+      };
       family_profiles: {
         Row: {
           created_at: string;
@@ -486,6 +642,278 @@ export type Database = {
         };
         Relationships: [];
       };
+      lab_orders_and_results: {
+        Row: {
+          attachment_path: string | null;
+          cancelled_reason: string | null;
+          created_at: string;
+          id: string;
+          lab_test_id: string | null;
+          medical_record_id: string | null;
+          metrics: NonNullable<Json>;
+          ocr_metadata: Json | null;
+          ordered_by: string | null;
+          performed_at: string | null;
+          profile_id: string;
+          source_files: string[] | null;
+          source_type: Database["public"]["Enums"]["lab_source"];
+          status: Database["public"]["Enums"]["lab_status"];
+          test_name: string;
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          attachment_path?: string | null;
+          cancelled_reason?: string | null;
+          created_at?: string;
+          id?: string;
+          lab_test_id?: string | null;
+          medical_record_id?: string | null;
+          metrics?: NonNullable<Json>;
+          ocr_metadata?: Json | null;
+          ordered_by?: string | null;
+          performed_at?: string | null;
+          profile_id: string;
+          source_files?: string[] | null;
+          source_type: Database["public"]["Enums"]["lab_source"];
+          status?: Database["public"]["Enums"]["lab_status"];
+          test_name: string;
+          updated_at?: string;
+        };
+        Update: {
+          attachment_path?: string | null;
+          cancelled_reason?: string | null;
+          created_at?: string;
+          id?: string;
+          lab_test_id?: string | null;
+          medical_record_id?: string | null;
+          metrics?: NonNullable<Json>;
+          ocr_metadata?: Json | null;
+          ordered_by?: string | null;
+          performed_at?: string | null;
+          profile_id?: string;
+          source_files?: string[] | null;
+          source_type?: Database["public"]["Enums"]["lab_source"];
+          status?: Database["public"]["Enums"]["lab_status"];
+          test_name?: string;
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "lab_orders_and_results_lab_test_id_fkey";
+            columns: ["lab_test_id"];
+            isOneToOne: false;
+            referencedRelation: "lab_test_catalog";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lab_orders_and_results_medical_record_id_fkey";
+            columns: ["medical_record_id"];
+            isOneToOne: false;
+            referencedRelation: "medical_records";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lab_orders_and_results_ordered_by_fkey";
+            columns: ["ordered_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "lab_orders_and_results_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "family_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      lab_test_catalog: {
+        Row: {
+          code: string;
+          id: string;
+          is_active: boolean;
+          metrics_template: NonNullable<Json>;
+          name: string;
+          price: number;
+          specimen: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          code: string;
+          id?: string;
+          is_active?: boolean;
+          metrics_template: NonNullable<Json>;
+          name: string;
+          price: number;
+          specimen?: string | null;
+        };
+        Update: {
+          code?: string;
+          id?: string;
+          is_active?: boolean;
+          metrics_template?: NonNullable<Json>;
+          name?: string;
+          price?: number;
+          specimen?: string | null;
+        };
+        Relationships: [];
+      };
+      medical_records: {
+        Row: {
+          appointment_id: string;
+          created_at: string;
+          diagnosis_text: string | null;
+          doctor_advice: string | null;
+          doctor_id: string;
+          icd10_code: string | null;
+          id: string;
+          objective_findings: string | null;
+          profile_id: string;
+          re_exam_date: string | null;
+          secondary_icd10_codes: string[];
+          signed_at: string | null;
+          subjective_symptoms: string | null;
+          updated_at: string;
+          vital_signs: NonNullable<Json>;
+        };
+        ComputedFields: never;
+        Insert: {
+          appointment_id: string;
+          created_at?: string;
+          diagnosis_text?: string | null;
+          doctor_advice?: string | null;
+          doctor_id: string;
+          icd10_code?: string | null;
+          id?: string;
+          objective_findings?: string | null;
+          profile_id: string;
+          re_exam_date?: string | null;
+          secondary_icd10_codes?: string[];
+          signed_at?: string | null;
+          subjective_symptoms?: string | null;
+          updated_at?: string;
+          vital_signs?: NonNullable<Json>;
+        };
+        Update: {
+          appointment_id?: string;
+          created_at?: string;
+          diagnosis_text?: string | null;
+          doctor_advice?: string | null;
+          doctor_id?: string;
+          icd10_code?: string | null;
+          id?: string;
+          objective_findings?: string | null;
+          profile_id?: string;
+          re_exam_date?: string | null;
+          secondary_icd10_codes?: string[];
+          signed_at?: string | null;
+          subjective_symptoms?: string | null;
+          updated_at?: string;
+          vital_signs?: NonNullable<Json>;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "medical_records_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: true;
+            referencedRelation: "appointments";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "medical_records_appointment_id_fkey";
+            columns: ["appointment_id"];
+            isOneToOne: true;
+            referencedRelation: "appointments_for_reception";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "medical_records_doctor_id_fkey";
+            columns: ["doctor_id"];
+            isOneToOne: false;
+            referencedRelation: "doctors";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "medical_records_doctor_id_fkey";
+            columns: ["doctor_id"];
+            isOneToOne: false;
+            referencedRelation: "doctors_directory";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "medical_records_icd10_code_fkey";
+            columns: ["icd10_code"];
+            isOneToOne: false;
+            referencedRelation: "icd10_codes";
+            referencedColumns: ["code"];
+          },
+          {
+            foreignKeyName: "medical_records_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "family_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      medication_logs: {
+        Row: {
+          confirmed_by: string | null;
+          id: string;
+          prescription_item_id: string;
+          profile_id: string;
+          scheduled_at: string;
+          status: Database["public"]["Enums"]["medication_status"];
+          status_changed_at: string | null;
+          taken_at: string | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          confirmed_by?: string | null;
+          id?: string;
+          prescription_item_id: string;
+          profile_id: string;
+          scheduled_at: string;
+          status?: Database["public"]["Enums"]["medication_status"];
+          status_changed_at?: string | null;
+          taken_at?: string | null;
+        };
+        Update: {
+          confirmed_by?: string | null;
+          id?: string;
+          prescription_item_id?: string;
+          profile_id?: string;
+          scheduled_at?: string;
+          status?: Database["public"]["Enums"]["medication_status"];
+          status_changed_at?: string | null;
+          taken_at?: string | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "medication_logs_confirmed_by_fkey";
+            columns: ["confirmed_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "medication_logs_prescription_item_id_fkey";
+            columns: ["prescription_item_id"];
+            isOneToOne: false;
+            referencedRelation: "prescription_items";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "medication_logs_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "family_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       notification_outbox: {
         Row: {
           attempts: number;
@@ -524,6 +952,186 @@ export type Database = {
             columns: ["profile_id"];
             isOneToOne: false;
             referencedRelation: "family_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      prescription_items: {
+        Row: {
+          dosage_per_time: string | null;
+          dose_quantity: number | null;
+          dose_unit: string | null;
+          drug_id: string | null;
+          drug_name_raw: string;
+          duration_days: number | null;
+          frequency_per_day: number | null;
+          id: string;
+          meal_relation: Database["public"]["Enums"]["meal_relation"];
+          notes: string | null;
+          position: number;
+          prescription_id: string;
+          time_slots: string[] | null;
+          total_quantity: number | null;
+        };
+        ComputedFields: never;
+        Insert: {
+          dosage_per_time?: string | null;
+          dose_quantity?: number | null;
+          dose_unit?: string | null;
+          drug_id?: string | null;
+          drug_name_raw: string;
+          duration_days?: number | null;
+          frequency_per_day?: number | null;
+          id?: string;
+          meal_relation?: Database["public"]["Enums"]["meal_relation"];
+          notes?: string | null;
+          position: number;
+          prescription_id: string;
+          time_slots?: string[] | null;
+          total_quantity?: number | null;
+        };
+        Update: {
+          dosage_per_time?: string | null;
+          dose_quantity?: number | null;
+          dose_unit?: string | null;
+          drug_id?: string | null;
+          drug_name_raw?: string;
+          duration_days?: number | null;
+          frequency_per_day?: number | null;
+          id?: string;
+          meal_relation?: Database["public"]["Enums"]["meal_relation"];
+          notes?: string | null;
+          position?: number;
+          prescription_id?: string;
+          time_slots?: string[] | null;
+          total_quantity?: number | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "prescription_items_drug_id_fkey";
+            columns: ["drug_id"];
+            isOneToOne: false;
+            referencedRelation: "drugs";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "prescription_items_prescription_id_fkey";
+            columns: ["prescription_id"];
+            isOneToOne: false;
+            referencedRelation: "prescriptions";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
+      prescriptions: {
+        Row: {
+          cancelled_reason: string | null;
+          created_at: string;
+          created_by: string | null;
+          doctor_id: string | null;
+          end_date: string | null;
+          id: string;
+          max_warning_severity: Database["public"]["Enums"]["warning_severity"] | null;
+          medical_record_id: string | null;
+          ocr_metadata: Json | null;
+          override_warning_reason: string | null;
+          prescription_code: string | null;
+          profile_id: string;
+          replaces_prescription_id: string | null;
+          safety_check_result: Json | null;
+          signed_at: string | null;
+          source_files: string[] | null;
+          source_type: Database["public"]["Enums"]["prescription_source"];
+          start_date: string | null;
+          status: Database["public"]["Enums"]["prescription_status"];
+          updated_at: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          cancelled_reason?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          doctor_id?: string | null;
+          end_date?: string | null;
+          id?: string;
+          max_warning_severity?: Database["public"]["Enums"]["warning_severity"] | null;
+          medical_record_id?: string | null;
+          ocr_metadata?: Json | null;
+          override_warning_reason?: string | null;
+          prescription_code?: string | null;
+          profile_id: string;
+          replaces_prescription_id?: string | null;
+          safety_check_result?: Json | null;
+          signed_at?: string | null;
+          source_files?: string[] | null;
+          source_type: Database["public"]["Enums"]["prescription_source"];
+          start_date?: string | null;
+          status?: Database["public"]["Enums"]["prescription_status"];
+          updated_at?: string;
+        };
+        Update: {
+          cancelled_reason?: string | null;
+          created_at?: string;
+          created_by?: string | null;
+          doctor_id?: string | null;
+          end_date?: string | null;
+          id?: string;
+          max_warning_severity?: Database["public"]["Enums"]["warning_severity"] | null;
+          medical_record_id?: string | null;
+          ocr_metadata?: Json | null;
+          override_warning_reason?: string | null;
+          prescription_code?: string | null;
+          profile_id?: string;
+          replaces_prescription_id?: string | null;
+          safety_check_result?: Json | null;
+          signed_at?: string | null;
+          source_files?: string[] | null;
+          source_type?: Database["public"]["Enums"]["prescription_source"];
+          start_date?: string | null;
+          status?: Database["public"]["Enums"]["prescription_status"];
+          updated_at?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "prescriptions_created_by_fkey";
+            columns: ["created_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "prescriptions_doctor_id_fkey";
+            columns: ["doctor_id"];
+            isOneToOne: false;
+            referencedRelation: "doctors";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "prescriptions_doctor_id_fkey";
+            columns: ["doctor_id"];
+            isOneToOne: false;
+            referencedRelation: "doctors_directory";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "prescriptions_medical_record_id_fkey";
+            columns: ["medical_record_id"];
+            isOneToOne: false;
+            referencedRelation: "medical_records";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "prescriptions_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "family_profiles";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "prescriptions_replaces_prescription_id_fkey";
+            columns: ["replaces_prescription_id"];
+            isOneToOne: false;
+            referencedRelation: "prescriptions";
             referencedColumns: ["id"];
           },
         ];
@@ -1190,6 +1798,11 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      cancel_lab_order: { Args: { p_order_id: string; p_reason: string }; Returns: undefined };
+      cancel_prescription: {
+        Args: { p_prescription_id: string; p_reason: string };
+        Returns: undefined;
+      };
       check_in: {
         Args: { p_booking_code: string };
         Returns: {
@@ -1219,6 +1832,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      check_prescription_safety: {
+        Args: { p_appointment_id: string; p_drug_ids: string[] };
+        Returns: Json;
       };
       complete_account_deletion: { Args: { p_request_id: string }; Returns: undefined };
       complete_appointment: {
@@ -1260,6 +1877,7 @@ export type Database = {
         }[];
       };
       custom_access_token_hook: { Args: { event: Json }; Returns: Json };
+      delete_doctor_health_entry: { Args: { p_id: string; p_kind: string }; Returns: undefined };
       delete_profile_allergy: { Args: { p_id: string }; Returns: undefined };
       delete_profile_condition: { Args: { p_id: string }; Returns: undefined };
       delete_schedule_exception: { Args: { p_id: string }; Returns: undefined };
@@ -1272,6 +1890,8 @@ export type Database = {
           slot_start: string;
         }[];
       };
+      get_encounter: { Args: { p_appointment_id: string }; Returns: Json };
+      get_patient_ehr: { Args: { p_profile_id: string }; Returns: Json };
       get_profile_health: { Args: { p_profile_id: string }; Returns: Json };
       invite_profile_member: { Args: { p_email: string; p_profile_id: string }; Returns: string };
       invite_staff: {
@@ -1303,6 +1923,48 @@ export type Database = {
         }[];
       };
       mark_no_shows: { Args: Record<PropertyKey, never>; Returns: undefined };
+      order_lab_tests: {
+        Args: { p_appointment_id: string; p_lab_test_ids: string[] };
+        Returns: string[];
+      };
+      record_doctor_allergy: {
+        Args: {
+          p_allergen_text?: string;
+          p_appointment_id: string;
+          p_ingredient_id?: string;
+          p_reaction?: string;
+          p_severity?: Database["public"]["Enums"]["allergy_severity"];
+        };
+        Returns: string;
+      };
+      record_doctor_condition: {
+        Args: {
+          p_appointment_id: string;
+          p_condition_text?: string;
+          p_icd10_code?: string;
+          p_onset_date?: string;
+        };
+        Returns: string;
+      };
+      record_lab_result: {
+        Args: {
+          p_attachment_path?: string;
+          p_metrics?: Json;
+          p_order_id: string;
+          p_performed_at?: string;
+        };
+        Returns: undefined;
+      };
+      replace_prescription: {
+        Args: {
+          p_high_signature?: string;
+          p_items: Json;
+          p_override_reason?: string;
+          p_prescription_id: string;
+          p_reason: string;
+        };
+        Returns: Json;
+      };
       request_account_deletion: { Args: Record<PropertyKey, never>; Returns: string };
       respond_profile_invitation: {
         Args: { p_accept: boolean; p_member_id: string };
@@ -1311,6 +1973,19 @@ export type Database = {
       revoke_profile_member: { Args: { p_member_id: string }; Returns: undefined };
       revoke_share_link: { Args: { p_link_id: string }; Returns: undefined };
       revoke_staff_invitation: { Args: { p_id: string }; Returns: undefined };
+      save_diagnosis: {
+        Args: {
+          p_appointment_id: string;
+          p_diagnosis_text?: string;
+          p_doctor_advice?: string;
+          p_icd10_code?: string;
+          p_objective_findings?: string;
+          p_re_exam_date?: string;
+          p_secondary_icd10_codes?: string[];
+          p_subjective_symptoms?: string;
+        };
+        Returns: undefined;
+      };
       save_doctor_schedule: {
         Args: {
           p_day_of_week: number;
@@ -1323,6 +1998,7 @@ export type Database = {
         };
         Returns: string;
       };
+      save_prescription_draft: { Args: { p_appointment_id: string; p_items: Json }; Returns: Json };
       save_profile_allergy: {
         Args: {
           p_allergen_text?: string;
@@ -1352,6 +2028,33 @@ export type Database = {
           p_weight_kg?: number;
         };
         Returns: undefined;
+      };
+      save_vital_signs: {
+        Args: {
+          p_appointment_id: string;
+          p_diastolic?: number;
+          p_height_cm?: number;
+          p_pulse?: number;
+          p_respiratory_rate?: number;
+          p_spo2?: number;
+          p_systolic?: number;
+          p_temperature?: number;
+          p_weight_kg?: number;
+        };
+        Returns: undefined;
+      };
+      search_drugs: {
+        Args: { p_limit?: number; p_query: string };
+        Returns: {
+          brand_name: string;
+          default_usage_instruction: string;
+          dosage_form: string;
+          id: string;
+          ingredients: string[];
+          route: string;
+          strength: string;
+          unit: string;
+        }[];
       };
       search_icd10_codes: {
         Args: { p_limit?: number; p_query: string };
@@ -1390,6 +2093,10 @@ export type Database = {
           isOneToOne: true;
           isSetofReturn: false;
         };
+      };
+      sign_encounter: {
+        Args: { p_appointment_id: string; p_high_signature?: string; p_override_reason?: string };
+        Returns: Json;
       };
       soft_delete_profile: { Args: { p_profile_id: string }; Returns: undefined };
       view_shared_profile: { Args: { p_ip_hash: string; p_token_hash: string }; Returns: Json };
@@ -1434,10 +2141,21 @@ export type Database = {
       consent_purpose: "HEALTH_DATA_PROCESSING" | "AI_PROCESSING";
       device_platform: "ANDROID" | "IOS";
       gender: "MALE" | "FEMALE" | "OTHER";
+      lab_source: "CLINIC_SYSTEM" | "OCR_UPLOAD";
+      lab_status: "ORDERED" | "COMPLETED" | "CANCELLED";
+      meal_relation: "BEFORE_MEAL" | "AFTER_MEAL" | "ANY";
+      medication_status: "PENDING" | "TAKEN" | "SKIPPED" | "MISSED" | "CANCELLED";
       member_status: "INVITED" | "ACTIVE" | "REVOKED" | "DECLINED";
-      notification_kind: "APPOINTMENT_STATUS" | "APPOINTMENT_CANCELLED_BY_CLINIC" | "QUEUE_CALLED";
+      notification_kind:
+        | "APPOINTMENT_STATUS"
+        | "APPOINTMENT_CANCELLED_BY_CLINIC"
+        | "QUEUE_CALLED"
+        | "PRESCRIPTION_CHANGED";
+      prescription_source: "E_PRESCRIPTION" | "OCR_EXTERNAL";
+      prescription_status: "DRAFT" | "ACTIVE" | "COMPLETED" | "CANCELLED";
       record_source: "SELF_REPORTED" | "DOCTOR";
       relationship: "self" | "child" | "parent" | "spouse" | "other";
+      warning_severity: "LOW" | "MODERATE" | "HIGH";
     };
     CompositeTypes: {
       [_ in never]: never;
@@ -1597,10 +2315,22 @@ export const Constants = {
       consent_purpose: ["HEALTH_DATA_PROCESSING", "AI_PROCESSING"],
       device_platform: ["ANDROID", "IOS"],
       gender: ["MALE", "FEMALE", "OTHER"],
+      lab_source: ["CLINIC_SYSTEM", "OCR_UPLOAD"],
+      lab_status: ["ORDERED", "COMPLETED", "CANCELLED"],
+      meal_relation: ["BEFORE_MEAL", "AFTER_MEAL", "ANY"],
+      medication_status: ["PENDING", "TAKEN", "SKIPPED", "MISSED", "CANCELLED"],
       member_status: ["INVITED", "ACTIVE", "REVOKED", "DECLINED"],
-      notification_kind: ["APPOINTMENT_STATUS", "APPOINTMENT_CANCELLED_BY_CLINIC", "QUEUE_CALLED"],
+      notification_kind: [
+        "APPOINTMENT_STATUS",
+        "APPOINTMENT_CANCELLED_BY_CLINIC",
+        "QUEUE_CALLED",
+        "PRESCRIPTION_CHANGED",
+      ],
+      prescription_source: ["E_PRESCRIPTION", "OCR_EXTERNAL"],
+      prescription_status: ["DRAFT", "ACTIVE", "COMPLETED", "CANCELLED"],
       record_source: ["SELF_REPORTED", "DOCTOR"],
       relationship: ["self", "child", "parent", "spouse", "other"],
+      warning_severity: ["LOW", "MODERATE", "HIGH"],
     },
   },
 } as const;

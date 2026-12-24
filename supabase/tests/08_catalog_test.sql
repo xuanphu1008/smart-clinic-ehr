@@ -1,6 +1,7 @@
 begin;
 create extension if not exists pgtap with schema extensions;
 select plan(35);
+delete from public.icd10_codes;
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"FEMALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -14,8 +15,8 @@ insert into public.icd10_codes (code, name_vi, allow_primary_diagnosis, is_activ
 ('Z99_T','Mã thử 100%',false,true);
 
 select is(private.normalize_search('  Tăng  HUYẾT áp Đái '), 'tang huyet ap dai', 'lowercase, unaccent, single spaces');
-select is((select count(*)::int from public.active_ingredients), 34, 'seeded ingredients');
-select results_eq($$select count(*)::int from public.active_ingredients where atc_code is null or atc_code !~ '^[A-Z][0-9]{2}[A-Z]{2}[0-9]{2}$'$$, array[0], 'ATC codes well formed');
+select is((select count(*)::int from public.active_ingredients), 53, 'seeded ingredients');
+select results_eq($$select name from public.active_ingredients where atc_code is null or atc_code !~ '^[A-Z][0-9]{2}[A-Z]{2}[0-9]{2}$'$$, array['clavulanic acid'], 'ATC codes well formed, clavulanic acid has none of its own');
 select results_eq($$select (p.prosecdef::text||':'||has_function_privilege('anon',p.oid,'execute')::text||':'||has_function_privilege('authenticated',p.oid,'execute')::text||':'||has_function_privilege('service_role',p.oid,'execute')::text) collate "default" from pg_proc p where p.proname='search_icd10_codes' and p.pronamespace='public'::regnamespace$$, array['true:false:true:false'], 'search function is security definer, only authenticated executes');
 select results_eq($$select (has_function_privilege('anon',p.oid,'execute')::text||':'||has_function_privilege('authenticated',p.oid,'execute')::text) collate "default" from pg_proc p where p.proname='normalize_search' and p.pronamespace='private'::regnamespace$$, array['false:true'], 'normalize_search executable only by authenticated');
 select results_eq($$select (has_table_privilege('anon','public.icd10_codes','select')::text||has_table_privilege('service_role','public.icd10_codes','select')::text||has_table_privilege('anon','public.active_ingredients','select')::text||has_table_privilege('service_role','public.active_ingredients','select')::text) collate "default"$$, array['falsefalsefalsefalse'], 'anon and service_role have no table privileges');
@@ -39,19 +40,19 @@ select is((select count(*)::int from public.search_icd10_codes('bulk', 1000)), 5
 select is((select count(*)::int from public.search_icd10_codes('bulk', 0)), 1, 'limit floored at 1');
 select is((select count(*)::int from public.search_icd10_codes('bulk', null)), 20, 'null limit defaults to 20');
 select results_eq($$select code from public.search_icd10_codes('i10')$$, array['I10'], 'code match is case-insensitive');
-select is((select count(*)::int from public.active_ingredients), 34, 'patient reads ingredients');
+select is((select count(*)::int from public.active_ingredients), 53, 'patient reads ingredients');
 select throws_ok($$insert into public.icd10_codes (code, name_vi) values ('P01','x')$$, '42501', null, 'patient cannot insert icd10');
 select throws_ok($$insert into public.active_ingredients (name) values ('x')$$, '42501', null, 'patient cannot insert ingredient');
 
 reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated","user_role":"receptionist"}';
-select ok((select count(*) from public.icd10_codes) > 0 and (select count(*) from public.active_ingredients) = 34, 'receptionist reads both tables');
+select ok((select count(*) from public.icd10_codes) > 0 and (select count(*) from public.active_ingredients) = 53, 'receptionist reads both tables');
 
 reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated","user_role":"doctor"}';
-select ok((select count(*) from public.icd10_codes) > 0 and (select count(*) from public.active_ingredients) = 34, 'doctor reads both tables');
+select ok((select count(*) from public.icd10_codes) > 0 and (select count(*) from public.active_ingredients) = 53, 'doctor reads both tables');
 
 reset role;
 set local role authenticated;

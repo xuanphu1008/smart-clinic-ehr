@@ -18,7 +18,7 @@
     "db:reset": "supabase db reset",
     "db:test": "supabase test db",
     "db:types": "supabase gen types typescript --local > packages/shared/src/database.types.ts",
-    "test:concurrency": "node scripts/concurrent-booking.mjs"
+    "test:concurrency": "node scripts/concurrent-booking.mjs && node scripts/concurrent-signing.mjs"
   },
   "overrides": {
     "react": "19.3.0",
