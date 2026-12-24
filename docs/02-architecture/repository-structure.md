@@ -20,7 +20,7 @@ smart-clinic-ehr/
 ├── services/
 │   └── ai/               Python + FastAPI: prompts/, guardrails/, evals/
 ├── tests/e2e/            kiểm thử đầu-cuối (Playwright)
-├── scripts/              (chưa có mã)
+├── scripts/              kiểm đặt lịch và ký đơn đồng thời, so màu web với app
 ├── docs/
 └── .claude/              skill dự án
 ```
@@ -66,6 +66,8 @@ Phase 5A (2026-12-23, nằm thẳng trên `main`): migration `appointments_read`
 Phase 5B (2026-12-23, nằm thẳng trên `main`): migration `appointments_doctor_profile_read` (mở `family_profiles_select` cho bác sĩ đang điều trị, phát hiện khi thực thi kế hoạch — `is_treating_doctor()` có từ Phase 4 nhưng chưa được RLS dùng). `apps/web/src/components/refresh-every.tsx` (tải lại định kỳ dùng chung) và `components/booking-form.tsx` (chuyển từ `(patient)/patient/appointments/new/`, dùng chung cho bệnh nhân và lễ tân đặt hộ). Giao diện lễ tân (`(reception)/reception` bảng điều phối và check-in, `reception/book` đặt hộ và tạo hồ sơ vãng lai, `reception/waiting-room` màn hình phòng chờ) và bác sĩ (`(doctor)/doctor` hàng đợi, gọi vào khám, chuyển xét nghiệm, gọi lại, hoàn tất) trong `apps/web`.
 
 Cài đặt ứng dụng, Bước 6 (2026-12-24, đã gộp vào `main`): migration `account_deletion_requests`; `packages/shared` thêm `account`; màn `DeletionScreen` trong `apps/mobile/src/settings/`, ô tích dùng chung `ui/CheckRow.tsx`; trang `(admin)/admin/account-requests` trong `apps/web`.
+
+Giao diện web theo hệ thống của app (2026-12-25, nhánh `feat/web-giao-dien-teal`): `scripts/check-theme.mjs`; trong `apps/web/src/components/` có `portal-header.tsx` (đầu trang và khung nội dung của bốn cổng), `public-shell.tsx`, `avatar.tsx`; `apps/web/src/lib/` có `person-tone.ts` (màu từng người, cùng thứ tự với app) và `slots.ts` (chia khung giờ theo buổi). Quyết định ở ADR-0006.
 
 ## Chưa làm
 Dự án Python (`services/ai`), các Edge Function gửi thông báo đẩy và việc theo lịch, Supabase Realtime và client trong trình duyệt (phase di động).

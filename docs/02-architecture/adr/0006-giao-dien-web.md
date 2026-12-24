@@ -30,6 +30,7 @@ Lựa chọn 3.
 | Điều hướng | Thanh tab ở đáy | Liên kết ở đầu trang; màn hẹp thì xuống hàng thứ hai | Như web bệnh nhân |
 | Nút teal đậm | Một nút mỗi màn | Một nút mỗi màn | Chỉ người kế tiếp của mỗi bác sĩ; người sau dùng nút viền, vẫn bấm được (teal nhạt trùng màu nhãn "Đã check-in" đứng cạnh) |
 | Thứ tự danh sách | Theo ngày | Theo ngày | Đang khám, chờ khám, xét nghiệm, chưa đến, rồi mới tới đã xong |
+| Đặt lịch | Mỗi bước một màn | Ngày, giờ, người khám và khung "Xem lại" trên cùng một trang; bấm giờ chỉ là chọn, nút "Đặt lịch" mới gửi | Dùng chung biểu mẫu với bệnh nhân |
 | Chuyển động | Trượt, mờ | Chỉ đổi màu khi rê, nhấn; khung chờ | Như web bệnh nhân; danh sách tải lại 5 giây không có hiệu ứng |
 | Phòng chờ (TV) | | | Không có phần đầu trang, số đang gọi co theo bề rộng màn |
 
