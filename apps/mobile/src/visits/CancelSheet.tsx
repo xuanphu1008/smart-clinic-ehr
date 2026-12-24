@@ -9,12 +9,12 @@ import { SheetLayout } from '../auth/SheetLayout';
 import { formatDate, formatTime } from '../lib/format';
 import { supabase } from '../lib/supabase';
 import { colors } from '../theme';
-import { DangerButton } from '../ui/buttons';
+import { DangerButton, TextLink } from '../ui/buttons';
 import { Field } from '../ui/Field';
 
 const REASON_REQUIRED = errorMessage({ message: 'CANCEL_REASON_REQUIRED' });
 
-export function CancelSheet({ visit, onClose, onChanged }: { visit: Appointment; onClose: () => void; onChanged: () => Promise<void> }) {
+export function CancelSheet({ visit, patient, onClose, onChanged }: { visit: Appointment; patient: string; onClose: () => void; onChanged: () => Promise<void> }) {
   const insets = useSafeAreaInsets();
   const [reason, setReason] = useState('');
   const [missing, setMissing] = useState(false);
@@ -63,10 +63,17 @@ export function CancelSheet({ visit, onClose, onChanged }: { visit: Appointment;
           <Sheet shakes={shakes}>
             <SheetLayout
               title="Hủy lịch khám?"
-              subtitle={`${formatTime(visit.slotStartTime)} ngày ${formatDate(visit.appointmentDate)}${visit.doctorFullName ? `, ${visit.doctorFullName}` : ''}. Hủy rồi không khôi phục được.`}
+              subtitle={`${patient} khám${visit.doctorFullName ? ` với ${visit.doctorFullName}` : ''}, ${formatTime(visit.slotStartTime)} ngày ${formatDate(visit.appointmentDate)}. Hủy rồi không khôi phục được.`}
               message={message}
               onClose={close}
-              footer={<DangerButton label={sending ? 'Đang hủy…' : 'Hủy lịch khám'} disabled={sending} onPress={submit} />}
+              footer={
+                <>
+                  <DangerButton label={sending ? 'Đang hủy…' : 'Hủy lịch khám'} disabled={sending} onPress={submit} />
+                  <View style={styles.keep}>
+                    <TextLink label="Giữ lịch khám" disabled={sending} onPress={close} />
+                  </View>
+                </>
+              }
             >
               <Field
                 label="Lý do hủy"
@@ -93,4 +100,5 @@ export function CancelSheet({ visit, onClose, onChanged }: { visit: Appointment;
 const styles = StyleSheet.create({
   veil: { flex: 1, backgroundColor: colors.veil },
   frame: { flex: 1, justifyContent: 'flex-end' },
+  keep: { alignItems: 'center' },
 });

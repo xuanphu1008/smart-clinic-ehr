@@ -16,7 +16,7 @@ import { Icon, type IconName } from '../ui/Icon';
 import { TicketScreen } from '../visits/TicketScreen';
 import { VisitsScreen } from '../visits/VisitsScreen';
 
-export type TabParams = { Home: undefined; Visits: undefined; Health: undefined; Family: undefined };
+export type TabParams = { Home: undefined; Visits: { profileId?: string } | undefined; Health: undefined; Family: undefined };
 
 export type RootParams = {
   Main: NavigatorScreenParams<TabParams>;
@@ -62,7 +62,16 @@ function TabBar() {
       })}
     >
       <Tab.Screen name="Home" component={HomeScreen} />
-      <Tab.Screen name="Visits" component={VisitsScreen} />
+      <Tab.Screen
+        name="Visits"
+        component={VisitsScreen}
+        listeners={({ navigation }) => ({
+          tabPress: (event) => {
+            event.preventDefault();
+            navigation.navigate('Visits', { profileId: undefined });
+          },
+        })}
+      />
       <Tab.Screen name="Health" component={HealthScreen} />
       <Tab.Screen name="Family" component={FamilyScreen} />
     </Tab.Navigator>

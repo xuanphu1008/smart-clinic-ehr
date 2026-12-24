@@ -99,7 +99,7 @@ export function TicketScreen() {
           <Text style={styles.hint}>Hủy được khi còn hơn 2 giờ tới giờ hẹn.</Text>
         </View>
       ) : null}
-      {visit && cancelling ? <CancelSheet visit={visit} onClose={() => setCancelling(false)} onChanged={reload} /> : null}
+      {visit && cancelling ? <CancelSheet visit={visit} patient={patient?.fullName ?? ''} onClose={() => setCancelling(false)} onChanged={reload} /> : null}
     </Screen>
   );
 }

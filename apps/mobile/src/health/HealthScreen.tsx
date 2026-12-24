@@ -24,6 +24,7 @@ import { WebLink } from '../ui/buttons';
 import { Card, Rings, Screen, Section } from '../ui/Card';
 import { EmptyState, LoadError } from '../ui/EmptyState';
 import { Pill, type PillTone } from '../ui/StatusPill';
+import { bySeverity } from './allergies';
 
 const SEVERITY_TONES: Record<NonNullable<Allergy['severity']>, PillTone> = { MILD: 'plain', MODERATE: 'warn', SEVERE: 'danger' };
 
@@ -62,7 +63,7 @@ function Health({ profile }: { profile: ProfileSummary }) {
     <>
       <Section title="Dị ứng">
         {health.allergies.length ? (
-          health.allergies.map((allergy) => (
+          bySeverity(health.allergies).map((allergy) => (
             <AllergyCard key={allergy.id} allergy={allergy} ingredient={allergy.ingredientId ? ingredientNames.get(allergy.ingredientId) : undefined} />
           ))
         ) : (

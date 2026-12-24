@@ -26,7 +26,7 @@ export function HomeScreen() {
 
   function openVisits(profileId: string) {
     select(profileId);
-    navigate('Visits');
+    navigate('Visits', { profileId });
   }
 
   return (

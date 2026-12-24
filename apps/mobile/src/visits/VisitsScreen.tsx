@@ -1,11 +1,11 @@
-import { useNavigation } from '@react-navigation/native';
+import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { type Appointment, DAY_OF_WEEK_LABELS, todayInVietnam } from '@smart-clinic/shared';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
-import { formatTime, relativeDay, weekdayOf } from '../lib/format';
-import type { AppNavigation } from '../nav/Tabs';
+import { formatTime, givenName, relativeDay, weekdayOf } from '../lib/format';
+import type { AppNavigation, TabParams } from '../nav/Tabs';
 import { useProfiles, useReloadOnFocus } from '../profiles/ProfilesProvider';
-import { ProfileSwitcher } from '../profiles/ProfileSwitcher';
+import { ProfilePills } from '../profiles/ProfileSwitcher';
 import { colors, fonts, radius, space } from '../theme';
 import { Avatar } from '../ui/Avatar';
 import { PrimaryButton, RoundButton } from '../ui/buttons';
@@ -23,21 +23,33 @@ export const monthOf = (visit: Appointment) => `Tháng ${Number(visit.appointmen
 const describe = (visit: Appointment) => `ngày ${dayOf(visit)} ${monthOf(visit)} năm ${visit.appointmentDate.slice(0, 4)}, ${formatTime(visit.slotStartTime)}`;
 
 export function VisitsScreen() {
-  const { selected, visits, failed, reload } = useProfiles();
+  const { profiles, visits, failed, reload, select } = useProfiles();
+  const { params } = useRoute<RouteProp<TabParams, 'Visits'>>();
   const { navigate } = useNavigation<AppNavigation>();
   useReloadOnFocus();
 
   const today = todayInVietnam();
-  const mine = visits?.filter(({ profileId }) => profileId === selected?.id);
-  const { upcoming, past } = splitVisits(mine ?? [], today);
+  const several = !!profiles && profiles.length > 1;
+  const person = several ? profiles.find(({ id }) => id === params?.profileId) : profiles?.[0];
+  const shown = person ? visits?.filter(({ profileId }) => profileId === person.id) : visits;
+  const { upcoming, past } = splitVisits(shown ?? [], today);
   const [next, ...later] = upcoming;
+  const book = () => navigate('Specialties');
   const open = (visit: Appointment) => navigate('Ticket', { appointmentId: visit.id });
+  const patientOf = (visit: Appointment) => (person ? undefined : profiles?.find(({ id }) => id === visit.profileId)?.fullName);
+
+  function filter(profileId: string) {
+    if (profileId) select(profileId);
+    navigate('Visits', { profileId: profileId || undefined });
+  }
 
   return (
-    <Screen title="Lịch khám" caption={selected && `Hồ sơ của ${selected.fullName}`} action={<RoundButton primary icon="plus" label="Đặt lịch khám" onPress={() => navigate('Specialties')} />}>
-      <ProfileSwitcher />
+    <Screen title="Lịch khám" caption={person ? `Hồ sơ của ${person.fullName}` : profiles ? 'Lịch của cả nhà' : undefined} action={<RoundButton primary icon="plus" label="Đặt lịch khám" onPress={book} />}>
+      {several ? (
+        <ProfilePills profiles={profiles} everyone="Cả nhà" selectedId={person?.id ?? ''} onSelect={filter} describe={(name) => `Xem lịch của ${name}`} />
+      ) : null}
       {failed ? <LoadError message="Không tải được lịch khám mới nhất." onRetry={reload} /> : null}
-      {!mine && !failed ? <ActivityIndicator accessibilityLabel="Đang tải lịch khám" color={colors.ink} style={styles.loading} /> : null}
+      {!shown && !failed ? <ActivityIndicator accessibilityLabel="Đang tải lịch khám" color={colors.ink} style={styles.loading} /> : null}
       {next ? (
         <View style={styles.next}>
           <View style={styles.status}>
@@ -45,24 +57,29 @@ export function VisitsScreen() {
             <Text style={styles.detail}>{relativeDay(next.appointmentDate, today)}</Text>
           </View>
           <VisitWhen visit={next} />
+          {patientOf(next) ? <PersonRow name={patientOf(next) ?? ''} detail="Người khám" surface="card" patient /> : null}
           <PersonRow name={next.doctorFullName ?? NO_DOCTOR} detail={next.specialtyName ?? 'Bác sĩ'} surface="card" />
           <PrimaryButton icon="ticket" label="Mở phiếu khám" onPress={() => open(next)} />
         </View>
-      ) : mine ? (
-        <EmptyState title="Chưa có lịch khám sắp tới" detail="Lịch bạn đặt cho người này sẽ hiện ở đây." />
-      ) : null}
+      ) : !shown ? null : person && !person.isOwner ? (
+        <EmptyState title="Chưa có lịch khám sắp tới" detail="Bạn chỉ xem được hồ sơ này. Lịch do chủ hồ sơ đặt sẽ hiện ở đây." />
+      ) : (
+        <EmptyState title="Chưa có lịch khám sắp tới" detail={person ? 'Lịch bạn đặt cho người này sẽ hiện ở đây.' : 'Lịch của bạn và người thân sẽ hiện ở đây.'}>
+          <PrimaryButton icon="plus" label="Đặt lịch khám" onPress={book} />
+        </EmptyState>
+      )}
       {later.length ? (
         <Section title="Sau đó">
           <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.row}>
             {later.map((visit) => (
-              <VisitTile key={visit.id} visit={visit} title={visit.specialtyName ?? 'Khám bệnh'} detail={visit.doctorFullName ?? NO_DOCTOR} onPress={() => open(visit)} />
+              <VisitTile key={visit.id} visit={visit} title={visit.specialtyName ?? 'Khám bệnh'} detail={[givenName(patientOf(visit) ?? ''), visit.doctorFullName ?? NO_DOCTOR].filter(Boolean).join(' · ')} onPress={() => open(visit)} />
             ))}
           </ScrollView>
         </Section>
       ) : null}
-      {mine ? (
+      {shown ? (
         <Section title="Đã qua">
-          {past.length ? past.map((visit) => <PastVisit key={visit.id} visit={visit} onPress={() => open(visit)} />) : <EmptyState title="Chưa có lần khám nào" />}
+          {past.length ? past.map((visit) => <PastVisit key={visit.id} visit={visit} patient={patientOf(visit)} onPress={() => open(visit)} />) : <EmptyState title="Chưa có lần khám nào" />}
         </Section>
       ) : null}
     </Screen>
@@ -126,7 +143,7 @@ export function VisitTile({ visit, title, detail, onPress }: { visit: Appointmen
   );
 }
 
-function PastVisit({ visit, onPress }: { visit: Appointment; onPress: () => void }) {
+function PastVisit({ visit, patient, onPress }: { visit: Appointment; patient?: string; onPress: () => void }) {
   return (
     <PressScale onPress={onPress} style={styles.past}>
       <View style={styles.pastDate}>
@@ -138,6 +155,7 @@ function PastVisit({ visit, onPress }: { visit: Appointment; onPress: () => void
         </Text>
       </View>
       <View style={styles.pastInfo}>
+        {patient ? <Text style={styles.detail}>{patient}</Text> : null}
         <Text style={styles.name}>{visit.doctorFullName ?? NO_DOCTOR}</Text>
         <Text style={styles.detail}>{visit.specialtyName ?? 'Khám bệnh'}</Text>
         <StatusPill status={visit.status} />

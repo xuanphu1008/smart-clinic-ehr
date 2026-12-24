@@ -18,29 +18,38 @@ export function ProfileSwitcher() {
 type ProfilePillsProps = {
   profiles: ProfileSummary[];
   selectedId: string;
+  everyone?: string;
   disabled?: boolean;
   onSelect: (id: string) => void;
   describe: (name: string) => string;
 };
 
-export function ProfilePills({ profiles, selectedId, disabled, onSelect, describe }: ProfilePillsProps) {
+export function ProfilePills({ profiles, selectedId, everyone, disabled, onSelect, describe }: ProfilePillsProps) {
   const list = useRef<ScrollViewInstance>(null);
+  const choices = profiles.map(({ id, fullName }) => ({ id, fullName, label: givenName(fullName), hint: describe(fullName) }));
+  if (everyone) choices.unshift({ id: '', fullName: '', label: everyone, hint: everyone });
 
   return (
     <ScrollView ref={list} horizontal showsHorizontalScrollIndicator={false} style={styles.bleed} contentContainerStyle={styles.row}>
-      {profiles.map((profile) => {
-        const active = profile.id === selectedId;
+      {choices.map(({ id, fullName, label, hint }) => {
+        const active = id === selectedId;
         return (
-          <View key={profile.id} onLayout={({ nativeEvent }) => active && list.current?.scrollTo({ x: nativeEvent.layout.x - space.edge })}>
+          <View key={id} onLayout={({ nativeEvent }) => active && list.current?.scrollTo({ x: nativeEvent.layout.x - space.edge })}>
             <PressScale
-              accessibilityLabel={describe(profile.fullName)}
+              accessibilityLabel={hint}
               accessibilityState={{ selected: active, disabled }}
               disabled={disabled}
-              onPress={() => onSelect(profile.id)}
+              onPress={() => onSelect(id)}
               style={[styles.pill, active && styles.active]}
             >
-              <Avatar name={profile.fullName} size={44} tone={active ? 'mint' : 'page'} />
-              <Text style={[styles.label, active && styles.activeLabel]}>{givenName(profile.fullName)}</Text>
+              {id ? (
+                <Avatar name={fullName} size={44} tone={active ? 'mint' : 'page'} />
+              ) : (
+                <View style={[styles.group, active && styles.activeGroup]}>
+                  <Icon name="family" color={colors.ink} size={22} />
+                </View>
+              )}
+              <Text style={[styles.label, active && styles.activeLabel]}>{label}</Text>
               {active ? <Icon name="check" color={colors.mint} size={18} /> : null}
             </PressScale>
           </View>
@@ -55,6 +64,8 @@ const styles = StyleSheet.create({
   row: { gap: 8, paddingHorizontal: space.edge },
   pill: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 6, paddingRight: 20, borderRadius: radius.pill, backgroundColor: colors.card },
   active: { backgroundColor: colors.ink },
+  group: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.page },
+  activeGroup: { backgroundColor: colors.mint },
   label: { fontFamily: fonts.medium, fontSize: 17, color: colors.ink },
   activeLabel: { fontFamily: fonts.bold, color: colors.onDeep },
 });

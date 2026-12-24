@@ -1,14 +1,16 @@
+import type { ReactNode } from 'react';
 import { StyleSheet, Text } from 'react-native';
 
 import { colors, fonts } from '../theme';
 import { SecondaryButton } from './buttons';
 import { Card } from './Card';
 
-export function EmptyState({ title, detail }: { title: string; detail?: string }) {
+export function EmptyState({ title, detail, children }: { title: string; detail?: string; children?: ReactNode }) {
   return (
     <Card>
       <Text style={styles.title}>{title}</Text>
       {detail ? <Text style={styles.detail}>{detail}</Text> : null}
+      {children}
     </Card>
   );
 }
