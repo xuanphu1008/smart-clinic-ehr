@@ -5,9 +5,9 @@ Cập nhật 2026-12-24 (app di động đợt 1). Trang này chỉ ghi những 
 ## Có gì
 | Loại | Nơi | Số lượng | Lệnh |
 |---|---|---|---|
-| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 19 tệp, 930 test | `npm run db:test` |
+| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 20 tệp, 977 test | `npm run db:test` |
 | Đặt lịch đồng thời (Postgres thật) | `scripts/concurrent-booking.mjs` | 1 kịch bản | `npm run test:concurrency` |
-| Đầu-cuối (Playwright) | `tests/e2e/` | 12 tệp, 156 test | `npm run test:e2e` |
+| Đầu-cuối (Playwright) | `tests/e2e/` | 13 tệp, 160 test | `npm run test:e2e` |
 | Hàm thuần của app di động | `apps/mobile/src/**/*.test.ts` | 11 tệp, 40 test | `npm test -w @smart-clinic/mobile` |
 | Kiểm kiểu Edge Function (Deno) | `supabase/functions/` | 1 function | `npm run check:functions` |
 | Kiểm kiểu TypeScript | toàn kho | | `npm run typecheck` |
@@ -49,6 +49,7 @@ npm run db:test
 | `17` | View `doctors_directory` (không có `license_number`), trigger `appointments_guard_note` giới hạn `symptoms_note` 500 ký tự qua `book_appointment` |
 | `18` | `book_appointment` từ chối `DOCTOR_INACTIVE` khi tài khoản bác sĩ bị khóa (`users.is_active = false`) dù `doctors.is_active` còn true; mở khóa thì đặt lại được |
 | `19` | `family_profiles_select` thêm nhánh `is_treating_doctor(id)`: bác sĩ đang điều trị đọc được tên hồ sơ, bác sĩ khác không đọc được, vẫn không ghi được |
+| `20` | `account_deletion_requests`: quyền đọc, gửi trùng, rút lại; `complete_account_deletion` khóa tài khoản, thu hồi thành viên hai chiều, liên kết, thiết bị, hủy lịch sắp tới; bị chặn khi có lần khám chưa xong và khi đó không đổi gì; số dòng nhật ký |
 
 ## Playwright
 ```
@@ -57,6 +58,7 @@ npm run test:e2e -- share.spec.ts
 ```
 - Cần Supabase cục bộ đang chạy và cổng 3000 còn trống: lệnh tự build rồi chạy web ở `http://localhost:3000`.
 - Không cần tạo `.env.local`: địa chỉ và khóa đọc từ `supabase status`. Kiểm thử từ chối chạy nếu Supabase không nằm trên máy này.
+- Mọi ca `share.spec.ts` hỏng cùng lúc (mã 503) thì xem `docker ps -a`: container `supabase_edge_runtime_smart-clinic-ehr` có thể đã tắt. Bật lại bằng `docker start supabase_edge_runtime_smart-clinic-ehr`.
 - Trong shell mà Next báo lỗi EXDEV khi ghi cấu hình telemetry, lệnh build chạy riêng cần `NEXT_TELEMETRY_DISABLED=1`; `test:e2e` đã tự đặt.
 
 | Tệp | Test | Phạm vi |
@@ -67,6 +69,7 @@ npm run test:e2e -- share.spec.ts
 | `health.spec.ts` | 21 | Chỉ số, dị ứng, bệnh nền: số kiểu Việt Nam, giới hạn, "Chưa khai báo", khóa biểu mẫu khi đang lưu, chỉ mở hồ sơ mới ghi nhật ký đọc |
 | `members.spec.ts` | 12 | Mời, chấp nhận, từ chối, thu hồi thành viên; gọi thẳng hành động; chủ bị khóa |
 | `share.spec.ts` | 31 | Edge Function `view-shared-profile` (xem, thu hồi, body sai, CORS, giới hạn số lần thử); tạo và thu hồi liên kết, mã QR; trang `/share`; đồng hồ thiết bị lệch; mã không lọt lên máy chủ web |
+| `admin-account-requests.spec.ts` | 4 | Hoàn tất yêu cầu xóa thì khóa tài khoản và bệnh nhân không đăng nhập được, bị chặn khi có lần khám chưa xong, yêu cầu được rút trong lúc trang đang mở, lễ tân gõ thẳng đường dẫn |
 | `admin-staff.spec.ts` | 4 | Mời nhân viên, đăng ký đúng email vào đúng cổng, mời trùng bị từ chối, thu hồi rồi mời lại, lễ tân gõ thẳng đường dẫn quản trị |
 | `admin-doctors.spec.ts` | 2 | Tạo hồ sơ bác sĩ từ tài khoản đã mời, sửa phòng, tắt nhận lịch, số chứng chỉ trùng bị từ chối |
 | `admin-schedule.spec.ts` | 5 | Thêm ca làm việc, ca chồng giờ, ca không chia hết khung giờ (lỗi chung, không vào trang lỗi), giảm số bệnh nhân mỗi khung giờ dưới số đã đặt, ngày nghỉ đụng lịch đã đặt phải xác nhận mới hủy |
@@ -74,7 +77,7 @@ npm run test:e2e -- share.spec.ts
 | `reception.spec.ts` | 8 | Check-in bằng mã: đúng có số thứ tự, mã sai, mã của ngày khác, check-in hai lần; hủy tại quầy kèm lý do; đặt hộ cho hồ sơ sẵn có; tạo hồ sơ vãng lai rồi đặt (kiểm `owner_user_id` rỗng); bệnh nhân gõ thẳng `/reception` bị đẩy về cổng của mình |
 | `doctor-queue.spec.ts` | 5 | Bác sĩ chỉ thấy bệnh nhân của mình; đi hết máy trạng thái gọi vào khám → xét nghiệm → gọi lại → hoàn tất; chưa có hồ sơ bác sĩ thì thấy câu nhắc; màn hình phòng chờ hiện số đang gọi, không hiện tên bệnh nhân |
 
-`admin-staff.spec.ts`, `admin-doctors.spec.ts` và `admin-schedule.spec.ts` dùng chung tài khoản nhân viên (`staff('admin')`, đặt lại mật khẩu mỗi lần gọi) nên có thể chập chờn khi hai tệp này chạy trên worker khác nhau cùng lúc (giống vướng mắc đã biết với `staff('receptionist')`); mỗi tệp tự chạy serial nội bộ (`test.describe.configure({mode:'serial'})`) nhưng đụng độ giữa tệp vẫn còn, chạy lại là qua. `reception.spec.ts` (dùng `staff('receptionist')`) và `doctor-queue.spec.ts` (dùng `createDoctorAccount` riêng cho từng test, không đụng tài khoản cố định) dính cùng loại chập chờn khi `reception.spec.ts` chạy cùng lúc với một tệp khác cũng gọi `staff('receptionist')` trên worker khác; `npx playwright test -c tests/e2e reception.spec.ts doctor-queue.spec.ts --workers=1` chạy đủ 12/12.
+`admin-account-requests.spec.ts`, `admin-staff.spec.ts`, `admin-doctors.spec.ts` và `admin-schedule.spec.ts` dùng chung tài khoản nhân viên (`staff('admin')`, đặt lại mật khẩu mỗi lần gọi) nên có thể chập chờn khi hai tệp này chạy trên worker khác nhau cùng lúc (giống vướng mắc đã biết với `staff('receptionist')`); mỗi tệp tự chạy serial nội bộ (`test.describe.configure({mode:'serial'})`) nhưng đụng độ giữa tệp vẫn còn, chạy lại là qua. `reception.spec.ts` (dùng `staff('receptionist')`) và `doctor-queue.spec.ts` (dùng `createDoctorAccount` riêng cho từng test, không đụng tài khoản cố định) dính cùng loại chập chờn khi `reception.spec.ts` chạy cùng lúc với một tệp khác cũng gọi `staff('receptionist')` trên worker khác; `npx playwright test -c tests/e2e reception.spec.ts doctor-queue.spec.ts --workers=1` chạy đủ 12/12.
 
 Trang đã mở không đóng khi quyền bị thu hồi: trang liên kết chia sẻ chỉ mất nội dung khi hết hạn (đếm từ thời gian còn lại do máy chủ gửi), khi rời trang, hoặc ở lần tải kế tiếp; trang hồ sơ của thành viên bị thu hồi đổi ở lần tải kế tiếp. Trang chứa dữ liệu cá nhân bị làm trống khi rời trang (`pagehide`) và tự tải lại khi Back khôi phục. Các test kiểm phần hết hạn, rời trang và Back. Việc trang đã mở vẫn còn sau khi bị thu hồi được ghi lại từ mã, không có test riêng.
 
@@ -94,6 +97,7 @@ Giao diện chưa có test tự động, kiểm tay trên máy ảo hoặc đi�
 - Mất mạng rồi "Thử lại", nền sáng và tối, cỡ chữ hệ thống 1.3 và 2.0 (cả khi bàn phím mở), giảm chuyển động.
 - Khóa ứng dụng: bật và tắt đều hỏi mã, quay lại trước và sau thời gian đã chọn, hủy hộp mã khóa, máy không đặt khóa màn hình, đang mở bảng hủy lịch, đăng xuất từ màn khóa.
 - Nhắc lịch khám: từ chối rồi cho phép quyền, hủy lịch và đăng xuất thì lời nhắc mất, xem các mốc đã đặt bằng `adb shell dumpsys alarm`.
+- Xóa tài khoản: gửi khi chưa tích, gửi, rút lại; quản trị viên hoàn tất trên web trong khi app đang mở thì app về màn chào và báo tài khoản đã bị khóa.
 - Chỉ kiểm được trên bản cài thật (development build), vì Expo Go 58.0.7 trên Android tự dừng khi bấm vào thông báo và báo lỗi khi tạo kênh thông báo: bấm thông báo mở đúng phiếu, kênh "Nhắc lịch khám". Đường mở phiếu mới được thử bằng sự kiện bấm giả lập.
 - Khi rời một trang có để trống màn hình trước khi trượt không (đang gặp trong Expo Go, cần xem trên bản cài thật).
 

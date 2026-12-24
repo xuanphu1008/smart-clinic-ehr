@@ -1,7 +1,7 @@
 # Cài đặt ứng dụng, chế độ tối và hoàn thiện UI/UX theo nghiên cứu
 
 - **Ngày**: 2026-12-24
-- **Trạng thái**: đã duyệt (2026-12-24); xong Bước 0 đến 5 (giao diện theo ADR-0005), chờ Duyệt 2
+- **Trạng thái**: đã duyệt (2026-12-24); xong Bước 0 đến 7 (giao diện theo ADR-0005), chờ Duyệt 3
 - **Nhánh**: `feat/mobile-so-tay`. Commit cục bộ từng bước, không push, không gộp.
 - **Liên quan**: FR-01, FR-02.3; ADR-0004; mục 13 của `docs/90-decisions-pending.md`
 - **Thay cho**: Bước 3 và 4 chưa làm của `docs/03-plans/2026-12-24-sua-ui-ux-app-benh-nhan.md`, nay chuyển vào Bước 1 và 7

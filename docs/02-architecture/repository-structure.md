@@ -65,5 +65,7 @@ Phase 5A (2026-12-23, nằm thẳng trên `main`): migration `appointments_read`
 
 Phase 5B (2026-12-23, nằm thẳng trên `main`): migration `appointments_doctor_profile_read` (mở `family_profiles_select` cho bác sĩ đang điều trị, phát hiện khi thực thi kế hoạch — `is_treating_doctor()` có từ Phase 4 nhưng chưa được RLS dùng). `apps/web/src/components/refresh-every.tsx` (tải lại định kỳ dùng chung) và `components/booking-form.tsx` (chuyển từ `(patient)/patient/appointments/new/`, dùng chung cho bệnh nhân và lễ tân đặt hộ). Giao diện lễ tân (`(reception)/reception` bảng điều phối và check-in, `reception/book` đặt hộ và tạo hồ sơ vãng lai, `reception/waiting-room` màn hình phòng chờ) và bác sĩ (`(doctor)/doctor` hàng đợi, gọi vào khám, chuyển xét nghiệm, gọi lại, hoàn tất) trong `apps/web`.
 
+Cài đặt ứng dụng, Bước 6 (2026-12-24, nhánh `feat/mobile-so-tay`): migration `account_deletion_requests`; `packages/shared` thêm `account`; màn `DeletionScreen` trong `apps/mobile/src/settings/`, ô tích dùng chung `ui/CheckRow.tsx`; trang `(admin)/admin/account-requests` trong `apps/web`.
+
 ## Chưa làm
 Dự án Python (`services/ai`), `supabase/seed.sql`, các Edge Function gửi thông báo đẩy và việc theo lịch, Supabase Realtime và client trong trình duyệt (phase di động).

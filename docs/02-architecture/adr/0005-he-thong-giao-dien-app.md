@@ -31,7 +31,7 @@ Lựa chọn 2, người dùng duyệt ngày 2026-12-24 sau khi so hai màu trê
 Mỗi người trong nhà có một màu trong sáu cặp `rose`, `blue`, `violet`, `olive`, `sand`, `sky`, chọn theo vị trí trong danh sách hồ sơ và luôn đi kèm chữ cái hoặc tên. Không lưu vào CSDL, nên thêm hay bớt hồ sơ có thể làm màu của người khác đổi. Bác sĩ dùng màu trung tính.
 
 ### Chữ: năm kiểu
-`number` 44/52, `title` 28/38, `heading` 20/28 (nét 600); `body` 16/24, `caption` 14/20 (nét 400). Nhấn bằng nét 500 hoặc 600, không thêm cỡ mới. Không dùng nét 300. Be Vietnam Pro không có chữ số rộng bằng nhau, nên cột giờ đặt bề ngang cố định.
+`number` 44/52, `title` 28/38, `heading` 20/28 (nét 600); `body` 16/24, `caption` 14/20 (nét 400). Nhấn bằng nét 500 hoặc 600, không thêm cỡ mới. Không dùng nét 300. Be Vietnam Pro không có chữ số rộng bằng nhau, nên cột giờ đặt bề ngang cố định. Khi người dùng phóng chữ của máy, `number` và `title` chỉ phóng tới 1.3, `heading` tới 1.4 (`maxFontSizeMultiplier`): Android 14 phóng khoảng cách dòng chậm hơn cỡ chữ, để `heading` phóng tới 2.0 thì chân chữ và dấu nặng bị cắt.
 
 ### Khoảng cách và bo góc
 - Khoảng cách 4, 8, 12, 16, 24, 32; lề trang 20. Trong nhóm 8 đến 12, giữa các nhóm 32.
