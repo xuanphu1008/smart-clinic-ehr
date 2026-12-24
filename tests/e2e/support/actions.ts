@@ -28,3 +28,11 @@ export async function submitExpectingErrors(page: Page, name = 'Lưu') {
   await response;
   await expect(button).toBeEnabled();
 }
+
+export async function chooseSlot(page: Page, date?: string) {
+  const days = page.locator(date ? `input[name="day"][value="${date}"]` : 'input[name="day"]:not([disabled])');
+  await days.filter({ visible: true }).last().check();
+  const slot = page.locator('input[name="slot"]:not([disabled])').filter({ visible: true }).last();
+  await slot.check();
+  return (await slot.getAttribute('value'))!;
+}

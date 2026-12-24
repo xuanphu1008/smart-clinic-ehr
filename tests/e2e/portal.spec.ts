@@ -9,6 +9,7 @@ import {
   STAFF,
   writeDatabase,
 } from './support/local-stack';
+import { chooseSlot } from './support/actions';
 
 const field = (page: Page, label: string) => page.getByLabel(label).filter({ visible: true });
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Điều hướng' });
@@ -216,4 +217,107 @@ test('phieu kham tren dien thoai thay du gio, nguoi kham va ma QR ma khong cuon'
     await expect(item).toBeInViewport({ ratio: 1 });
   }
   await expectNoSidewaysScroll(page);
+});
+
+async function openBooking(page: Page, maxPatientsPerSlot: number) {
+  const patient = await createPatient();
+  const { doctorId } = await createQueueDoctor(`Bac Si Dat Lich ${randomCode()}`);
+  for (let day = 0; day <= 6; day++) {
+    writeDatabase(
+      `insert into public.doctor_schedules (doctor_id, day_of_week, start_time, end_time, slot_duration_minutes, max_patients_per_slot)
+       values ('${doctorId}', ${day}, '06:00', '22:00', 30, ${maxPatientsPerSlot})`,
+    );
+  }
+  const [{ specialty_id: specialtyId }] = readDatabase(`select specialty_id from public.doctors where id = '${doctorId}'`);
+  await login(page, patient, '/patient');
+  await page.goto(`/patient/appointments/new?specialty=${specialtyId}&doctor=${doctorId}`);
+  await page.waitForLoadState('networkidle');
+  return { patient, doctorId };
+}
+
+const appointmentsOf = (doctorId: string) =>
+  readDatabase(
+    `select a.slot_start_time::text as start, a.appointment_date::text as date, p.owner_user_id
+     from public.appointments a join public.family_profiles p on p.id = a.profile_id
+     where a.doctor_id = '${doctorId}' and a.status = 'CONFIRMED'`,
+  );
+
+const bookButton = (page: Page) => page.getByRole('button', { name: 'Đặt lịch', exact: true }).filter({ visible: true });
+const openSlots = (page: Page) => page.locator('input[name="slot"]:not([disabled])').filter({ visible: true });
+const TICKET_URL = /\/patient\/appointments\/[0-9a-f-]+$/;
+
+test('chon gio chua dat lich, thieu gio thi khong gui len may chu', async ({ page }) => {
+  const { doctorId } = await openBooking(page, 5);
+  await field(page, 'Hồ sơ đặt khám').selectOption({ index: 1 });
+  let posts = 0;
+  page.on('request', (request) => {
+    if (request.method() === 'POST') posts++;
+  });
+
+  await bookButton(page).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Vui lòng chọn giờ khám.' })).toBeVisible();
+  await expect(openSlots(page).first()).toBeFocused();
+
+  await chooseSlot(page);
+  await expect(page.getByText('Vui lòng chọn giờ khám.')).toHaveCount(0);
+  expect(posts).toBe(0);
+  expect(appointmentsOf(doctorId)).toHaveLength(0);
+});
+
+test('gio vua het cho thi giu ho so va ghi chu, chon gio khac dat duoc', async ({ page }) => {
+  const { patient, doctorId } = await openBooking(page, 1);
+  const profile = field(page, 'Hồ sơ đặt khám');
+  const note = field(page, 'Ghi chú triệu chứng (không bắt buộc)');
+  await profile.selectOption({ index: 1 });
+  const profileId = await profile.inputValue();
+  await note.fill('Ho keo dai');
+  const taken = await chooseSlot(page);
+  const [date, start] = taken.split('|') as [string, string];
+  const other = await createPatient();
+  writeDatabase(
+    `insert into public.appointments (booking_code, profile_id, doctor_id, appointment_date, slot_start_time, slot_end_time, status)
+     values ('${randomCode()}', (select id from public.family_profiles where owner_user_id = '${other.id}' and relationship = 'self'),
+       '${doctorId}', '${date}', '${start}', ('${start}'::time + interval '30 minutes')::time, 'CONFIRMED')`,
+  );
+
+  await bookButton(page).click();
+  await expect(page.getByRole('alert').filter({ hasText: 'Khung giờ vừa hết chỗ' })).toBeVisible();
+  await expect(profile).toHaveValue(profileId);
+  await expect(note).toHaveValue('Ho keo dai');
+  const review = page.getByRole('region', { name: 'Xem lại' });
+  await expect(review.locator('dt:text-is("Giờ khám") + dd')).toHaveText('Chưa chọn');
+  await expect(page.locator('input[name="slot"]:checked').filter({ visible: true })).toHaveCount(0);
+
+  const next = await chooseSlot(page, date);
+  await bookButton(page).click();
+  await expect(page).toHaveURL(TICKET_URL);
+  const mine = appointmentsOf(doctorId).filter((row: { owner_user_id: string }) => row.owner_user_id === patient.id);
+  expect(mine).toHaveLength(1);
+  expect(`${mine[0].date}|${mine[0].start}`.startsWith(next)).toBe(true);
+});
+
+async function tabTo(page: Page, target: ReturnType<Page['locator']>) {
+  for (let step = 0; step < 60; step++) {
+    if (await target.evaluate((element) => element === document.activeElement)) return;
+    await page.keyboard.press('Tab');
+  }
+  await expect(target).toBeFocused();
+}
+
+test('dat lich chi bang ban phim', async ({ page }) => {
+  const { doctorId } = await openBooking(page, 5);
+  await tabTo(page, page.locator('input[name="day"]:checked').filter({ visible: true }));
+  await page.keyboard.press('ArrowRight');
+  await tabTo(page, openSlots(page).first());
+  await page.keyboard.press('ArrowRight');
+  const chosen = await page.locator('input[name="slot"]:checked').filter({ visible: true }).getAttribute('value');
+  await tabTo(page, field(page, 'Hồ sơ đặt khám'));
+  await page.keyboard.press('ArrowDown');
+  await tabTo(page, bookButton(page));
+  await page.keyboard.press('Enter');
+
+  await expect(page).toHaveURL(TICKET_URL);
+  const rows = appointmentsOf(doctorId);
+  expect(rows).toHaveLength(1);
+  expect(`${rows[0].date}|${rows[0].start}`.startsWith(chosen!)).toBe(true);
 });

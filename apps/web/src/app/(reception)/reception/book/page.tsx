@@ -51,10 +51,12 @@ async function ReceptionBookPage({
   if (!profileId) {
     const results = query ? await searchProfilesForReception(supabase, query) : [];
     return (
-      <div className="mx-auto flex w-full max-w-md flex-col gap-6">
+      <div className="flex flex-col gap-6">
         <h1 className="text-title">Đặt lịch hộ</h1>
-        <ProfileSearchForm query={query ?? ""} results={results} />
-        <WalkInForm />
+        <div className="grid items-start gap-8 lg:grid-cols-2">
+          <ProfileSearchForm query={query ?? ""} results={results} />
+          <WalkInForm />
+        </div>
       </div>
     );
   }
@@ -65,9 +67,12 @@ async function ReceptionBookPage({
   if (!specialtyId) {
     const specialties = await fetchSpecialties(supabase);
     return (
-      <div className="mx-auto flex w-full max-w-md flex-col gap-6">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
         <h1 className="text-title">Đặt lịch hộ — {profile.fullName}</h1>
-        <h2 className="text-xl font-semibold">Chọn chuyên khoa</h2>
+        <div className="flex flex-col gap-1">
+          <p className="text-sm text-muted-foreground">Bước 1/3</p>
+          <h2 className="text-xl font-semibold">Chọn chuyên khoa</h2>
+        </div>
         <RowList>
           {specialties.map((specialty) => (
             <RowLink key={specialty.id} href={`/reception/book?profile=${profileId}&specialty=${specialty.id}`}>
@@ -85,9 +90,12 @@ async function ReceptionBookPage({
   if (!doctorId) {
     const doctors = await fetchDoctors(supabase, { specialtyId, activeOnly: true });
     return (
-      <div className="mx-auto flex w-full max-w-md flex-col gap-6">
+      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
         <h1 className="text-title">Đặt lịch hộ — {profile.fullName}</h1>
-        <h2 className="text-xl font-semibold">Chọn bác sĩ</h2>
+        <div className="flex flex-col gap-1">
+          <p className="text-sm text-muted-foreground">Bước 2/3</p>
+          <h2 className="text-xl font-semibold">Chọn bác sĩ</h2>
+        </div>
         {doctors.length === 0 ? (
           <p className="text-sm text-muted-foreground">Chuyên khoa này chưa có bác sĩ nhận lịch.</p>
         ) : (
@@ -96,13 +104,14 @@ async function ReceptionBookPage({
               <RowLink key={doctor.id} href={`/reception/book?profile=${profileId}&specialty=${specialtyId}&doctor=${doctor.id}`}>
                 <span className="min-w-0 [overflow-wrap:anywhere]">
                   <span className="font-medium">{doctor.fullName}</span>
-                  {doctor.degree && <span className="text-sm text-muted-foreground"> · {doctor.degree}</span>}
                   <br />
                   <span className="text-sm text-muted-foreground">
+                    {doctor.degree && `${doctor.degree} · `}
                     {doctor.experienceYears} năm kinh nghiệm
-                    {doctor.roomNumber && ` · Phòng ${doctor.roomNumber}`} · {doctor.consultationFee.toLocaleString("vi-VN")} đồng
+                    {doctor.roomNumber && ` · Phòng ${doctor.roomNumber}`}
                   </span>
                 </span>
+                <span className="ml-auto text-sm">{doctor.consultationFee.toLocaleString("vi-VN")} đồng</span>
               </RowLink>
             ))}
           </RowList>
@@ -118,10 +127,13 @@ async function ReceptionBookPage({
   if (!doctor) notFound();
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-      <h1 className="text-title">
-        Đặt lịch hộ — {profile.fullName} — {doctor.fullName}
-      </h1>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-1">
+        <h1 className="text-title">
+          Đặt lịch hộ — {profile.fullName} — {doctor.fullName}
+        </h1>
+        <p className="text-sm text-muted-foreground">Bước 3/3</p>
+      </div>
       <BookingForm
         doctor={doctor}
         slots={slots}

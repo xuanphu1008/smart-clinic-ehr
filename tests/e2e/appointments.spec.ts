@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
+import { chooseSlot } from './support/actions';
 import { type Account, createPatient, readDatabase, writeDatabase } from './support/local-stack';
 
 const field = (page: Page, label: string, exact = false) => page.getByLabel(label, { exact }).filter({ visible: true });
@@ -151,9 +152,8 @@ test('đặt lịch khám đầu-cuối', async ({ page }) => {
   await field(page, 'Hồ sơ đặt khám').selectOption({ index: 1 });
   await field(page, 'Ghi chú triệu chứng (không bắt buộc)').fill('Dau dau keo dai');
 
-  const slotButtons = page.locator('button[name="slot"]:not([disabled])');
-  await expect(slotButtons.first()).toBeVisible();
-  await slotButtons.last().click();
+  await chooseSlot(page);
+  await page.getByRole('button', { name: 'Đặt lịch', exact: true }).click();
 
   await expect(page).toHaveURL(/\/patient\/appointments\/[0-9a-f-]+$/);
   await expect(page.getByRole('heading', { name: 'Phiếu khám' })).toBeVisible();
@@ -172,18 +172,16 @@ test('đặt lại cùng bác sĩ trong ngày bị từ chối', async ({ page }
   await openBookingPage(page, specialtyName, fullName);
   await field(page, 'Hồ sơ đặt khám').selectOption({ index: 1 });
 
-  const firstSlot = page.locator('button[name="slot"]:not([disabled])').last();
-  const firstValue = await firstSlot.getAttribute('value');
-  await firstSlot.click();
+  const firstValue = await chooseSlot(page);
+  await page.getByRole('button', { name: 'Đặt lịch', exact: true }).click();
   await expect(page).toHaveURL(/\/patient\/appointments\/[0-9a-f-]+$/);
 
-  const bookedDate = firstValue!.split('|')[0];
+  const bookedDate = firstValue.split('|')[0];
   await openBookingPage(page, specialtyName, fullName);
   await field(page, 'Hồ sơ đặt khám').selectOption({ index: 1 });
-  const sameDayOtherSlot = page
-    .locator(`button[name="slot"]:not([disabled])[value^="${bookedDate}|"]`)
-    .first();
-  await sameDayOtherSlot.click();
+  await chooseSlot(page, bookedDate);
+  await page.locator('input[name="slot"]:not([disabled])').filter({ visible: true }).first().check();
+  await page.getByRole('button', { name: 'Đặt lịch', exact: true }).click();
 
   await expect(page.getByRole('alert').filter({ hasText: 'đã có lịch khám với bác sĩ này trong ngày' })).toBeVisible();
   const rows = readDatabase(`select count(*)::int as n from public.appointments where doctor_id = '${doctorId}'`);
@@ -199,19 +197,18 @@ test('slot vừa hết chỗ thì báo lỗi và danh sách slot cập nhật', 
   await openBookingPage(page, specialtyName, fullName);
   await field(page, 'Hồ sơ đặt khám').selectOption({ index: 1 });
 
-  const targetButton = page.locator('button[name="slot"]:not([disabled])').last();
-  const targetValue = (await targetButton.getAttribute('value'))!;
+  const targetValue = await chooseSlot(page);
   const [targetDate, targetStart] = targetValue.split('|') as [string, string];
 
   const competitor = await createPatient();
   insertFarAppointmentAt(selfProfileId(competitor.id), doctorId, targetDate, targetStart);
 
-  await targetButton.click();
+  await page.getByRole('button', { name: 'Đặt lịch', exact: true }).click();
 
   await expect(
     page.getByRole('alert').filter({ hasText: 'Khung giờ vừa hết chỗ, vui lòng chọn giờ khác.' }),
   ).toBeVisible();
-  await expect(page.locator(`button[name="slot"][value="${targetValue}"]`)).toBeDisabled();
+  await expect(page.locator(`input[name="slot"][value="${targetValue}"]`)).toBeDisabled();
   const rows = readDatabase(`select count(*)::int as n from public.appointments where doctor_id = '${doctorId}' and status = 'CONFIRMED'`);
   expect(rows[0].n).toBe(1);
 });
@@ -225,7 +222,8 @@ test('ghi chú triệu chứng quá dài thì báo lỗi ở ô, không gọi RP
   await openBookingPage(page, specialtyName, fullName);
   await field(page, 'Hồ sơ đặt khám').selectOption({ index: 1 });
   await field(page, 'Ghi chú triệu chứng (không bắt buộc)').fill('a'.repeat(501));
-  await page.locator('button[name="slot"]:not([disabled])').last().click();
+  await chooseSlot(page);
+  await page.getByRole('button', { name: 'Đặt lịch', exact: true }).click();
 
   await expect(page.getByText('Ghi chú triệu chứng tối đa 500 ký tự.')).toBeVisible();
   const rows = readDatabase(`select count(*)::int as n from public.appointments where doctor_id = '${doctorId}'`);
