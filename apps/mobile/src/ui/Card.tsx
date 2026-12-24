@@ -36,7 +36,7 @@ export function Screen({ title, caption, top, action, footer, scroll, children }
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.page, { paddingTop: insets.top }]}>
-      <ScrollView {...scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + space.xxl }]}>
+      <ScrollView {...scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: space.xxl + (footer ? 0 : insets.bottom) }]}>
         {top}
         <View style={styles.heading}>
           <View style={styles.headingText}>

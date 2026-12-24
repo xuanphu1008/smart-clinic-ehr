@@ -8,6 +8,7 @@ import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-na
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DoctorScreen } from '../booking/DoctorScreen';
+import { ReviewScreen } from '../booking/ReviewScreen';
 import { SlotScreen } from '../booking/SlotScreen';
 import { SpecialtyScreen } from '../booking/SpecialtyScreen';
 import { HealthScreen } from '../health/HealthScreen';
@@ -27,7 +28,8 @@ export type RootParams = {
   Ticket: { appointmentId: string; notice?: string };
   Specialties: undefined;
   Doctors: { specialty: Specialty };
-  Slots: { doctor: DoctorDirectoryEntry; again?: boolean };
+  Slots: { doctor: DoctorDirectoryEntry; again?: boolean; date?: string; start?: string; changing?: boolean; message?: string };
+  Review: { doctor: DoctorDirectoryEntry; date: string; start: string; again?: boolean };
   Settings: undefined;
 };
 
@@ -113,6 +115,7 @@ export function Tabs() {
         <Stack.Screen name="Specialties" component={SpecialtyScreen} />
         <Stack.Screen name="Doctors" component={DoctorScreen} />
         <Stack.Screen name="Slots" component={SlotScreen} />
+        <Stack.Screen name="Review" component={ReviewScreen} />
         <Stack.Screen name="Settings" component={SettingsScreen} />
       </Stack.Navigator>
     </NavigationContainer>

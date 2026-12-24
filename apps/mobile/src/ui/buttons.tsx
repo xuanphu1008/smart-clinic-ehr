@@ -63,12 +63,30 @@ export function RoundButton({ label, icon, onPress, disabled }: ButtonProps & { 
   );
 }
 
-export function BackButton({ disabled }: { disabled?: boolean }) {
+export function TextButton({ label, icon, accessibilityLabel, onPress, disabled }: ButtonProps & { icon?: IconName; accessibilityLabel?: string }) {
+  const colors = useColors();
+  const styles = useStyles();
+  return (
+    <PressScale
+      accessibilityLabel={accessibilityLabel}
+      accessibilityState={{ disabled }}
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.textButton, disabled && styles.disabled]}
+    >
+      {icon ? <Icon name={icon} color={colors.onSoft} /> : null}
+      <Text style={[styles.label, styles.onSoft]}>{label}</Text>
+    </PressScale>
+  );
+}
+
+export function BackButton({ label, disabled }: { label?: string; disabled?: boolean }) {
   const styles = useStyles();
   const { goBack } = useNavigation();
   return (
     <View style={styles.back}>
       <RoundButton icon="back" label="Quay lại" onPress={goBack} disabled={disabled} />
+      {label ? <Text style={styles.backLabel}>{label}</Text> : null}
     </View>
   );
 }
@@ -107,7 +125,9 @@ export function SwitchLine({ question, action, onPress, disabled }: { question: 
 const useStyles = themed((colors) => ({
   button: { minHeight: 52, flexDirection: 'row', gap: space.sm, paddingHorizontal: space.xl, paddingVertical: space.md, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill },
   compact: { minHeight: 48, alignSelf: 'flex-start', paddingLeft: space.lg, paddingRight: space.edge, paddingVertical: space.sm },
-  back: { alignSelf: 'flex-start' },
+  back: { flexDirection: 'row', alignItems: 'center', gap: space.sm },
+  backLabel: { ...text.body, flexShrink: 1, fontFamily: fonts.bold, color: colors.ink },
+  textButton: { minHeight: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: space.sm, paddingHorizontal: space.sm, borderRadius: radius.field },
   round: { width: 48, height: 48, borderRadius: radius.pill, alignItems: 'center', justifyContent: 'center' },
   primary: { backgroundColor: colors.primary },
   mint: { backgroundColor: colors.mint },

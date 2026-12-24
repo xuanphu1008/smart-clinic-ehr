@@ -24,6 +24,7 @@ Lựa chọn 2, người dùng duyệt ngày 2026-12-24 sau khi so hai màu trê
 | `primary`, `onPrimary` | `#0B5E57`, `#FFFFFF` | `#7FF0E3`, `#12201E` | Nút chính, ngày và giờ đang chọn |
 | `soft`, `onSoft` | `#D8F3EE`, `#084841` | `#17443F`, `#B9F6EE` | Nút phụ, mục đang chọn, trạng thái bình thường |
 | `deep`, `onDeep`, `onDeepMuted` | `#0E3B39`, `#FFFFFF`, `#C5D6D4` | `#12433F`, như bên sáng | Khối đậm |
+| `frost` | `rgba(255,255,255,0.14)` | như bên sáng | Nút phụ trên khối đậm |
 | `mint`, `onMint` | `#7FF0E3`, `#12201E` | như bên sáng | Nút trên khối đậm. Không đặt trên nền sáng |
 | `danger…`, `warn…` | như ADR-0004 | như ADR-0004 | Lỗi, dị ứng, hủy; cần chú ý |
 

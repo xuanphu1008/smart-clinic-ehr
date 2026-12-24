@@ -32,7 +32,7 @@ Sửa bảy điểm người dùng nêu: cỡ chữ, khoảng trắng, kiểu ch
 - Trang chủ: khối đậm có giờ, phòng, người khám, nút "Mở phiếu khám"; nút "Đặt lịch khám"; ô màu cho từng người. Khi chưa có lịch, khối đậm mời đặt lịch.
 - Lịch khám: danh sách dọc theo ngày, giờ ở cột trái.
 
-⛔ **Duyệt 1**: ảnh hai màn, sáng và tối, đặt cạnh bản cũ. Bước 1 và 2 xong ngày 2026-12-24, đang chờ duyệt.
+⛔ **Duyệt 1**: ảnh hai màn, sáng và tối, đặt cạnh bản cũ. Bước 1 và 2 xong và được duyệt ngày 2026-12-24.
 
 ### Bước 3. Đặt lịch
 - Chọn chuyên khoa: một danh sách.
@@ -40,7 +40,7 @@ Sửa bảy điểm người dùng nêu: cỡ chữ, khoảng trắng, kiểu ch
 - Chọn giờ: chỉ còn ngày và giờ, nút ở đáy ghi giờ đã chọn.
 - Màn mới `booking/ReviewScreen.tsx`: người khám, giờ, bác sĩ, phí, ghi chú gập lại, nút "Đặt lịch cho ...". Giữ nguyên xử lý lỗi, chặn bấm hai lần và rung như hiện nay. Nếu giờ vừa bị người khác đặt thì báo lỗi, quay về chọn giờ và giữ ghi chú.
 
-⛔ **Duyệt 2**: ảnh và video ngắn của luồng.
+⛔ **Duyệt 2**: ảnh và video ngắn của luồng. Bước 3 xong ngày 2026-12-24, đang chờ duyệt.
 
 ### Bước 4. Các màn còn lại
 Phiếu khám, hộp hủy, Sức khỏe, Gia đình, Cài đặt, đăng nhập, đăng ký.
