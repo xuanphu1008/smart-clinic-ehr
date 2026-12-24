@@ -684,6 +684,9 @@
   --text-number--line-height: 3.25rem;
   --text-number--font-weight: 600;
   --text-number--letter-spacing: -0.5px;
+  --text-board: clamp(5rem, 38cqi, 16rem);
+  --text-board--line-height: 1;
+  --text-board--font-weight: 600;
 }
 
 :root {

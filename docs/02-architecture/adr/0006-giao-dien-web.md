@@ -28,7 +28,7 @@ Lựa chọn 3.
 | Bề rộng | Cả màn | Tối đa 1024, biểu mẫu 576 | Tối đa 1280 |
 | Nút, ô nhập | 48 | 48 | Ô nhập và nút chính 48; nút trong dòng 40, vì dùng chuột và cần thấy nhiều dòng |
 | Điều hướng | Thanh tab ở đáy | Liên kết ở đầu trang; màn hẹp thì xuống hàng thứ hai | Như web bệnh nhân |
-| Nút teal đậm | Một nút mỗi màn | Một nút mỗi màn | Chỉ người kế tiếp của mỗi bác sĩ; người sau dùng teal nhạt, vẫn bấm được |
+| Nút teal đậm | Một nút mỗi màn | Một nút mỗi màn | Chỉ người kế tiếp của mỗi bác sĩ; người sau dùng nút viền, vẫn bấm được (teal nhạt trùng màu nhãn "Đã check-in" đứng cạnh) |
 | Thứ tự danh sách | Theo ngày | Theo ngày | Đang khám, chờ khám, xét nghiệm, chưa đến, rồi mới tới đã xong |
 | Chuyển động | Trượt, mờ | Chỉ đổi màu khi rê, nhấn; khung chờ | Như web bệnh nhân; danh sách tải lại 5 giây không có hiệu ứng |
 | Phòng chờ (TV) | | | Không có phần đầu trang, số đang gọi co theo bề rộng màn |

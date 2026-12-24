@@ -1,5 +1,13 @@
 import { expect, test, type Page } from '@playwright/test';
-import { type Account, createPatient, staff, STAFF } from './support/local-stack';
+import {
+  type Account,
+  createDoctorAccount,
+  createPatient,
+  readDatabase,
+  staff,
+  STAFF,
+  writeDatabase,
+} from './support/local-stack';
 
 const field = (page: Page, label: string) => page.getByLabel(label).filter({ visible: true });
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Điều hướng' });
@@ -60,4 +68,96 @@ test('nen doi theo che do sang toi cua may', async ({ page }) => {
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(244, 247, 246)');
   await page.emulateMedia({ colorScheme: 'dark' });
   await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(15, 22, 21)');
+});
+
+const randomCode = () => Math.random().toString(36).slice(2, 10).toUpperCase();
+
+async function createQueueDoctor(fullName: string) {
+  const account = await createDoctorAccount(fullName);
+  writeDatabase(
+    `insert into public.doctors (user_id, specialty_id, room_number)
+     values ('${account.id}', (select id from public.specialties order by code limit 1), 'P201')`,
+  );
+  const [{ id: doctorId }] = readDatabase(`select id from public.doctors where user_id = '${account.id}'`);
+  return { account, doctorId: doctorId as string };
+}
+
+function addAppointment(doctorId: string, patientName: string, status: string, queueNumber: number | null) {
+  writeDatabase(
+    `insert into public.family_profiles (owner_user_id, full_name, date_of_birth, gender, relationship, phone, created_by)
+     values (null, '${patientName}', '1985-01-01', 'MALE', 'other', '0933333399', (select id from public.users where role = 'admin' limit 1))`,
+  );
+  const bookingCode = randomCode();
+  writeDatabase(
+    `insert into public.appointments (booking_code, profile_id, doctor_id, appointment_date, slot_start_time, slot_end_time, status, queue_number)
+     values ('${bookingCode}', (select id from public.family_profiles where full_name = '${patientName}' limit 1), '${doctorId}',
+       (now() at time zone 'Asia/Ho_Chi_Minh')::date, '09:00', '09:30', '${status}', ${queueNumber ?? 'null'})`,
+  );
+  return bookingCode;
+}
+
+async function expectNoSidewaysScroll(page: Page) {
+  await expect
+    .poll(() => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth))
+    .toBeLessThanOrEqual(0);
+}
+
+test('le tan va bac si khong cuon ngang o man hep', async ({ browser }) => {
+  test.setTimeout(120_000);
+  await staff('admin');
+  const { account, doctorId } = await createQueueDoctor(`Bac Si Man Hep ${randomCode()}`);
+  const longName = `Benh Nhan ${randomCode().repeat(6)} Ten Rat Dai`;
+  addAppointment(doctorId, longName, 'IN_CONSULTATION', 1);
+  addAppointment(doctorId, `Cho Kham ${randomCode()}`, 'CHECKED_IN', 2);
+  addAppointment(doctorId, `Xet Nghiem ${randomCode()}`, 'TESTING', 3);
+  addAppointment(doctorId, `Da Xong ${randomCode()}`, 'COMPLETED', 4);
+  addAppointment(doctorId, `Da Dat ${randomCode()}`, 'CONFIRMED', null);
+
+  for (const [user, home] of [
+    [await staff('receptionist'), '/reception'],
+    [account, '/doctor'],
+  ] as const) {
+    const context = await browser.newContext({ viewport: { width: 375, height: 812 } });
+    const page = await context.newPage();
+    await login(page, user, home);
+    await expect(page.getByText(longName).first()).toBeVisible();
+    await expectNoSidewaysScroll(page);
+    await context.close();
+  }
+});
+
+test('tai lai dinh ky khong dong hop huy va khong mat chu dang go', async ({ page }) => {
+  test.setTimeout(90_000);
+  await staff('admin');
+  const { doctorId } = await createQueueDoctor(`Bac Si Tai Lai ${randomCode()}`);
+  const bookingCode = addAppointment(doctorId, `Benh Nhan Tai Lai ${randomCode()}`, 'CONFIRMED', null);
+
+  await login(page, await staff('receptionist'), '/reception');
+  await field(page, 'Mã phiếu khám').fill('AB12');
+  await page.locator('li').filter({ hasText: bookingCode }).getByRole('button', { name: 'Hủy' }).click();
+  await field(page, 'Lý do hủy').fill('Dang go do');
+  await page.waitForTimeout(11_000);
+
+  await expect(page.getByRole('alertdialog')).toBeVisible();
+  await expect(field(page, 'Lý do hủy')).toHaveValue('Dang go do');
+  await page.getByRole('button', { name: 'Giữ lại' }).click();
+  await expect(field(page, 'Mã phiếu khám')).toHaveValue('AB12');
+});
+
+test('hai bac si trung ten co hai muc rieng', async ({ page }) => {
+  test.setTimeout(90_000);
+  await staff('admin');
+  const fullName = `Bac Si Trung Ten ${randomCode()}`;
+  for (let index = 0; index < 2; index++) {
+    const { doctorId } = await createQueueDoctor(fullName);
+    addAppointment(doctorId, `Benh Nhan Trung Ten ${randomCode()}`, 'CHECKED_IN', 1);
+  }
+  const duplicateKeys: string[] = [];
+  page.on('console', (message) => {
+    if (message.text().includes('same key')) duplicateKeys.push(message.text());
+  });
+
+  await login(page, await staff('receptionist'), '/reception');
+  await expect(page.getByRole('heading', { level: 2, name: fullName, exact: true })).toHaveCount(2);
+  expect(duplicateKeys).toEqual([]);
 });

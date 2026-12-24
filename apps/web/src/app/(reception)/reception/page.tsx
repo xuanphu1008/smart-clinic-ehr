@@ -1,12 +1,10 @@
-import { fetchReceptionAppointments, todayInVietnam, type ReceptionAppointment } from "@smart-clinic/shared";
+import { fetchDoctors, fetchReceptionAppointments, todayInVietnam, type ReceptionAppointment } from "@smart-clinic/shared";
 import type { Metadata } from "next";
-import Link from "next/link";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { RefreshEvery } from "@/components/refresh-every";
 import { RowItem, RowList } from "@/components/row-list";
 import { StatusBadge } from "@/components/status-badge";
-import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth";
 import { formatTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
@@ -25,27 +23,104 @@ export default function Page({ searchParams }: PageProps<"/reception">) {
   );
 }
 
-function AppointmentRow({ appointment }: { appointment: ReceptionAppointment }) {
+const STATUS_ORDER: Record<ReceptionAppointment["status"], number> = {
+  IN_CONSULTATION: 0,
+  CHECKED_IN: 1,
+  TESTING: 2,
+  PENDING: 3,
+  CONFIRMED: 3,
+  COMPLETED: 4,
+  NO_SHOW: 4,
+  CANCELLED: 4,
+};
+
+function AppointmentRow({
+  appointment,
+  callVariant,
+  className,
+}: {
+  appointment: ReceptionAppointment;
+  callVariant?: "default" | "outline";
+  className?: string;
+}) {
   return (
-    <RowItem>
-      <span className="min-w-0 [overflow-wrap:anywhere]">
-        <span className="font-medium">
-          {appointment.queueNumber !== null ? `Số ${appointment.queueNumber} — ` : ""}
-          {appointment.profileFullName}
-        </span>
-        <br />
-        <span className="text-sm text-muted-foreground">
-          {formatTime(appointment.slotStartTime)} · {appointment.bookingCode}
-        </span>
+    <RowItem className={`justify-start ${className ?? ""}`}>
+      <span className="w-8 shrink-0 font-semibold tabular-nums">
+        {appointment.queueNumber !== null ? (
+          <>
+            <span className="sr-only">Số </span>
+            {appointment.queueNumber}
+          </>
+        ) : (
+          <span aria-hidden>–</span>
+        )}
       </span>
-      <span className="flex flex-wrap items-center gap-2">
+      <span className="w-12 shrink-0 tabular-nums">{formatTime(appointment.slotStartTime)}</span>
+      <span className="min-w-0 flex-1 basis-40 [overflow-wrap:anywhere]">
+        <span className="block font-medium">{appointment.profileFullName}</span>
+        <span className="block text-sm text-muted-foreground">{appointment.bookingCode}</span>
+      </span>
+      <span className="flex w-full flex-wrap items-center gap-1 sm:w-auto sm:gap-2">
         <StatusBadge status={appointment.status} />
-        {appointment.status === "CHECKED_IN" && <CallPatientButton appointmentId={appointment.id} />}
+        {appointment.status === "CHECKED_IN" && callVariant && (
+          <CallPatientButton appointmentId={appointment.id} variant={callVariant} />
+        )}
         {(appointment.status === "CONFIRMED" || appointment.status === "CHECKED_IN") && (
           <CancelAtDeskButton appointmentId={appointment.id} />
         )}
       </span>
     </RowItem>
+  );
+}
+
+function DoctorSection({
+  doctorId,
+  doctorFullName,
+  roomNumber,
+  appointments,
+}: {
+  doctorId: string;
+  doctorFullName: string;
+  roomNumber: string | null;
+  appointments: ReceptionAppointment[];
+}) {
+  const sorted = [...appointments].sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status]);
+  const active = sorted.filter((appointment) => STATUS_ORDER[appointment.status] < STATUS_ORDER.COMPLETED);
+  const done = sorted.filter((appointment) => STATUS_ORDER[appointment.status] === STATUS_ORDER.COMPLETED);
+  const waiting = active.filter((appointment) => appointment.status === "CHECKED_IN");
+  const headingId = `doctor-${doctorId}`;
+
+  return (
+    <section aria-labelledby={headingId} className="flex flex-col gap-2">
+      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <h2 id={headingId} className="text-xl font-semibold [overflow-wrap:anywhere]">
+          {doctorFullName}
+        </h2>
+        {roomNumber && <span className="text-sm text-muted-foreground">Phòng {roomNumber}</span>}
+        <span className="text-sm text-muted-foreground">
+          {waiting.length > 0 ? `${waiting.length} người chờ` : "Không có người chờ"}
+        </span>
+      </div>
+      <RowList>
+        {active.map((appointment) => (
+          <AppointmentRow
+            key={appointment.id}
+            appointment={appointment}
+            callVariant={appointment.id === waiting[0]?.id ? "default" : "outline"}
+          />
+        ))}
+      </RowList>
+      {done.length > 0 && (
+        <>
+          <h3 className="mt-2 text-sm font-medium text-muted-foreground">Đã xong</h3>
+          <RowList>
+            {done.map((appointment) => (
+              <AppointmentRow key={appointment.id} appointment={appointment} className="text-muted-foreground" />
+            ))}
+          </RowList>
+        </>
+      )}
+    </section>
   );
 }
 
@@ -58,49 +133,46 @@ async function ReceptionPage({
   const params = await searchParams;
   const code = typeof params.code === "string" ? params.code : undefined;
   const supabase = await createClient();
-  const appointments = await fetchReceptionAppointments(supabase, todayInVietnam());
+  const [appointments, doctors] = await Promise.all([
+    fetchReceptionAppointments(supabase, todayInVietnam()),
+    fetchDoctors(supabase),
+  ]);
 
-  const byDoctor = new Map<string, { doctorFullName: string; appointments: ReceptionAppointment[] }>();
+  const roomByDoctorId = new Map(doctors.map((doctor) => [doctor.id, doctor.roomNumber]));
+  const byDoctor = new Map<string, { doctorId: string; doctorFullName: string; appointments: ReceptionAppointment[] }>();
   for (const appointment of appointments) {
-    const group = byDoctor.get(appointment.doctorId) ?? { doctorFullName: appointment.doctorFullName, appointments: [] };
+    const { doctorId, doctorFullName } = appointment;
+    const group = byDoctor.get(doctorId) ?? { doctorId, doctorFullName, appointments: [] };
     group.appointments.push(appointment);
-    byDoctor.set(appointment.doctorId, group);
+    byDoctor.set(doctorId, group);
   }
+  const groups = [...byDoctor.values()].sort(
+    (a, b) => a.doctorFullName.localeCompare(b.doctorFullName, "vi") || a.doctorId.localeCompare(b.doctorId),
+  );
 
   return (
-    <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <RefreshEvery seconds={5} />
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-title">Cổng lễ tân</h1>
-        <div className="flex gap-2">
-          <Button asChild variant="outline">
-            <Link href="/reception/waiting-room">Màn hình phòng chờ</Link>
-          </Button>
-          <Button asChild>
-            <Link href="/reception/book">Đặt lịch</Link>
-          </Button>
+      <h1 className="text-title">Cổng lễ tân</h1>
+      <div className="grid grid-cols-1 gap-8 lg:grid-cols-[20rem_minmax(0,1fr)]">
+        <div className="flex flex-col gap-4 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:self-start lg:overflow-y-auto">
+          {code && (
+            <div role="status" className="rounded-lg bg-secondary p-3 text-secondary-foreground">
+              Đã đặt lịch, mã phiếu khám: <span className="font-semibold">{code}</span>
+            </div>
+          )}
+          <CheckInForm />
+        </div>
+        <div className="flex min-w-0 flex-col gap-8">
+          {groups.length === 0 ? (
+            <p className="text-sm text-muted-foreground">Hôm nay chưa có lịch hẹn nào.</p>
+          ) : (
+            groups.map((group) => (
+              <DoctorSection key={group.doctorId} {...group} roomNumber={roomByDoctorId.get(group.doctorId) ?? null} />
+            ))
+          )}
         </div>
       </div>
-      {code && (
-        <div role="status" className="rounded-lg bg-muted p-3">
-          Đã đặt lịch, mã phiếu khám: <span className="font-semibold">{code}</span>
-        </div>
-      )}
-      <CheckInForm />
-      {byDoctor.size === 0 ? (
-        <p className="text-sm text-muted-foreground">Hôm nay chưa có lịch hẹn nào.</p>
-      ) : (
-        [...byDoctor.values()].map((group) => (
-          <section key={group.doctorFullName} className="flex flex-col gap-2">
-            <h2 className="text-xl font-semibold">{group.doctorFullName}</h2>
-            <RowList>
-              {group.appointments.map((appointment) => (
-                <AppointmentRow key={appointment.id} appointment={appointment} />
-              ))}
-            </RowList>
-          </section>
-        ))
-      )}
     </div>
   );
 }
