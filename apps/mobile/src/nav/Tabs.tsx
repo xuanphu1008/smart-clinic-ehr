@@ -14,6 +14,7 @@ import { SpecialtyScreen } from '../booking/SpecialtyScreen';
 import { HealthScreen } from '../health/HealthScreen';
 import { HomeScreen } from '../home/HomeScreen';
 import { FamilyScreen } from '../profiles/FamilyScreen';
+import { AccessScreen } from '../settings/AccessScreen';
 import { SettingsScreen } from '../settings/SettingsScreen';
 import { fonts, motion, radius, space, text } from '../theme';
 import { themed, useColors } from '../themed';
@@ -31,6 +32,7 @@ export type RootParams = {
   Slots: { doctor: DoctorDirectoryEntry; again?: boolean; date?: string; start?: string; changing?: boolean; message?: string };
   Review: { doctor: DoctorDirectoryEntry; date: string; start: string; again?: boolean };
   Settings: undefined;
+  Access: undefined;
 };
 
 export type AppNavigation = CompositeNavigationProp<BottomTabNavigationProp<TabParams>, NativeStackNavigationProp<RootParams>>;
@@ -121,6 +123,7 @@ export function Tabs() {
         <Stack.Screen name="Slots" component={SlotScreen} />
         <Stack.Screen name="Review" component={ReviewScreen} />
         <Stack.Screen name="Settings" component={SettingsScreen} />
+        <Stack.Screen name="Access" component={AccessScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );

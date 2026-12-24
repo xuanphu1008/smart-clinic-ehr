@@ -1,7 +1,7 @@
 # Kế hoạch: Làm lại giao diện app bệnh nhân theo nguyên tắc thiết kế
 
 - **Ngày**: 2026-12-24
-- **Trạng thái**: đã duyệt (2026-12-24, nút chính teal đậm), xong cả 6 bước, chờ Duyệt 3
+- **Trạng thái**: đã duyệt (2026-12-24, nút chính teal đậm), xong cả 6 bước, người dùng đã duyệt cuối (Duyệt 3, 2026-12-24)
 - **Nhánh**: `feat/mobile-so-tay`. Commit cục bộ từng bước, không push, không gộp.
 - **Liên quan**: `../02-architecture/ui-ux-research.md` phần 1 đến 3; ADR-0004; FR về đặt lịch và hồ sơ gia đình
 - **Tạm dừng**: Bước 3 đến 7 của `2026-12-24-cai-dat-va-che-do-toi.md`, làm tiếp sau kế hoạch này

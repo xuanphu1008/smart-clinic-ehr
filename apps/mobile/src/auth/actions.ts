@@ -1,4 +1,5 @@
 import { type CurrentUser, fetchCurrentUser, loginSchema, POLICY_VERSION, registerSchema } from '@smart-clinic/shared';
+import { isAuthError } from '@supabase/supabase-js';
 import * as Crypto from 'expo-crypto';
 
 import { supabase } from '../lib/supabase';
@@ -8,6 +9,7 @@ const LOGIN_ERRORS: Partial<Record<string, string>> = {
   email_not_confirmed: 'Email chưa được xác nhận. Vui lòng kiểm tra hộp thư.',
 };
 const LOGIN_UNAVAILABLE = 'Không đăng nhập được lúc này. Vui lòng thử lại sau.';
+const SESSION_ENDED = 'Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.';
 const LOCKED = 'Tài khoản đã bị khóa. Vui lòng liên hệ phòng khám.';
 const NOT_PATIENT = 'Ứng dụng này dành cho bệnh nhân. Nhân viên phòng khám vui lòng dùng trang web.';
 export const INVALID_FIELDS = 'Vui lòng kiểm tra lại các ô được báo lỗi.';
@@ -60,6 +62,10 @@ export async function restore(): Promise<SignInResult | null> {
     return data.session ? await admit() : null;
   } catch (error) {
     console.warn(error);
+    if (isAuthError(error) && (error.status === 401 || error.status === 403 || error.name === 'AuthSessionMissingError')) {
+      await signOutLocal();
+      return { message: SESSION_ENDED };
+    }
     return { message: LOGIN_UNAVAILABLE };
   }
 }
