@@ -1,4 +1,14 @@
+import { Alert } from 'react-native';
+
 import { supabase } from '../lib/supabase';
+
+export async function signOutHere() {
+  const { error } = await supabase.auth.signOut({ scope: 'local' });
+  if (!error) return true;
+  console.warn(error);
+  Alert.alert('Chưa đăng xuất được', 'Vui lòng kiểm tra kết nối mạng rồi thử lại.');
+  return false;
+}
 
 export async function sendPasswordReset(email: string) {
   const { error } = await supabase.auth.resetPasswordForEmail(email);

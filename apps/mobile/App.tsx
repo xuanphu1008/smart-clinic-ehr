@@ -24,6 +24,8 @@ import { supabase } from './src/lib/supabase';
 import { Tabs } from './src/nav/Tabs';
 import { ProfilesProvider } from './src/profiles/ProfilesProvider';
 import { savedAppearance } from './src/settings/appearance';
+import { LockProvider } from './src/settings/LockProvider';
+import { PreferencesProvider } from './src/settings/PreferencesProvider';
 import { themed, useColors } from './src/themed';
 
 const TICK_MS = 600;
@@ -36,6 +38,7 @@ export default function App() {
   const [loaded] = useFonts({ BeVietnamPro_400Regular, BeVietnamPro_500Medium, BeVietnamPro_600SemiBold });
   const [phase, dispatch] = useReducer(nextPhase, 'booting');
   const [user, setUser] = useState<CurrentUser | null>(null);
+  const [restored, setRestored] = useState(false);
   const [notice, setNotice] = useState('');
   const [shakes, setShakes] = useState(0);
   const tick = useRef<ReturnType<typeof setTimeout>>(undefined);
@@ -43,6 +46,7 @@ export default function App() {
 
   function admit(next: CurrentUser) {
     setNotice('');
+    setRestored(false);
     setUser(next);
     Keyboard.dismiss();
     tick.current = setTimeout(() => dispatch('signedIn'), TICK_MS);
@@ -52,6 +56,7 @@ export default function App() {
   useEffect(() => {
     restore().then((result) => {
       if (result && 'user' in result) {
+        setRestored(true);
         setUser(result.user);
         dispatch('signedIn');
         return;
@@ -89,9 +94,13 @@ export default function App() {
       <StatusBar style="auto" />
       <View style={styles.root}>
         {phase === 'open' && user ? (
-          <ProfilesProvider key={user.id} user={user}>
-            <Tabs />
-          </ProfilesProvider>
+          <PreferencesProvider key={user.id} userId={user.id}>
+            <LockProvider restored={restored}>
+              <ProfilesProvider user={user}>
+                <Tabs />
+              </ProfilesProvider>
+            </LockProvider>
+          </PreferencesProvider>
         ) : phase === 'booting' ? (
           <ActivityIndicator accessibilityLabel="Đang mở ứng dụng" color={colors.ink} style={styles.fill} />
         ) : (

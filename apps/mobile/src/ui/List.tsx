@@ -1,5 +1,5 @@
 import { Children, Fragment, isValidElement, type ReactNode } from 'react';
-import { type AccessibilityRole, Text, View } from 'react-native';
+import { type AccessibilityRole, type AccessibilityState, Text, View } from 'react-native';
 
 import { fonts, radius, space, text } from '../theme';
 import { themed } from '../themed';
@@ -30,12 +30,13 @@ type ListRowProps = {
   accessibilityLabel?: string;
   accessibilityHint?: string;
   accessibilityRole?: AccessibilityRole;
+  accessibilityState?: AccessibilityState;
   accent?: boolean;
   large?: boolean;
   children?: ReactNode;
 };
 
-export function ListRow({ title, detail, leading, trailing, onPress, accessibilityLabel, accessibilityHint, accessibilityRole = 'button', accent, large, children }: ListRowProps) {
+export function ListRow({ title, detail, leading, trailing, onPress, accessibilityLabel, accessibilityHint, accessibilityRole = 'button', accessibilityState, accent, large, children }: ListRowProps) {
   const styles = useStyles();
   const content = (
     <>
@@ -50,7 +51,7 @@ export function ListRow({ title, detail, leading, trailing, onPress, accessibili
   );
 
   return onPress ? (
-    <PressScale still accessibilityRole={accessibilityRole} accessibilityLabel={accessibilityLabel} accessibilityHint={accessibilityHint} onPress={onPress} style={styles.row}>
+    <PressScale still accessibilityRole={accessibilityRole} accessibilityLabel={accessibilityLabel} accessibilityHint={accessibilityHint} accessibilityState={accessibilityState} onPress={onPress} style={styles.row}>
       {content}
     </PressScale>
   ) : (

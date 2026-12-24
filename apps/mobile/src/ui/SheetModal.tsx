@@ -4,6 +4,7 @@ import { AccessibilityInfo, KeyboardAvoidingView, Modal, View } from 'react-nati
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Sheet } from '../auth/Sheet';
+import { useLock } from '../settings/LockProvider';
 import { themed } from '../themed';
 
 export function useShake() {
@@ -21,6 +22,8 @@ export function useShake() {
 export function SheetModal({ shakes, onClose, children }: { shakes: number; onClose: () => void; children: ReactNode }) {
   const styles = useStyles();
   const insets = useSafeAreaInsets();
+  const { locked } = useLock();
+  if (locked) return null;
   return (
     <Modal transparent statusBarTranslucent navigationBarTranslucent animationType="fade" onRequestClose={onClose}>
       <KeyboardAvoidingView behavior="padding" style={styles.veil}>
