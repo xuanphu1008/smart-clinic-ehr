@@ -22,6 +22,7 @@ import { APPEARANCES, saveAppearance, savedAppearance } from './appearance';
 import { useLock } from './LockProvider';
 import type { LockAfter } from './preferences';
 import { usePreferences } from './PreferencesProvider';
+import { BlockedNotice, useReminderPermission } from './reminderPermission';
 
 const loadEmail = async () => (await supabase.auth.getSession()).data.session?.user.email;
 
@@ -46,6 +47,14 @@ export function SettingsScreen() {
   const [leaving, setLeaving] = useState(false);
   const [confirm, setConfirm] = useState<Omit<ConfirmProps, 'cancel' | 'onClose'> | null>(null);
   const [notice, setNotice] = useState('');
+  const permission = useReminderPermission();
+  const reminding = preferences.remindDay || preferences.remindHours;
+
+  async function toggleReminder(key: 'remindDay' | 'remindHours', on: boolean) {
+    if (!on) permission.forget();
+    else if (!(await permission.ask())) return;
+    update({ [key]: on });
+  }
 
   function ask(next: NonNullable<typeof confirm>) {
     setNotice('');
@@ -124,6 +133,13 @@ export function SettingsScreen() {
             saveAppearance(choice);
           }}
         />
+      </Section>
+      <Section title="Nhắc lịch khám">
+        {permission.refused || (reminding && !permission.allowed) ? <BlockedNotice /> : null}
+        <List inset={insetAfter(22)}>
+          <SwitchRow title="Trước 1 ngày" icon="bell" value={preferences.remindDay} onChange={(on) => toggleReminder('remindDay', on)} />
+          <SwitchRow title="Trước 2 giờ" icon="clock" value={preferences.remindHours} onChange={(on) => toggleReminder('remindHours', on)} />
+        </List>
       </Section>
       <Section title="Bảo mật">
         {lockNotice ? <Notice danger text={lockNotice} /> : null}

@@ -10,12 +10,16 @@ import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/useLoad';
 import type { AppNavigation, RootParams } from '../nav/Tabs';
 import { useProfiles } from '../profiles/ProfilesProvider';
+import { usePreferences } from '../settings/PreferencesProvider';
+import { BlockedNotice, useReminderPermission } from '../settings/reminderPermission';
+import { upcomingReminders } from '../settings/reminders';
 import { fonts, radius, space, text } from '../theme';
-import { themed } from '../themed';
+import { themed, useColors } from '../themed';
 import { Avatar } from '../ui/Avatar';
 import { BackButton, PrimaryButton, TextButton } from '../ui/buttons';
 import { Card, Screen } from '../ui/Card';
 import { EmptyState, LoadError } from '../ui/EmptyState';
+import { Icon } from '../ui/Icon';
 import { insetAfter, List, ListRow, ValueRow } from '../ui/List';
 import { Notice } from '../ui/Notice';
 import { Skeleton, SkeletonList } from '../ui/Skeleton';
@@ -29,7 +33,10 @@ const POLL_MS = 5000;
 const loadDoctors = () => fetchDoctors(supabase);
 
 export function TicketScreen() {
+  const colors = useColors();
   const styles = useStyles();
+  const { preferences, update } = usePreferences();
+  const permission = useReminderPermission();
   const { params } = useRoute<RouteProp<RootParams, 'Ticket'>>();
   const { navigate } = useNavigation<AppNavigation>();
   const { profiles, visits, failed, reload, select, toneOf } = useProfiles();
@@ -52,6 +59,20 @@ export function TicketScreen() {
     if (called && seen.current && seen.current !== visit.status) Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
     seen.current = visit?.status;
   }, [called, visit?.status]);
+
+  const offered =
+    !!params.notice &&
+    !!visit &&
+    !!patient?.isOwner &&
+    !preferences.remindDay &&
+    !preferences.remindHours &&
+    upcomingReminders({ visits: [visit], ownedIds: [visit.profileId], preferences: { remindDay: true, remindHours: true }, now: Date.now() }).length > 0;
+
+  async function remind() {
+    if (!(await permission.ask())) return;
+    update({ remindDay: true, remindHours: true });
+    setNotice('Đã bật nhắc lịch khám. Đổi trong Cài đặt.');
+  }
 
   function cancelled() {
     setNotice('Đã hủy lịch khám.');
@@ -100,6 +121,18 @@ export function TicketScreen() {
       top={<BackButton label="Phiếu khám" />}
     >
       {notice ? <Notice text={notice} /> : null}
+      {offered && permission.refused ? <BlockedNotice /> : null}
+      {offered && !permission.refused ? (
+        <List inset={insetAfter(22)}>
+          <ListRow
+            title="Nhắc tôi trước giờ khám"
+            detail="Trước 1 ngày và trước 2 giờ"
+            leading={<Icon name="bell" color={colors.ink} size={22} />}
+            trailing={<Icon name="next" color={colors.muted} />}
+            onPress={remind}
+          />
+        </List>
+      ) : null}
       {failed ? <LoadError message="Không cập nhật được phiếu khám." onRetry={reload} /> : null}
       {!visits && !failed ? (
         <>

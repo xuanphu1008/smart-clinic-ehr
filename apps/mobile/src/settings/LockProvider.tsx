@@ -11,7 +11,11 @@ export type Authenticate = (promptMessage: string) => Promise<boolean | 'unavail
 
 const NO_SCREEN_LOCK: LocalAuthenticationError[] = ['not_enrolled', 'passcode_not_set', 'not_available'];
 
-const LockContext = createContext<{ locked: boolean; authenticate: Authenticate } | null>(null);
+type Hold = <T>(run: () => Promise<T>) => Promise<T>;
+
+const HELD_MS = 60_000;
+
+const LockContext = createContext<{ locked: boolean; authenticate: Authenticate; hold: Hold } | null>(null);
 
 export function useLock() {
   const value = useContext(LockContext);
@@ -76,6 +80,21 @@ export function LockProvider({ restored, children }: { restored: boolean; childr
     [settle],
   );
 
+  const hold = useCallback(
+    async <T,>(run: () => Promise<T>) => {
+      if (asking.current) return run();
+      asking.current = true;
+      try {
+        return await run();
+      } finally {
+        if (leftAt.current !== null && Date.now() - leftAt.current < HELD_MS) leftAt.current = null;
+        asking.current = false;
+        if (AppState.currentState === 'active') settle();
+      }
+    },
+    [settle],
+  );
+
   useEffect(() => {
     if (!preferences.hide) return;
     const ios = Platform.OS === 'ios';
@@ -85,7 +104,7 @@ export function LockProvider({ restored, children }: { restored: boolean; childr
     };
   }, [preferences.hide]);
 
-  const value = useMemo(() => ({ locked, authenticate }), [locked, authenticate]);
+  const value = useMemo(() => ({ locked, authenticate, hold }), [locked, authenticate, hold]);
 
   return (
     <LockContext.Provider value={value}>

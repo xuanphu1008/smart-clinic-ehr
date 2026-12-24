@@ -25,6 +25,7 @@
       "expo-font",
       "@react-native-community/datetimepicker",
       "expo-secure-store",
+      ["expo-notifications", { "enableRemoteNotifications": false }],
       ["expo-local-authentication", { "faceIDPermission": "Dùng Face ID để mở khóa ứng dụng." }]
     ]
   }

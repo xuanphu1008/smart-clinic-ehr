@@ -5,9 +5,10 @@
 **Tên đề tài:** Xây dựng hệ thống đặt khám thông minh và quản lý hồ sơ sức khỏe điện tử đa nền tảng tích hợp trí tuệ nhân tạo  
 **Đơn vị thực hiện:** Khoa Công nghệ Thông tin - Trường Đại học Tài nguyên và Môi trường Hà Nội (HUNRE)  
 **Thời gian thực hiện:** Tháng 11/2026 – Tháng 02/2027  
-**Phiên bản tài liệu:** 2.2 (2026-12-13, **đã chốt**; thay đổi sau này phải qua kế hoạch được duyệt và ghi lịch sử)
+**Phiên bản tài liệu:** 2.3 (2026-12-24, **đã chốt**; thay đổi sau này phải qua kế hoạch được duyệt và ghi lịch sử)
 
 > **Lịch sử thay đổi**
+> - 2.3 (2026-12-24): theo kế hoạch Cài đặt và chế độ tối đã duyệt: thêm FR-01.5 (cài đặt và bảo vệ ứng dụng di động) và FR-02.4 (nhắc lịch khám trên máy).
 > - 2.2 (2026-12-13): theo kế hoạch Phase 3 đã duyệt (quyết định M14): FR-01.1 ghi đăng ký bằng email (bỏ "số điện thoại").
 > - 2.1 (2026-12-13): theo kế hoạch Phase 2 đã duyệt (quyết định L1): mục 5 chuyển `blood_type` khỏi `family_profiles` sang bảng mới số 30 `profile_health_info`, kèm chiều cao, cân nặng mà FR-01.2 yêu cầu.
 > - 2.0 (2026-12-12): **chốt SRS** sau khi chốt luồng 5: kho tri thức (FR-05.3, API 6.5), trợ lý RAG (AI-03, API 6.4), phân luồng triệu chứng (AI-02, API 6.2), thống kê quản trị (FR-05.4); `gemini-3.5-flash-lite` cho lý do phân luồng và diễn giải cảnh báo; bỏ OCR thẻ BHYT/CCCD khỏi AI-01; thêm bảng `triage_red_flag_rules`.
@@ -79,6 +80,7 @@ Hệ thống tổ chức theo mô hình **Monorepo**, tách biệt rõ ràng gi�
 - **FR-01.2 Quản lý đa hồ sơ thành viên (Multi-profile EHR):** Một tài khoản chính có thể tạo nhiều hồ sơ phụ (bản thân, con nhỏ, cha mẹ lớn tuổi) với đầy đủ thông tin hành chính, nhóm máu, chiều cao, cân nặng, tiền sử dị ứng thuốc/thức ăn và bệnh lý nền mạn tính. Người thân có điện thoại riêng tạo tài khoản riêng và được tài khoản chính liên kết vào đúng hồ sơ của họ; người thân chỉ xem và nhận thông báo của hồ sơ đó. Tài khoản chính thu hồi liên kết bất cứ lúc nào.
 - **FR-01.3 Dòng thời gian y tế tập trung (Medical Timeline):** Hiển thị toàn bộ lịch sử khám bệnh, kết quả xét nghiệm, đơn thuốc và tài liệu số hóa của từng thành viên theo trình tự thời gian.
 - **FR-01.4 Chia sẻ hồ sơ an toàn:** Tạo mã QR hoặc liên kết chia sẻ tạm thời (có thời hạn 30 phút hoặc 24 giờ) để bác sĩ tuyến ngoài xem nhanh tóm tắt tiền sử dị ứng và đơn thuốc đang dùng.
+- **FR-01.5 Cài đặt và bảo vệ ứng dụng di động:** Người dùng chọn nền sáng, tối hoặc theo máy; đổi mật khẩu qua email; đăng xuất khỏi các thiết bị khác; xem và thu hồi quyền xem của từng hồ sơ mình làm chủ. Có thể bật khóa ứng dụng bằng vân tay, khuôn mặt hoặc mã khóa của máy, và ẩn nội dung khi chuyển ứng dụng. Khóa và ẩn nội dung mặc định tắt. Lựa chọn lưu trên máy.
 - **Tiêu chí hoàn thành (`Done When`):**
   - Tài khoản `patient` tạo được ít nhất 3 hồ sơ thành viên khác nhau; chuyển đổi qua lại giữa các hồ sơ cập nhật đúng dữ liệu tương ứng.
   - Kiểm thử RLS xác nhận người dùng A không thể truy vấn được dữ liệu hồ sơ của người dùng B qua API.
@@ -87,6 +89,7 @@ Hệ thống tổ chức theo mô hình **Monorepo**, tách biệt rõ ràng gi�
 - **FR-02.1 Đặt lịch khám đa kênh:** Bệnh nhân chọn hồ sơ thành viên cần khám, chọn chuyên khoa (hoặc nhận gợi ý từ AI phân luồng triệu chứng), chọn bác sĩ, ngày khám và khung giờ còn trống.
 - **FR-02.2 Chống trùng lịch (Concurrency Control):** Ràng buộc ở tầng cơ sở dữ liệu đảm bảo một khung giờ của một bác sĩ không vượt quá số lượng tiếp nhận tối đa (hàm đặt lịch khóa theo slot trong giao dịch rồi đếm lại). Quy tắc đặt: đặt xong là `CONFIRMED`; đặt trước tối đa 30 ngày; một hồ sơ không có hai lịch hiệu lực cùng bác sĩ trong một ngày, cũng không có hai lịch hiệu lực trùng giờ; chỉ chủ hồ sơ hoặc lễ tân đặt; bệnh nhân tự hủy được đến 2 giờ trước giờ hẹn. Lịch không đến được chuyển `NO_SHOW` cuối ngày.
 - **FR-02.3 Check-in & Hàng đợi thời gian thực:** Sinh mã QR cho mỗi phiếu đặt khám. Khi bệnh nhân đến phòng khám, lễ tân quét mã check-in; hệ thống cấp số thứ tự theo thứ tự check-in (riêng từng bác sĩ, từng ngày) và đẩy cập nhật trạng thái (`CHECKED_IN` -> `IN_CONSULTATION` -> `TESTING` -> `COMPLETED`) lên màn hình phòng chờ và ứng dụng di động qua Supabase Realtime.
+- **FR-02.4 Nhắc lịch khám:** Ứng dụng di động nhắc trước giờ hẹn 1 ngày và 2 giờ bằng thông báo cục bộ, cho lịch `CONFIRMED` của các hồ sơ mà người dùng làm chủ. Mặc định tắt; chỉ xin quyền thông báo khi người dùng bật. Nội dung thông báo không có tên người, chuyên khoa hay bác sĩ.
 - **Tiêu chí hoàn thành (`Done When`):**
   - Hai yêu cầu đặt cùng một slot cuối cùng đồng thời chỉ có 1 yêu cầu thành công, yêu cầu còn lại nhận thông báo chọn giờ khác.
   - Lễ tân bấm chuyển trạng thái khám trên Web, ứng dụng di động (React Native/Expo) của bệnh nhân nhận thông báo và cập nhật số thứ tự trong vòng dưới 2 giây.

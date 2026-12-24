@@ -8,7 +8,7 @@
 | ponytail, context-mode | Chờ người dùng tự cài bằng `/plugin` | n/a | `../90-decisions-pending.md` |
 | Git cục bộ (nhánh `main`, `.gitignore`) | Xong (2026-12-12) | n/a | Chưa có GitHub, xem `../90-decisions-pending.md` |
 | Khung thư mục theo thành phần (`apps/`, `backend/modules/`...) | Xong (2026-12-12), đã thay bằng cấu trúc ở dòng "Chỉnh cấu trúc thư mục"; từ Phase 1 `apps/`, `packages/`, `supabase/` đã có mã | n/a | `../02-architecture/repository-structure.md`; module là giả định, chỉnh khi có đặc tả |
-| Đặc tả yêu cầu | **Đã chốt SRS 2.0** (2026-12-12); bản 2.1 theo kế hoạch Phase 2, bản 2.2 theo kế hoạch Phase 3 (2026-12-13) | | `../sources/tai-lieu-dac-ta-yeu-cau-he-thong.md` |
+| Đặc tả yêu cầu | **Đã chốt SRS 2.0** (2026-12-12); bản 2.1 theo kế hoạch Phase 2, bản 2.2 theo kế hoạch Phase 3 (2026-12-13), bản 2.3 theo kế hoạch Cài đặt (2026-12-24) | | `../sources/tai-lieu-dac-ta-yeu-cau-he-thong.md` |
 | Chốt tech stack | Xong (2026-12-12): Next.js, React Native + Expo, Supabase, FastAPI | n/a | `../02-architecture/adr/0001-tech-stack.md` |
 | Nơi đặt logic nghiệp vụ | Xong (2026-12-12) | n/a | `../02-architecture/adr/0002-business-logic-placement.md` |
 | Skill vercel-labs (4 skill) | Xong (2026-12-12), đã nằm trong `.claude/skills/` | n/a | `.claude/skills/SOURCES.md` |

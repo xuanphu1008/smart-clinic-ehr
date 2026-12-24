@@ -1,7 +1,8 @@
 import { type BottomTabNavigationProp, createBottomTabNavigator } from '@react-navigation/bottom-tabs';
-import { type CompositeNavigationProp, DefaultTheme, NavigationContainer, type NavigatorScreenParams } from '@react-navigation/native';
+import { type CompositeNavigationProp, DefaultTheme, NavigationContainer, type NavigatorScreenParams, useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { DoctorDirectoryEntry, Specialty } from '@smart-clinic/shared';
+import { clearLastNotificationResponse, useLastNotificationResponse } from 'expo-notifications';
 import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -69,6 +70,16 @@ function TabIcon({ name, active }: { name: IconName; active: boolean }) {
 function TabBar() {
   const styles = useStyles();
   const { bottom } = useSafeAreaInsets();
+  const { navigate } = useNavigation<AppNavigation>();
+  const response = useLastNotificationResponse();
+
+  useEffect(() => {
+    const appointmentId = response?.notification.request.content.data?.appointmentId;
+    if (typeof appointmentId !== 'string') return;
+    clearLastNotificationResponse();
+    navigate('Ticket', { appointmentId });
+  }, [response, navigate]);
+
   return (
     <Tab.Navigator
       screenOptions={({ route, navigation }) => {
@@ -117,7 +128,7 @@ export function Tabs() {
     <NavigationContainer theme={theme}>
       <Stack.Navigator screenOptions={{ headerShown: false, animation: reduced ? 'fade' : 'ios_from_right' }}>
         <Stack.Screen name="Main" component={TabBar} />
-        <Stack.Screen name="Ticket" component={TicketScreen} />
+        <Stack.Screen name="Ticket" component={TicketScreen} getId={({ params }) => params.appointmentId} />
         <Stack.Screen name="Specialties" component={SpecialtyScreen} />
         <Stack.Screen name="Doctors" component={DoctorScreen} />
         <Stack.Screen name="Slots" component={SlotScreen} />

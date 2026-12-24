@@ -25,7 +25,9 @@ import { Tabs } from './src/nav/Tabs';
 import { ProfilesProvider } from './src/profiles/ProfilesProvider';
 import { savedAppearance } from './src/settings/appearance';
 import { LockProvider } from './src/settings/LockProvider';
+import { clearReminders } from './src/settings/notifications';
 import { PreferencesProvider } from './src/settings/PreferencesProvider';
+import { ReminderSync } from './src/settings/ReminderSync';
 import { themed, useColors } from './src/themed';
 
 const TICK_MS = 600;
@@ -63,9 +65,16 @@ export default function App() {
       }
       setNotice(result?.message ?? '');
       dispatch('noSession');
+      if (!result) {
+        supabase.auth.getSession().then(({ data, error }) => {
+          if (!data.session && !error) void clearReminders();
+        });
+      }
     });
     const { data } = supabase.auth.onAuthStateChange((event) => {
-      if (event === 'SIGNED_OUT') dispatch('logout');
+      if (event !== 'SIGNED_OUT') return;
+      dispatch('logout');
+      void clearReminders();
     });
     return () => {
       data.subscription.unsubscribe();
@@ -97,6 +106,7 @@ export default function App() {
           <PreferencesProvider key={user.id} userId={user.id}>
             <LockProvider restored={restored}>
               <ProfilesProvider user={user}>
+                <ReminderSync />
                 <Tabs />
               </ProfilesProvider>
             </LockProvider>

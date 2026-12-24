@@ -84,6 +84,13 @@ Theo ADR-0002 phần bổ sung:
 2. `pg_cron` mỗi phút dùng `pg_net` gọi Edge Function `process-notification-outbox`, gửi header `x-cron-secret` lấy từ Vault (không dùng khóa quản trị của dự án).
 3. Edge Function kiểm tra `x-cron-secret`, gửi qua Expo Push Service tới token của chủ hồ sơ và thành viên `ACTIVE`, đánh dấu đã gửi, vô hiệu token không còn đăng ký.
 
+### 7.1. Nhắc lịch khám trên máy (FR-02.4, bổ sung 2026-12-24)
+1. Mặc định tắt. Người dùng bật ở Cài đặt, hoặc ở dòng mời trên phiếu vừa đặt; lúc đó ứng dụng mới xin quyền thông báo. Từ chối quyền thì mục nhắc vẫn tắt và có nút mở cài đặt của máy.
+2. Mốc nhắc: 24 giờ và 2 giờ trước giờ hẹn, theo giờ Việt Nam. Mốc đã qua thì bỏ.
+3. Chỉ tính lịch `CONFIRMED` của hồ sơ mình làm chủ. Danh sách lịch đổi thì ứng dụng xóa hết lời nhắc cũ và đặt lại. Đăng xuất thì xóa hết.
+4. Nội dung chỉ có giờ và ngày. Bấm vào thì mở đúng phiếu, sau khi mở khóa nếu ứng dụng đang khóa.
+5. Giới hạn: lịch bị hủy ở nơi khác khi ứng dụng chưa mở lại thì lời nhắc cũ vẫn hiện; phiếu mở ra cho thấy trạng thái mới. Hết khi có thông báo đẩy ở mục 7.
+
 ## 8. Quản trị lịch làm việc (FR-05.2)
 - Thêm hoặc sửa ca: hàm kiểm tra không chồng giờ với ca khác của cùng bác sĩ cùng thứ; thời lượng slot 15, 20 hoặc 30 phút.
 - Sửa ca khi đã có lịch hẹn trong tương lai thuộc ca đó: không cho giảm `max_patients_per_slot` xuống dưới số đã đặt, không cho đổi giờ làm lịch cũ rơi ra ngoài ca.
@@ -103,6 +110,7 @@ Theo ADR-0002 phần bổ sung:
 | 8 | Màn hình phòng chờ | Trang trong `(reception)`, tài khoản lễ tân, chỉ số thứ tự và phòng |
 | 9 | Thành viên liên kết đặt lịch | Không |
 | 10 | Ngày nghỉ đột xuất khi đã có lịch | Chặn, trừ khi quản trị viên xác nhận hủy hàng loạt kèm thông báo |
+| 11 | Nhắc lịch khám (2026-12-24) | Thông báo cục bộ trước 1 ngày và 2 giờ, mặc định tắt, không có tên người hay chuyên khoa |
 
 Các hằng số (2 giờ, 30 ngày) đặt trong hàm CSDL, không làm màn hình cấu hình (giữ phạm vi đồ án).
 
