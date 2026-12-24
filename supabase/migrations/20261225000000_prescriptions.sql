@@ -140,7 +140,7 @@ create trigger prescription_items_guard
 before insert or update or delete on public.prescription_items
 for each row execute function private.guard_prescription_item();
 
-create function private.evaluate_prescription_safety(p_profile_id uuid, p_drug_ids uuid[], p_exclude_record_id uuid default null) returns jsonb
+create function private.evaluate_prescription_safety(p_profile_id uuid, p_drug_ids uuid[], p_record_id uuid default null) returns jsonb
 language sql
 stable
 security definer
@@ -154,7 +154,7 @@ as $$
       and p.profile_id = p_profile_id
       and p.status = 'ACTIVE'
       and p.end_date >= (now() at time zone 'Asia/Ho_Chi_Minh')::date
-      and (p_exclude_record_id is null or p.medical_record_id is distinct from p_exclude_record_id)
+      and (p_record_id is null or p.medical_record_id is distinct from p_record_id)
   ),
   units as (
     select d.id as drug_id, d.brand_name || ' ' || d.strength as name, false as existing
@@ -192,6 +192,16 @@ as $$
     select c.id, c.icd10_code, c.condition_text, c.created_at
     from public.profile_conditions c
     where cardinality(p_drug_ids) > 0 and c.profile_id = p_profile_id and c.deleted_at is null
+    union all
+    select null::uuid, i.code, i.code || ' ' || i.name_vi, null::timestamptz
+    from public.medical_records m
+    cross join lateral unnest(array_prepend(m.icd10_code, m.secondary_icd10_codes)) as u(code)
+    join public.icd10_codes i on i.code = u.code
+    where cardinality(p_drug_ids) > 0 and m.id = p_record_id and m.profile_id = p_profile_id
+      and not exists (
+        select 1 from public.profile_conditions c
+        where c.profile_id = p_profile_id and c.deleted_at is null and c.icd10_code = i.code
+      )
   ),
   found_warnings as (
     select 'DUPLICATE_INGREDIENT' as type, 'MODERATE'::public.warning_severity as severity,
@@ -275,6 +285,19 @@ as $$
     'notices', (
       select coalesce(jsonb_agg(n.body order by n.rank, n.created_at, n.sort_text), '[]'::jsonb)
       from notices n
+    ),
+    'high_signature', (
+      select md5(string_agg(h.item, ',' order by h.item))
+      from (
+        select distinct jsonb_build_array(
+          w.type,
+          (select jsonb_agg(d.id order by d.id) from unnest(w.drug_ids) as d(id)),
+          (select jsonb_agg(g.name order by g.name) from unnest(w.ingredients) as g(name)),
+          w.subject
+        )::text as item
+        from warnings w
+        where w.severity = 'HIGH'
+      ) h
     ),
     'checked_at', now()
   );
@@ -589,6 +612,7 @@ begin
             'id', i.id,
             'drug_id', i.drug_id,
             'drug_name', i.drug_name_raw,
+            'is_active', coalesce(d.is_active, false),
             'dosage_form', d.dosage_form,
             'route', d.route,
             'ingredients', array(
@@ -616,6 +640,25 @@ begin
       where p.medical_record_id = v_record.id and p.status <> 'CANCELLED'
       order by (p.status = 'DRAFT'), p.created_at desc
       limit 1
+    ),
+    'cancelled_prescriptions', (
+      select coalesce(jsonb_agg(jsonb_build_object(
+        'id', p.id,
+        'prescription_code', p.prescription_code,
+        'signed_at', p.signed_at,
+        'cancelled_reason', p.cancelled_reason,
+        'items', (
+          select coalesce(jsonb_agg(jsonb_build_object(
+            'drug_name', i.drug_name_raw,
+            'dose_quantity', i.dose_quantity,
+            'dose_unit', i.dose_unit
+          ) order by i.position), '[]'::jsonb)
+          from public.prescription_items i
+          where i.prescription_id = p.id
+        )
+      ) order by p.signed_at desc, p.created_at desc, p.id), '[]'::jsonb)
+      from public.prescriptions p
+      where p.medical_record_id = v_record.id and p.status = 'CANCELLED'
     )
   );
 end;

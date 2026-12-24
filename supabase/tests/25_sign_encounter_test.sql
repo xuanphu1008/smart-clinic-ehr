@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(147);
+select plan(198);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"FEMALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -115,7 +115,7 @@ update public.users set is_active = false where id = '44444444-4444-4444-4444-44
 select throws_ok(q,'P0001','NOT_TREATING_DOCTOR','locked doctor: ' || name) from calls;
 update public.users set is_active = true where id = '44444444-4444-4444-4444-444444444444';
 
-select set_config('test.res', public.sign_encounter(pg_temp.a('main'), '  SECRET-OVERRIDE  ')::text, true);
+select set_config('test.res', public.sign_encounter(pg_temp.a('main'), '  SECRET-OVERRIDE  ', public.check_prescription_safety(pg_temp.a('main'), array[pg_temp.d('Coumadin'), pg_temp.d('Aspirin')])->>'high_signature')::text, true);
 select is(current_setting('test.res')::jsonb->>'max_severity','HIGH','sign: max severity');
 select is(current_setting('test.res')::jsonb->>'prescription_id',pg_temp.rxid('main')::text,'sign: prescription id');
 select is((current_setting('test.res')::jsonb->>'signed_at')::timestamptz,now(),'sign: signed_at');
@@ -314,9 +314,127 @@ update public.users set is_active = false where id = '44444444-4444-4444-4444-44
 select throws_ok(q,'P0001','PROFILE_NOT_FOUND','locked doctor: ' || name) from calls;
 
 select is(has_function_privilege('authenticated', f, 'execute'), false, 'grants: authenticated cannot execute ' || f)
-from unnest(array['private.generate_medication_logs(uuid)','private.issue_prescription(uuid,uuid,text)','private.lock_issued_prescription(uuid,text)','private.cancel_issued_prescription(public.prescriptions,text)','private.create_draft_prescription(public.medical_records,uuid)','private.insert_prescription_items(uuid,jsonb)','private.build_profile_health(uuid)']) f;
+from unnest(array['private.generate_medication_logs(uuid)','private.issue_prescription(uuid,uuid,text,text)','private.lock_issued_prescription(uuid,text)','private.cancel_issued_prescription(public.prescriptions,text)','private.create_draft_prescription(public.medical_records,uuid)','private.insert_prescription_items(uuid,jsonb)','private.build_profile_health(uuid)']) f;
 select is((select count(*)::int from public.audit_logs where coalesce(metadata,'{}'::jsonb)::text ~* 'SECRET|Coumadin|Panadol|T25'),0,'audit: no clinical content');
 select is((select count(*)::int from public.notification_outbox where payload::text ~* 'SECRET|Coumadin|Panadol|T25'),0,'outbox: no clinical content');
+
+update public.users set is_active = true where id = '44444444-4444-4444-4444-444444444444';
+insert into public.icd10_codes (code, name_vi) values ('K25.9','Loet da day') on conflict (code) do nothing;
+create function pg_temp.safety(k text, variadic p text[]) returns jsonb language sql as
+  'select public.check_prescription_safety(pg_temp.a(k), (select array_agg(pg_temp.d(n) order by o) from unnest(p) with ordinality x(n, o)))';
+create function pg_temp.sig(k text, variadic p text[]) returns text language sql as
+  'select pg_temp.safety(k, variadic p)->>''high_signature''';
+create function pg_temp.cond(r jsonb) returns text language sql as
+  'select coalesce(string_agg(concat_ws('':'', e->>''severity'', e->>''subject''), '' | ''), '''') from jsonb_array_elements(r->''warnings'') e where e->>''type'' = ''CONDITION''';
+select set_config('test.k25', 'K25.9 ' || (select name_vi from public.icd10_codes where code = 'K25.9'), true);
+
+select pg_temp.enc('dx1');
+select public.save_diagnosis(pg_temp.a('dx1'), p_icd10_code => 'K25.9');
+select is(pg_temp.cond(public.save_prescription_draft(pg_temp.a('dx1'), pg_temp.items(3, 'Brufen'))), 'HIGH:' || current_setting('test.k25'), 'diagnosis: primary code checked');
+select is(pg_temp.safety('dx1','Brufen')->'notices', '[]'::jsonb, 'diagnosis: no text-only notice');
+select pg_temp.fails(format('select public.sign_encounter(%L)', pg_temp.a('dx1')), 'OVERRIDE_REASON_REQUIRED', 'diagnosis: primary code blocks signing');
+select pg_temp.fails(format('select public.sign_encounter(%L, ''ly do'')', pg_temp.a('dx1')), 'SAFETY_WARNINGS_CHANGED', 'signature: missing');
+select pg_temp.fails(format('select public.sign_encounter(%L, ''ly do'', ''abc'')', pg_temp.a('dx1')), 'SAFETY_WARNINGS_CHANGED', 'signature: wrong');
+select lives_ok(format('select public.sign_encounter(%L, ''ly do'', %L)', pg_temp.a('dx1'), pg_temp.sig('dx1','Brufen')), 'signature: current one signs');
+select is((select safety_check_result->>'high_signature' from public.prescriptions where id = pg_temp.rxid('dx1')) ~ '^[0-9a-f]{32}$', true, 'signature: stored in snapshot');
+
+select pg_temp.enc('dx5', 'dx1');
+select pg_temp.dx('dx5');
+select is(pg_temp.cond(pg_temp.safety('dx5','Brufen')), '', 'diagnosis: earlier encounter not counted');
+
+select pg_temp.enc('dx2');
+select public.save_diagnosis(pg_temp.a('dx2'), p_icd10_code => 'T25A', p_secondary_icd10_codes => array['K25.9']);
+select pg_temp.rx('dx2', 3, 'Brufen');
+select is(pg_temp.cond(pg_temp.safety('dx2','Brufen')), 'HIGH:' || current_setting('test.k25'), 'diagnosis: secondary code checked');
+select pg_temp.fails(format('select public.sign_encounter(%L)', pg_temp.a('dx2')), 'OVERRIDE_REASON_REQUIRED', 'diagnosis: secondary code blocks signing');
+
+select pg_temp.enc('dx3');
+select public.record_doctor_condition(pg_temp.a('dx3'), 'Loet cu', 'K25.9');
+select public.save_diagnosis(pg_temp.a('dx3'), p_icd10_code => 'K25.9');
+select is(pg_temp.cond(pg_temp.safety('dx3','Brufen')), 'HIGH:Loet cu', 'diagnosis: code already in profile reported once');
+
+select pg_temp.enc('dx4');
+select pg_temp.dx('dx4');
+select pg_temp.rx('dx4', 3, 'Brufen');
+select is(pg_temp.sig('dx4','Brufen'), null, 'signature: null without HIGH');
+select public.save_diagnosis(pg_temp.a('dx4'), p_icd10_code => 'K25.9');
+select pg_temp.fails(format('select public.sign_encounter(%L)', pg_temp.a('dx4')), 'OVERRIDE_REASON_REQUIRED', 'diagnosis: recomputed at signing');
+
+select pg_temp.enc('race');
+insert into public.profile_allergies (profile_id, ingredient_id, allergen_text, source, recorded_by)
+values (pg_temp.profile('race'), (select id from public.active_ingredients where name='acetylsalicylic acid'), 'Aspirin', 'SELF_REPORTED', '11111111-1111-1111-1111-111111111111');
+select pg_temp.dx('race');
+select pg_temp.rx('race', 3, 'Aspirin');
+select set_config('test.sig1', pg_temp.sig('race','Aspirin'), true);
+insert into public.appointments (id, booking_code, profile_id, doctor_id, appointment_date, slot_start_time, slot_end_time, status, queue_number)
+values ('c0000000-0000-0000-0000-000000000001', 'SG-D2', pg_temp.profile('race'), '88888888-8888-8888-8888-888888888888', (now() at time zone 'Asia/Ho_Chi_Minh')::date, '09:00', '09:15', 'CHECKED_IN', 1);
+set local request.jwt.claims = '{"sub":"99999999-9999-9999-9999-999999999999","role":"authenticated","user_role":"doctor"}';
+select public.call_patient('c0000000-0000-0000-0000-000000000001');
+select public.save_diagnosis('c0000000-0000-0000-0000-000000000001', p_icd10_code => 'T25A');
+select public.save_prescription_draft('c0000000-0000-0000-0000-000000000001', pg_temp.items(3, 'Coumadin'));
+select public.sign_encounter('c0000000-0000-0000-0000-000000000001');
+set local request.jwt.claims = '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated","user_role":"doctor"}';
+select pg_temp.fails(format('select public.sign_encounter(%L, ''ly do'', %L)', pg_temp.a('race'), current_setting('test.sig1')), 'SAFETY_WARNINGS_CHANGED', 'review: new HIGH after the doctor looked');
+select isnt(pg_temp.sig('race','Aspirin'), current_setting('test.sig1'), 'review: signature changed');
+select lives_ok(format('select public.sign_encounter(%L, ''ly do'', %L)', pg_temp.a('race'), pg_temp.sig('race','Aspirin')), 'review: new signature signs');
+
+select pg_temp.enc('sig');
+insert into public.profile_allergies (profile_id, ingredient_id, allergen_text, source, recorded_by)
+values (pg_temp.profile('sig'), (select id from public.active_ingredients where name='amoxicillin'), 'amox', 'SELF_REPORTED', '11111111-1111-1111-1111-111111111111');
+select set_config('test.sig1', pg_temp.sig('sig','Augmentin','Coumadin','Panadol'), true);
+select ok(current_setting('test.sig1') ~ '^[0-9a-f]{32}$', 'signature: md5');
+select is(pg_temp.sig('sig','Augmentin','Coumadin','Panadol'), current_setting('test.sig1'), 'signature: repeatable');
+select is(pg_temp.sig('sig','Panadol','Coumadin','Augmentin'), current_setting('test.sig1'), 'signature: order of drugs irrelevant');
+select isnt(pg_temp.sig('sig','Augmentin','Coumadin','Panadol','Aspirin'), current_setting('test.sig1'), 'signature: another HIGH changes it');
+select is(pg_temp.sig('sig','Augmentin','Panadol','Efferalgan'), pg_temp.sig('sig','Augmentin'), 'signature: MODERATE does not change it');
+select set_config('test.sig1', pg_temp.sig('sig','Augmentin'), true);
+update public.drugs set brand_name = 'Augmentin moi' where brand_name = 'Augmentin';
+select is(pg_temp.sig('sig','Augmentin moi'), current_setting('test.sig1'), 'signature: brand name irrelevant');
+update public.drugs set brand_name = 'Augmentin' where brand_name = 'Augmentin moi';
+
+select pg_temp.enc('rs');
+select pg_temp.dx('rs');
+select pg_temp.rx('rs', 3, 'Panadol');
+select public.sign_encounter(pg_temp.a('rs'), null, 'ignored without HIGH');
+select set_config('test.old', pg_temp.rxid('rs')::text, true);
+select is(public.get_encounter(pg_temp.a('rs'))->'cancelled_prescriptions', '[]'::jsonb, 'encounter: no cancelled prescription');
+select pg_temp.fails(format('select public.replace_prescription(%L, %L, ''x'', ''ly do'')', current_setting('test.old'), pg_temp.items(2, 'Coumadin', 'Aspirin')), 'SAFETY_WARNINGS_CHANGED', 'replace: missing signature');
+select pg_temp.fails(format('select public.replace_prescription(%L, %L, ''x'', ''ly do'', ''abc'')', current_setting('test.old'), pg_temp.items(2, 'Coumadin', 'Aspirin')), 'SAFETY_WARNINGS_CHANGED', 'replace: wrong signature');
+select is((select status::text from public.prescriptions where id = current_setting('test.old')::uuid), 'ACTIVE', 'replace: old stays ACTIVE');
+alter table public.prescriptions disable trigger prescriptions_guard;
+update public.prescriptions set signed_at = now() - interval '1 hour' where id = current_setting('test.old')::uuid;
+alter table public.prescriptions enable trigger prescriptions_guard;
+select set_config('test.new', public.replace_prescription(current_setting('test.old')::uuid, pg_temp.items(2, 'Coumadin', 'Aspirin'), 'Doi thuoc', 'ly do', pg_temp.sig('rs','Coumadin','Aspirin'))->>'prescription_id', true);
+select is(public.get_encounter(pg_temp.a('rs'))->'prescription'->>'id', current_setting('test.new'), 'replace: signed with signature');
+select is((select string_agg(i->>'is_active', ',') from jsonb_array_elements(public.get_encounter(pg_temp.a('rs'))->'prescription'->'items') i), 'true,true', 'encounter: drugs in use');
+update public.drugs set is_active = false where brand_name = 'Aspirin';
+select is((select string_agg(i->>'is_active', ',') from jsonb_array_elements(public.get_encounter(pg_temp.a('rs'))->'prescription'->'items') i), 'true,false', 'encounter: retired drug flagged');
+update public.drugs set is_active = true where brand_name = 'Aspirin';
+select set_config('test.enc', public.get_encounter(pg_temp.a('rs'))::text, true);
+select is(jsonb_array_length(current_setting('test.enc')::jsonb->'cancelled_prescriptions'), 1, 'encounter: one cancelled');
+select is((select array_agg(k order by k) from jsonb_object_keys(current_setting('test.enc')::jsonb->'cancelled_prescriptions'->0) k), array['cancelled_reason','id','items','prescription_code','signed_at'], 'encounter: cancelled keys');
+select is(current_setting('test.enc')::jsonb->'cancelled_prescriptions'->0->>'cancelled_reason', 'Doi thuoc', 'encounter: cancel reason');
+select is(current_setting('test.enc')::jsonb->'cancelled_prescriptions'->0->'items', '[{"drug_name":"Panadol 500 mg","dose_quantity":1,"dose_unit":"viên"}]'::jsonb, 'encounter: cancelled items');
+select public.cancel_prescription(current_setting('test.new')::uuid, 'Ngung');
+select is((select string_agg(e->>'id', ',' order by o) from jsonb_array_elements(public.get_encounter(pg_temp.a('rs'))->'cancelled_prescriptions') with ordinality x(e, o)), current_setting('test.new') || ',' || current_setting('test.old'), 'encounter: newest cancelled first');
+
+select pg_temp.enc('cd');
+select public.record_doctor_allergy(pg_temp.a('cd'), p_ingredient_id => (select id from public.active_ingredients where name='amoxicillin'), p_allergen_text => 'Cua toi');
+select public.record_doctor_condition(pg_temp.a('cd'), 'Benh toi ghi');
+insert into public.profile_allergies (profile_id, allergen_text, source, recorded_by, created_at) values
+  (pg_temp.profile('cd'), 'Bac si khac', 'DOCTOR', '99999999-9999-9999-9999-999999999999', now() + interval '1 second'),
+  (pg_temp.profile('cd'), 'Tu khai', 'SELF_REPORTED', '11111111-1111-1111-1111-111111111111', now() + interval '2 seconds');
+insert into public.profile_conditions (profile_id, condition_text, source, recorded_by, created_at) values
+  (pg_temp.profile('cd'), 'Benh tu khai', 'SELF_REPORTED', '11111111-1111-1111-1111-111111111111', now() + interval '1 second');
+select set_config('test.ehr', public.get_patient_ehr(pg_temp.profile('cd'))::text, true);
+select is((select string_agg(concat_ws(':', e->>'allergen_text', coalesce(e->>'ingredient_name','-'), e->>'can_delete'), ',' order by o) from jsonb_array_elements(current_setting('test.ehr')::jsonb->'health'->'allergies') with ordinality x(e, o)), 'Cua toi:amoxicillin:true,Bac si khac:-:false,Tu khai:-:false', 'ehr: allergy ingredient_name and can_delete');
+select is((select string_agg(concat_ws(':', e->>'condition_text', e->>'can_delete'), ',' order by o) from jsonb_array_elements(current_setting('test.ehr')::jsonb->'health'->'conditions') with ordinality x(e, o)), 'Benh toi ghi:true,Benh tu khai:false', 'ehr: condition can_delete');
+select is((select array_agg(k order by k) from jsonb_object_keys(public.get_profile_health(pg_temp.profile('cd'))->'allergies'->0) k), array['allergen_text','id','ingredient_id','reaction','severity','source'], 'health: allergy shape unchanged');
+select is((select array_agg(k order by k) from jsonb_object_keys(public.get_profile_health(pg_temp.profile('cd'))->'conditions'->0) k), array['condition_text','icd10_code','id','onset_date','source'], 'health: condition shape unchanged');
+select lives_ok(format('select public.delete_doctor_health_entry(%L, %L)', kind, e->>'id'), 'ehr: can_delete entry is deletable')
+from (values ('ALLERGY','allergies'), ('CONDITION','conditions')) t(kind, key), jsonb_array_elements(current_setting('test.ehr')::jsonb->'health'->key) e where (e->>'can_delete')::boolean;
+select throws_ok(format('select public.delete_doctor_health_entry(%L, %L)', kind, e->>'id'), 'P0001', 'RECORD_NOT_FOUND', 'ehr: other entry is not deletable')
+from (values ('ALLERGY','allergies'), ('CONDITION','conditions')) t(kind, key), jsonb_array_elements(current_setting('test.ehr')::jsonb->'health'->key) e where not (e->>'can_delete')::boolean;
 
 select * from finish();
 rollback;

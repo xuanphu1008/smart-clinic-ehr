@@ -222,7 +222,7 @@ reset role;
 select is((select array_agg(k order by k) from jsonb_object_keys(current_setting('test.enc')::jsonb->'prescription') k),
   array['end_date','id','items','max_warning_severity','override_warning_reason','prescription_code','safety_check_result','start_date','status'],'encounter: prescription keys');
 select is((select array_agg(k order by k) from jsonb_object_keys(current_setting('test.enc')::jsonb->'prescription'->'items'->0) k),
-  array['dosage_form','dose_quantity','dose_unit','drug_id','drug_name','duration_days','frequency_per_day','id','ingredients','meal_relation','notes','route','time_slots','total_quantity'],'encounter: item keys');
+  array['dosage_form','dose_quantity','dose_unit','drug_id','drug_name','duration_days','frequency_per_day','id','ingredients','is_active','meal_relation','notes','route','time_slots','total_quantity'],'encounter: item keys');
 select is(current_setting('test.enc')::jsonb->'prescription'->'items'->0->'time_slots','["08:00","13:00","20:00"]'::jsonb,'encounter: HH:MM');
 select is(current_setting('test.enc')::jsonb->'prescription'->'items'->0->'ingredients','["warfarin"]'::jsonb,'encounter: ingredients');
 select is(current_setting('test.enc')::jsonb->'prescription'->'items'->1->>'drug_name','Aspirin 81 mg','encounter: order kept');

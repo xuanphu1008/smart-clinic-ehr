@@ -1957,6 +1957,7 @@ export type Database = {
       };
       replace_prescription: {
         Args: {
+          p_high_signature?: string;
           p_items: Json;
           p_override_reason?: string;
           p_prescription_id: string;
@@ -2094,7 +2095,7 @@ export type Database = {
         };
       };
       sign_encounter: {
-        Args: { p_appointment_id: string; p_override_reason?: string };
+        Args: { p_appointment_id: string; p_high_signature?: string; p_override_reason?: string };
         Returns: Json;
       };
       soft_delete_profile: { Args: { p_profile_id: string }; Returns: undefined };

@@ -21,7 +21,7 @@ begin
 end;
 $$;
 
-create function private.issue_prescription(p_prescription_id uuid, p_record_id uuid, p_override_reason text) returns public.warning_severity
+create function private.issue_prescription(p_prescription_id uuid, p_record_id uuid, p_override_reason text, p_high_signature text) returns public.warning_severity
 language plpgsql
 security definer
 set search_path = ''
@@ -57,6 +57,9 @@ begin
     if char_length(v_reason) > 500 then
       raise exception 'TEXT_TOO_LONG' using errcode = 'P0001';
     end if;
+    if p_high_signature is distinct from v_result ->> 'high_signature' then
+      raise exception 'SAFETY_WARNINGS_CHANGED' using errcode = 'P0001';
+    end if;
   else
     v_reason := null;
   end if;
@@ -78,7 +81,7 @@ begin
 end;
 $$;
 
-create function public.sign_encounter(p_appointment_id uuid, p_override_reason text default null) returns jsonb
+create function public.sign_encounter(p_appointment_id uuid, p_override_reason text default null, p_high_signature text default null) returns jsonb
 language plpgsql
 security definer
 set search_path = ''
@@ -118,7 +121,7 @@ begin
   where p.medical_record_id = v_record.id and p.status = 'DRAFT'
   for update;
   if v_prescription_id is not null then
-    v_max := private.issue_prescription(v_prescription_id, v_record.id, p_override_reason);
+    v_max := private.issue_prescription(v_prescription_id, v_record.id, p_override_reason, p_high_signature);
   end if;
 
   update public.medical_records set signed_at = now(), updated_at = now() where id = v_record.id;
@@ -278,7 +281,7 @@ begin
 end;
 $$;
 
-create function public.replace_prescription(p_prescription_id uuid, p_items jsonb, p_reason text, p_override_reason text default null) returns jsonb
+create function public.replace_prescription(p_prescription_id uuid, p_items jsonb, p_reason text, p_override_reason text default null, p_high_signature text default null) returns jsonb
 language plpgsql
 security definer
 set search_path = ''
@@ -298,7 +301,7 @@ begin
   perform private.cancel_issued_prescription(v_old, p_reason);
   v_id := private.create_draft_prescription(v_record, v_old.id);
   perform private.insert_prescription_items(v_id, v_items);
-  v_max := private.issue_prescription(v_id, v_record.id, p_override_reason);
+  v_max := private.issue_prescription(v_id, v_record.id, p_override_reason, p_high_signature);
 
   insert into public.notification_outbox (profile_id, kind, payload)
   values (v_old.profile_id, 'PRESCRIPTION_CHANGED', jsonb_build_object('prescription_id', v_id, 'status', 'ACTIVE'));
@@ -382,6 +385,22 @@ begin
 
   return jsonb_build_object(
     'health', v_health || jsonb_build_object(
+      'allergies', (
+        select coalesce(jsonb_agg(e.item || jsonb_build_object(
+          'ingredient_name', i.name,
+          'can_delete', a.source = 'DOCTOR' and a.recorded_by is not distinct from auth.uid()
+        ) order by e.ord), '[]'::jsonb)
+        from jsonb_array_elements(v_health -> 'allergies') with ordinality as e(item, ord)
+        join public.profile_allergies a on a.id = (e.item ->> 'id')::uuid
+        left join public.active_ingredients i on i.id = a.ingredient_id
+      ),
+      'conditions', (
+        select coalesce(jsonb_agg(e.item || jsonb_build_object(
+          'can_delete', c.source = 'DOCTOR' and c.recorded_by is not distinct from auth.uid()
+        ) order by e.ord), '[]'::jsonb)
+        from jsonb_array_elements(v_health -> 'conditions') with ordinality as e(item, ord)
+        join public.profile_conditions c on c.id = (e.item ->> 'id')::uuid
+      ),
       'bmi', round((v_health ->> 'weight_kg')::numeric / (((v_health ->> 'height_cm')::numeric / 100) ^ 2), 1)
     ),
     'current_medications', (
@@ -448,7 +467,7 @@ $$;
 
 revoke execute on function
   private.generate_medication_logs(uuid),
-  private.issue_prescription(uuid, uuid, text),
+  private.issue_prescription(uuid, uuid, text, text),
   private.lock_issued_prescription(uuid, text),
   private.cancel_issued_prescription(public.prescriptions, text),
   private.create_draft_prescription(public.medical_records, uuid),
@@ -457,14 +476,14 @@ revoke execute on function
 from public, anon, authenticated, service_role;
 
 revoke execute on function
-  public.sign_encounter(uuid, text),
+  public.sign_encounter(uuid, text, text),
   public.cancel_prescription(uuid, text),
-  public.replace_prescription(uuid, jsonb, text, text),
+  public.replace_prescription(uuid, jsonb, text, text, text),
   public.get_patient_ehr(uuid)
 from public, anon, service_role;
 grant execute on function
-  public.sign_encounter(uuid, text),
+  public.sign_encounter(uuid, text, text),
   public.cancel_prescription(uuid, text),
-  public.replace_prescription(uuid, jsonb, text, text),
+  public.replace_prescription(uuid, jsonb, text, text, text),
   public.get_patient_ehr(uuid)
 to authenticated;
