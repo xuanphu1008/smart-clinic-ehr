@@ -1,19 +1,20 @@
 import { APPOINTMENT_STATUS_LABELS, type Appointment } from '@smart-clinic/shared';
 import { StyleSheet, Text } from 'react-native';
 
-import { colors, fonts, radius } from '../theme';
+import { type Colors, fonts, radius } from '../theme';
+import { useColors } from '../themed';
 
 type Status = Appointment['status'];
 
-const TONES = {
-  active: { backgroundColor: colors.mint, color: colors.ink },
-  now: { backgroundColor: colors.ink, color: colors.mint },
+const tonesOf = (colors: Colors) => ({
+  active: { backgroundColor: colors.mint, color: colors.onMint },
+  now: { backgroundColor: colors.chosen, color: colors.chosenAccent },
   warn: { backgroundColor: colors.warnSoft, color: colors.warn },
-  danger: { backgroundColor: colors.danger, color: colors.card },
+  danger: { backgroundColor: colors.danger, color: colors.onDanger },
   plain: { backgroundColor: colors.page, color: colors.ink },
-};
+});
 
-export type PillTone = keyof typeof TONES;
+export type PillTone = keyof ReturnType<typeof tonesOf>;
 
 const STATUS_TONES: Record<Status, PillTone> = {
   PENDING: 'warn',
@@ -27,7 +28,7 @@ const STATUS_TONES: Record<Status, PillTone> = {
 };
 
 export function Pill({ label, tone = 'plain' }: { label: string; tone?: PillTone }) {
-  return <Text style={[styles.pill, TONES[tone]]}>{label}</Text>;
+  return <Text style={[styles.pill, tonesOf(useColors())[tone]]}>{label}</Text>;
 }
 
 export function StatusPill({ status }: { status: Status }) {

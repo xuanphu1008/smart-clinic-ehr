@@ -1,11 +1,11 @@
 import type { CurrentUser } from '@smart-clinic/shared';
 import { useState } from 'react';
-import { Linking, StyleSheet, View } from 'react-native';
+import { Linking, View } from 'react-native';
 import Animated, { ZoomIn } from 'react-native-reanimated';
 
 import { login } from './actions';
 import { webUrl } from '../lib/supabase';
-import { colors } from '../theme';
+import { themed, useColors } from '../themed';
 import { PrimaryButton, SwitchLine, TextLink } from '../ui/buttons';
 import { Field } from '../ui/Field';
 import { Icon } from '../ui/Icon';
@@ -19,6 +19,8 @@ type LoginFormProps = {
 };
 
 export function LoginForm({ onSignedIn, onError, onSwitch, onClose }: LoginFormProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [message, setMessage] = useState('');
@@ -50,7 +52,7 @@ export function LoginForm({ onSignedIn, onError, onSwitch, onClose }: LoginFormP
         state === 'confirmed' ? (
           <Animated.View entering={ZoomIn.duration(220)} accessibilityLabel="Đã xác nhận" style={styles.confirmed}>
             <View style={styles.tick}>
-              <Icon name="check" color={colors.ink} size={32} />
+              <Icon name="check" color={colors.onMint} size={32} />
             </View>
           </Animated.View>
         ) : (
@@ -91,8 +93,8 @@ export function LoginForm({ onSignedIn, onError, onSwitch, onClose }: LoginFormP
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   forgot: { alignItems: 'flex-end' },
   confirmed: { height: 112, alignItems: 'center', justifyContent: 'center' },
   tick: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.mint },
-});
+}));

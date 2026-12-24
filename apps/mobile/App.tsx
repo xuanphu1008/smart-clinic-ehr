@@ -9,7 +9,7 @@ import { useFonts } from 'expo-font';
 import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useReducer, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Keyboard, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Appearance, Keyboard, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
@@ -24,11 +24,16 @@ import { Welcome } from './src/auth/Welcome';
 import { supabase } from './src/lib/supabase';
 import { Tabs } from './src/nav/Tabs';
 import { ProfilesProvider } from './src/profiles/ProfilesProvider';
-import { colors } from './src/theme';
+import { savedAppearance } from './src/settings/appearance';
+import { themed, useColors } from './src/themed';
 
 const TICK_MS = 240;
 
+Appearance.setColorScheme(savedAppearance());
+
 export default function App() {
+  const colors = useColors();
+  const styles = useStyles();
   const [loaded] = useFonts({ BeVietnamPro_300Light, BeVietnamPro_400Regular, BeVietnamPro_500Medium, BeVietnamPro_600SemiBold });
   const [phase, dispatch] = useReducer(nextPhase, 'booting');
   const [user, setUser] = useState<CurrentUser | null>(null);
@@ -82,7 +87,7 @@ export default function App() {
 
   return (
     <SafeAreaProvider>
-      <StatusBar style="dark" />
+      <StatusBar style="auto" />
       <View style={styles.root}>
         {phase === 'open' && user ? (
           <ProfilesProvider key={user.id} user={user}>
@@ -126,10 +131,10 @@ export default function App() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   root: { flex: 1, backgroundColor: colors.page },
   fill: { flex: 1 },
   veil: { ...StyleSheet.absoluteFill, backgroundColor: colors.veil },
   overlay: { flex: 1, justifyContent: 'flex-end' },
   content: { flexShrink: 1 },
-});
+}));

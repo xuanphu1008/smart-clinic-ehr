@@ -11,7 +11,7 @@ import {
 } from '@smart-clinic/shared';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, Keyboard, KeyboardAvoidingView, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Keyboard, KeyboardAvoidingView, ScrollView, type ScrollViewInstance, Text, View } from 'react-native';
 import { useReducedMotion } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
@@ -22,7 +22,8 @@ import { useLoad } from '../lib/useLoad';
 import type { AppNavigation, RootParams } from '../nav/Tabs';
 import { useProfiles } from '../profiles/ProfilesProvider';
 import { ProfilePills } from '../profiles/ProfileSwitcher';
-import { colors, dock, fonts, radius, space } from '../theme';
+import { dock, fonts, radius, space } from '../theme';
+import { themed, useColors } from '../themed';
 import { BackButton, PrimaryButton } from '../ui/buttons';
 import { Card, Screen, Section } from '../ui/Card';
 import { EmptyState, LoadError } from '../ui/EmptyState';
@@ -36,6 +37,8 @@ const SUMMARY_IN_VIEW = dock.height + dock.gap + space.edge;
 const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
 export function SlotScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { doctor, again } = useRoute<RouteProp<RootParams, 'Slots'>>().params;
   const { navigate, popToTop } = useNavigation<AppNavigation>();
   const { profiles, selected, failed: profilesFailed, reload: reloadProfiles, select } = useProfiles();
@@ -173,6 +176,7 @@ export function SlotScreen() {
 }
 
 function DayTile({ date, active, disabled, onPress }: { date: string; active: boolean; disabled: boolean; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <PressScale
       accessibilityLabel={`${DAY_OF_WEEK_LABELS[weekdayOf(date)]}, ${formatDate(date)}`}
@@ -195,6 +199,7 @@ function DayTile({ date, active, disabled, onPress }: { date: string; active: bo
 }
 
 function SlotPill({ slot, active, disabled, onPress }: { slot: DaySlots['slots'][number]; active: boolean; disabled: boolean; onPress: () => void }) {
+  const styles = useStyles();
   const full = slot.remaining <= 0;
   const time = formatTime(slot.start);
   return (
@@ -215,6 +220,7 @@ function SlotPill({ slot, active, disabled, onPress }: { slot: DaySlots['slots']
 }
 
 function ChosenBar({ day, slot, patient, onNext }: { day: DaySlots; slot: DaySlots['slots'][number]; patient?: ProfileSummary; onNext: () => void }) {
+  const styles = useStyles();
   const { bottom } = useSafeAreaInsets();
   return (
     <View style={[styles.bar, { paddingBottom: bottom + 12 }]}>
@@ -242,6 +248,7 @@ type SummaryProps = {
 };
 
 function Summary({ day, slot, patient, doctor, fee, sending, onSubmit }: SummaryProps) {
+  const styles = useStyles();
   return (
     <Card dark style={styles.summary}>
       <View accessible>
@@ -267,6 +274,7 @@ function Summary({ day, slot, patient, doctor, fee, sending, onSubmit }: Summary
 }
 
 function Line({ label, value }: { label: string; value: string }) {
+  const styles = useStyles();
   return (
     <View accessible style={styles.line}>
       <Text style={styles.onDark}>{label}</Text>
@@ -275,23 +283,23 @@ function Line({ label, value }: { label: string; value: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   page: { flex: 1, backgroundColor: colors.page },
   loading: { height: 240 },
   bleed: { marginHorizontal: -space.edge },
   row: { gap: 8, paddingHorizontal: space.edge },
   day: { width: 76, alignItems: 'center', paddingVertical: 14, borderRadius: radius.card, backgroundColor: colors.card },
-  active: { backgroundColor: colors.ink },
+  active: { backgroundColor: colors.chosen },
   weekday: { fontFamily: fonts.medium, fontSize: 14, lineHeight: 20, color: colors.muted },
-  onActive: { color: colors.onDeep },
+  onActive: { color: colors.onChosen },
   dayNumber: { fontFamily: fonts.light, fontSize: 40, lineHeight: 50, letterSpacing: -2, color: colors.ink },
-  activeNumber: { color: colors.mint },
+  activeNumber: { color: colors.chosenAccent },
   slots: { flexDirection: 'row', flexWrap: 'wrap', margin: -4 },
   slotCell: { width: '25%', padding: 4 },
   slot: { minHeight: 52, alignItems: 'center', justifyContent: 'center', borderRadius: radius.pill, backgroundColor: colors.card },
   full: { backgroundColor: 'transparent' },
   time: { fontFamily: fonts.medium, fontSize: 17, lineHeight: 24, color: colors.ink },
-  activeTime: { fontFamily: fonts.bold, color: colors.onDeep },
+  activeTime: { fontFamily: fonts.bold, color: colors.onChosen },
   fullTime: { color: colors.muted, textDecorationLine: 'line-through' },
   count: { alignSelf: 'flex-end', marginTop: -4, fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
   hint: { marginTop: 8, fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.muted, textAlign: 'center' },
@@ -305,7 +313,7 @@ const styles = StyleSheet.create({
     paddingTop: 12,
     borderTopLeftRadius: radius.card,
     borderTopRightRadius: radius.card,
-    backgroundColor: colors.card,
+    backgroundColor: colors.raised,
     boxShadow: '0px -8px 28px rgba(20,28,27,0.14)',
   },
   chosen: { flexGrow: 1 },
@@ -317,4 +325,4 @@ const styles = StyleSheet.create({
   lines: { gap: 8 },
   line: { flexDirection: 'row', justifyContent: 'space-between', gap: 16 },
   value: { flexShrink: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 24, color: colors.onDeep, textAlign: 'right' },
-});
+}));

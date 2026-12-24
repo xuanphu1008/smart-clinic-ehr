@@ -1,13 +1,16 @@
 import { type ReactNode, useState } from 'react';
-import { StyleSheet, Text, TextInput, type TextInputProps, View } from 'react-native';
+import { Text, TextInput, type TextInputProps, View } from 'react-native';
 
-import { colors, fonts, radius } from '../theme';
+import { fonts, radius } from '../theme';
+import { themed, useColors } from '../themed';
 import { Icon, type IconName } from './Icon';
 import { PressScale } from './PressScale';
 
 type FieldProps = TextInputProps & { label: string; icon: IconName; error?: string; secret?: boolean };
 
 export function Field({ label, icon, error, secret, ...input }: FieldProps) {
+  const colors = useColors();
+  const fieldStyles = useFieldStyles();
   const [focused, setFocused] = useState(false);
   const [hidden, setHidden] = useState(true);
 
@@ -36,6 +39,7 @@ export function Field({ label, icon, error, secret, ...input }: FieldProps) {
 }
 
 export function Labelled({ label, error, children }: { label: string; error?: string; children: ReactNode }) {
+  const fieldStyles = useFieldStyles();
   return (
     <View style={fieldStyles.field}>
       <Text style={fieldStyles.label}>{label}</Text>
@@ -45,7 +49,7 @@ export function Labelled({ label, error, children }: { label: string; error?: st
   );
 }
 
-export const fieldStyles = StyleSheet.create({
+export const useFieldStyles = themed((colors) => ({
   field: { gap: 6 },
   label: { fontFamily: fonts.medium, fontSize: 16, color: colors.ink },
   box: {
@@ -66,4 +70,4 @@ export const fieldStyles = StyleSheet.create({
   tallInput: { height: undefined, minHeight: 96, lineHeight: 24, textAlignVertical: 'top' },
   eye: { width: 48, height: 48, marginRight: -12, alignItems: 'center', justifyContent: 'center' },
   error: { fontFamily: fonts.medium, fontSize: 16, color: colors.danger },
-});
+}));

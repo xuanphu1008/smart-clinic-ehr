@@ -2,14 +2,15 @@ import { type RouteProp, useFocusEffect, useNavigation, useRoute } from '@react-
 import { fetchDoctors, todayInVietnam } from '@smart-clinic/shared';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, AppState, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, AppState, type ScrollViewInstance, Text, View } from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/useLoad';
 import type { AppNavigation, RootParams } from '../nav/Tabs';
 import { useProfiles } from '../profiles/ProfilesProvider';
-import { colors, fonts, radius } from '../theme';
+import { fonts, radius } from '../theme';
+import { themed, useColors } from '../themed';
 import { BackButton, PrimaryButton, SecondaryButton } from '../ui/buttons';
 import { Screen } from '../ui/Card';
 import { EmptyState, LoadError } from '../ui/EmptyState';
@@ -24,6 +25,8 @@ const POLL_MS = 5000;
 const loadDoctors = () => fetchDoctors(supabase);
 
 export function TicketScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { params } = useRoute<RouteProp<RootParams, 'Ticket'>>();
   const { navigate } = useNavigation<AppNavigation>();
   const { profiles, visits, failed, reload, select } = useProfiles();
@@ -109,8 +112,8 @@ export function TicketScreen() {
                 {live ? <Text style={styles.hint}>Số chờ của bác sĩ này hôm nay.</Text> : null}
               </View>
             ) : visit.status === 'CONFIRMED' ? (
-              <View accessible accessibilityRole="image" accessibilityLabel="Mã QR của phiếu khám">
-                <QRCode value={visit.bookingCode} size={208} ecl="M" quietZone={16} color="#000000" backgroundColor={colors.card} />
+              <View accessible accessibilityRole="image" accessibilityLabel="Mã QR của phiếu khám" style={styles.qr}>
+                <QRCode value={visit.bookingCode} size={208} ecl="M" quietZone={16} color="#000000" backgroundColor="#FFFFFF" />
               </View>
             ) : null}
             <View accessible accessibilityLabel={`Mã phiếu ${visit.bookingCode.split('').join(' ')}`} style={styles.codeBox}>
@@ -154,6 +157,7 @@ export function TicketScreen() {
 }
 
 function Note({ label, text }: { label: string; text: string }) {
+  const styles = useStyles();
   return (
     <View accessible style={styles.note}>
       <Text style={styles.label}>{label}</Text>
@@ -162,14 +166,15 @@ function Note({ label, text }: { label: string; text: string }) {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   loading: { height: 240 },
   called: { gap: 2, paddingHorizontal: 24, paddingVertical: 20, borderRadius: radius.card, backgroundColor: colors.mint },
-  calledTitle: { fontFamily: fonts.body, fontSize: 32, lineHeight: 42, letterSpacing: -1, color: colors.ink },
-  calledText: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 26, color: colors.ink },
+  calledTitle: { fontFamily: fonts.body, fontSize: 32, lineHeight: 42, letterSpacing: -1, color: colors.onMint },
+  calledText: { fontFamily: fonts.bold, fontSize: 18, lineHeight: 26, color: colors.onMint },
   ticket: { overflow: 'hidden', borderRadius: 36, backgroundColor: colors.card },
   stub: { alignItems: 'center', gap: 8, paddingHorizontal: 20, paddingTop: 20, paddingBottom: 12 },
+  qr: { borderRadius: radius.field, overflow: 'hidden' },
   queue: { alignItems: 'center', paddingTop: 8 },
   number: { fontFamily: fonts.light, fontSize: 132, lineHeight: 146, letterSpacing: -6, color: colors.ink },
   codeBox: { alignItems: 'center' },
@@ -187,4 +192,4 @@ const styles = StyleSheet.create({
   note: { paddingHorizontal: 12, paddingTop: 8 },
   text: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.ink },
   cancel: { gap: 8, marginTop: 4 },
-});
+}));

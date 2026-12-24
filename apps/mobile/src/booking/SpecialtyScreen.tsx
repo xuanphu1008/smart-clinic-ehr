@@ -1,11 +1,12 @@
 import { useNavigation } from '@react-navigation/native';
 import { type DoctorDirectoryEntry, fetchDoctors, fetchSpecialties, type Specialty } from '@smart-clinic/shared';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/useLoad';
 import type { AppNavigation } from '../nav/Tabs';
-import { colors, fonts, radius, space } from '../theme';
+import { fonts, radius, space } from '../theme';
+import { themed, useColors } from '../themed';
 import { Avatar } from '../ui/Avatar';
 import { BackButton } from '../ui/buttons';
 import { Card, CornerArrow, Screen, Section } from '../ui/Card';
@@ -20,6 +21,8 @@ const loadDirectory = async () => {
 };
 
 export function SpecialtyScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { navigate } = useNavigation<AppNavigation>();
   const { data, failed, reload } = useLoad(loadDirectory);
   const open = data?.filter(({ doctors }) => doctors.length);
@@ -52,6 +55,7 @@ export function SpecialtyScreen() {
 }
 
 function SpecialtyTile({ specialty, doctors, onPress }: { specialty: Specialty; doctors: DoctorDirectoryEntry[]; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <PressScale accessibilityLabel={`${specialty.name}, ${doctors.length} bác sĩ nhận lịch`} onPress={onPress} style={styles.tile}>
       <View style={styles.faces}>
@@ -72,7 +76,7 @@ function SpecialtyTile({ specialty, doctors, onPress }: { specialty: Specialty; 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   loading: { height: 240 },
   grid: { flexDirection: 'row', flexWrap: 'wrap', gap: space.gap },
   cell: { flexGrow: 1, flexBasis: '45%' },
@@ -83,4 +87,4 @@ const styles = StyleSheet.create({
   name: { fontFamily: fonts.body, fontSize: 28, lineHeight: 36, letterSpacing: -1, color: colors.ink },
   count: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.muted },
   closed: { fontFamily: fonts.body, fontSize: 16, lineHeight: 26, color: colors.muted },
-});
+}));

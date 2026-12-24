@@ -1,15 +1,15 @@
 import { useNavigation } from '@react-navigation/native';
 import { type Appointment, GENDER_LABELS, type ProfileSummary, RELATIONSHIP_LABELS, todayInVietnam } from '@smart-clinic/shared';
-import { useState } from 'react';
-import { ActivityIndicator, Alert, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { ageLabel, formatDate, formatTime, relativeDay } from '../lib/format';
-import { supabase } from '../lib/supabase';
 import type { AppNavigation } from '../nav/Tabs';
-import { colors, fonts, radius } from '../theme';
+import { LinkRow } from '../settings/rows';
+import { fonts, radius } from '../theme';
+import { themed, useColors } from '../themed';
 import { Avatar } from '../ui/Avatar';
-import { SecondaryButton, WebLink } from '../ui/buttons';
-import { CornerArrow, Screen, Section } from '../ui/Card';
+import { WebLink } from '../ui/buttons';
+import { Card, CornerArrow, Screen, Section } from '../ui/Card';
 import { LoadError } from '../ui/EmptyState';
 import { Icon } from '../ui/Icon';
 import { PressScale } from '../ui/PressScale';
@@ -17,9 +17,10 @@ import { nextVisit } from '../visits/visits';
 import { useProfiles, useReloadOnFocus } from './ProfilesProvider';
 
 export function FamilyScreen() {
-  const { user, profiles, visits, failed, reload, select } = useProfiles();
+  const colors = useColors();
+  const styles = useStyles();
+  const { profiles, visits, failed, reload, select } = useProfiles();
   const { navigate } = useNavigation<AppNavigation>();
-  const [leaving, setLeaving] = useState(false);
   useReloadOnFocus();
 
   const self = profiles?.find(({ isOwner, relationship }) => isOwner && relationship === 'self');
@@ -29,16 +30,6 @@ export function FamilyScreen() {
   function openHealth(profile: ProfileSummary) {
     select(profile.id);
     navigate('Health');
-  }
-
-  async function signOut() {
-    setLeaving(true);
-    const { error } = await supabase.auth.signOut({ scope: 'local' });
-    if (error) {
-      console.warn(error);
-      Alert.alert('Chưa đăng xuất được', 'Vui lòng kiểm tra kết nối mạng rồi thử lại.');
-    }
-    setLeaving(false);
   }
 
   return (
@@ -75,14 +66,17 @@ export function FamilyScreen() {
         </Section>
       ) : null}
       <Section title="Tài khoản">
-        <Text style={styles.detail}>Đang đăng nhập: {user.fullName}</Text>
-        <SecondaryButton label={leaving ? 'Đang đăng xuất…' : 'Đăng xuất'} disabled={leaving} onPress={signOut} />
+        <Card>
+          <LinkRow icon="gear" label="Cài đặt" detail="Giao diện, quyền riêng tư, đăng xuất" onPress={() => navigate('Settings')} />
+        </Card>
       </Section>
     </Screen>
   );
 }
 
 function Relative({ profile, visits, onPress }: { profile: ProfileSummary; visits: Appointment[] | null; onPress: () => void }) {
+  const colors = useColors();
+  const styles = useStyles();
   const today = todayInVietnam();
   const next = nextVisit(visits?.filter(({ profileId }) => profileId === profile.id) ?? [], today);
   const about = `${profile.isOwner ? `${RELATIONSHIP_LABELS[profile.relationship]} · ` : ''}${GENDER_LABELS[profile.gender]} · ${ageLabel(profile.dateOfBirth, today)}`;
@@ -116,7 +110,7 @@ function Relative({ profile, visits, onPress }: { profile: ProfileSummary; visit
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   self: { flexDirection: 'row', alignItems: 'center', gap: 20, marginTop: 4 },
   selfName: { fontFamily: fonts.body, fontSize: 30, lineHeight: 39, letterSpacing: -1, color: colors.ink },
   info: { flex: 1 },
@@ -128,4 +122,4 @@ const styles = StyleSheet.create({
   visit: { minHeight: 52, flexDirection: 'row', alignItems: 'center', gap: 12, paddingHorizontal: 18, borderRadius: 26, backgroundColor: colors.page },
   visitText: { flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 24, color: colors.ink },
   quiet: { fontFamily: fonts.body, color: colors.muted },
-});
+}));

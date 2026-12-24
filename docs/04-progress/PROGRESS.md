@@ -22,7 +22,7 @@
 | Phân tích luồng nghiệp vụ, thiết kế CSDL | **Xong**: luồng 1–5 và thiết kế CSDL đã chốt (2026-12-12) | | `../01-requirements/flows/`, `../02-architecture/database-design.md` |
 | Mobile: cuốn sổ và đăng nhập (làm trước web) | Xong 2026-12-23, giao diện sổ đã được thay (2026-12-24) | `../03-plans/2026-12-23-mobile-so-tay-auth-motion.md` | Phần xác thực vẫn dùng |
 | Mobile: ngôn ngữ teal/mint, app bệnh nhân đợt 1 | Đang làm trên `feat/mobile-so-tay`, chưa push. Xong Bước 0 đến 6 (2026-12-24) | `../03-plans/2026-12-24-ngon-ngu-thiet-ke-va-app-benh-nhan.md` | Kế tiếp: thử trên điện thoại thật (người dùng hoãn sang lần sau). Mới thử trên máy ảo |
-| Mobile: cài đặt, chế độ tối, hoàn thiện UI/UX | Đang làm trên `feat/mobile-so-tay` | `../03-plans/2026-12-24-cai-dat-va-che-do-toi.md` | Nghiên cứu ở `../02-architecture/ui-ux-research.md` |
+| Mobile: cài đặt, chế độ tối, hoàn thiện UI/UX | Đang làm trên `feat/mobile-so-tay`. Xong Bước 0 đến 2, chờ Duyệt 1 | `../03-plans/2026-12-24-cai-dat-va-che-do-toi.md` | Nghiên cứu ở `../02-architecture/ui-ux-research.md` |
 
 ## Nhật ký
 - **2026-12-12**: soạn skill cấp dự án (đặt tạm ở `_skills-staging/` vì không ghi được vào `.claude`), dựng khung `docs/` và `CLAUDE.md`.
@@ -112,6 +112,7 @@
 - **2026-12-24**: người dùng hoãn thử app di động trên điện thoại thật sang lần sau. Khi làm: cắm cáp, bật gỡ lỗi USB, cài Expo Go, `adb reverse` các cổng 8081, 54321, 3000 (xem `apps/mobile/README.md`). Cần thử: độ mượt và cảm giác bấm, cỡ chữ, bàn phím có che ô ghi chú và ô lý do hủy không, quét QR phiếu khám bằng máy khác, số thứ tự hiện khi check-in, đổi người ở tab Sức khỏe, liên kết sang trang web, trình đọc màn hình.
 - **2026-12-24**: đánh giá UI/UX app di động bằng các skill sẵn có; người dùng duyệt kế hoạch sửa `../03-plans/2026-12-24-sua-ui-ux-app-benh-nhan.md`, chọn tab Lịch khám mở ở "Cả nhà" và làm cả các mục nhỏ.
 - **2026-12-24**: xong Bước 1 và 2 của kế hoạch sửa UI/UX: tab Lịch khám mở ở "Cả nhà" và ghi tên người khám, dị ứng nặng lên đầu, hộp hủy ghi tên người khám và có nút "Giữ lịch khám", thanh ghim khi chọn giờ, số phòng trên phiếu khám. Đã thử trên máy ảo Android, chưa thử trên máy thật. Đang chờ người dùng duyệt trước khi làm Bước 3.
+- **2026-12-24**: xong Bước 1 và 2 của kế hoạch cài đặt và chế độ tối. Bước 1: báo đến lượt khám kèm rung, báo đặt và hủy thành công, đặt lại với bác sĩ cũ, thẻ người thân mở tab Sức khỏe. Bước 2: bảng màu tối (bổ sung ADR-0004), màn Cài đặt với các mục đã chạy được (tài khoản, giao diện, chính sách dữ liệu, phiên bản, đăng xuất); đăng xuất chuyển từ tab Gia đình sang Cài đặt. Kiểm: 27 test mobile, typecheck, lint; máy ảo Android ở nền sáng và tối, đổi khi app đang mở, theo máy, cỡ chữ 1.3 và 2.0. Chưa thử máy thật, iOS, TalkBack. Trong Expo Go: mở lại app thì dải điều hướng dưới cùng của máy vẫn trắng ở chế độ tối; hộp chọn ngày vẫn sáng khi app chọn Tối mà máy đang Sáng. Cần xem lại hai điểm này ở development build, có thể phải thêm `expo-system-ui`. Đang chờ người dùng duyệt (Duyệt 1).
 
 ## Việc kế tiếp
 1. Người dùng duyệt gộp `feat/phase-5b-ngay-kham` vào `main` — rà soát cuối phase đã xong.

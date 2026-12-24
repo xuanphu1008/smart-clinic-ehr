@@ -1,9 +1,10 @@
 import type { ProfileSummary } from '@smart-clinic/shared';
 import { useRef } from 'react';
-import { ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, type ScrollViewInstance, Text, View } from 'react-native';
 
 import { givenName } from '../lib/format';
-import { colors, fonts, radius, space } from '../theme';
+import { fonts, radius, space } from '../theme';
+import { themed, useColors } from '../themed';
 import { Avatar } from '../ui/Avatar';
 import { Icon } from '../ui/Icon';
 import { PressScale } from '../ui/PressScale';
@@ -25,6 +26,8 @@ type ProfilePillsProps = {
 };
 
 export function ProfilePills({ profiles, selectedId, everyone, disabled, onSelect, describe }: ProfilePillsProps) {
+  const colors = useColors();
+  const styles = useStyles();
   const list = useRef<ScrollViewInstance>(null);
   const choices = profiles.map(({ id, fullName }) => ({ id, fullName, label: givenName(fullName), hint: describe(fullName) }));
   if (everyone) choices.unshift({ id: '', fullName: '', label: everyone, hint: everyone });
@@ -46,11 +49,11 @@ export function ProfilePills({ profiles, selectedId, everyone, disabled, onSelec
                 <Avatar name={fullName} size={44} tone={active ? 'mint' : 'page'} />
               ) : (
                 <View style={[styles.group, active && styles.activeGroup]}>
-                  <Icon name="family" color={colors.ink} size={22} />
+                  <Icon name="family" color={active ? colors.onMint : colors.ink} size={22} />
                 </View>
               )}
               <Text style={[styles.label, active && styles.activeLabel]}>{label}</Text>
-              {active ? <Icon name="check" color={colors.mint} size={18} /> : null}
+              {active ? <Icon name="check" color={colors.chosenAccent} size={18} /> : null}
             </PressScale>
           </View>
         );
@@ -59,13 +62,13 @@ export function ProfilePills({ profiles, selectedId, everyone, disabled, onSelec
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   bleed: { flexGrow: 0, marginHorizontal: -space.edge },
   row: { gap: 8, paddingHorizontal: space.edge },
   pill: { minHeight: 56, flexDirection: 'row', alignItems: 'center', gap: 10, paddingLeft: 6, paddingRight: 20, borderRadius: radius.pill, backgroundColor: colors.card },
-  active: { backgroundColor: colors.ink },
+  active: { backgroundColor: colors.chosen },
   group: { width: 44, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.page },
   activeGroup: { backgroundColor: colors.mint },
   label: { fontFamily: fonts.medium, fontSize: 17, color: colors.ink },
-  activeLabel: { fontFamily: fonts.bold, color: colors.onDeep },
-});
+  activeLabel: { fontFamily: fonts.bold, color: colors.onChosen },
+}));

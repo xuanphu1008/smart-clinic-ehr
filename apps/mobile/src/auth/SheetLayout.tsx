@@ -1,7 +1,8 @@
 import type { ReactNode } from 'react';
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ScrollView, Text, View } from 'react-native';
 
-import { colors, fonts, space } from '../theme';
+import { fonts, space } from '../theme';
+import { themed, useColors } from '../themed';
 import { Icon } from '../ui/Icon';
 import { PressScale } from '../ui/PressScale';
 import { Stagger } from '../ui/Stagger';
@@ -17,6 +18,8 @@ type SheetLayoutProps = {
 };
 
 export function SheetLayout({ title, subtitle, message, footer, onClose, onBack, children }: SheetLayoutProps) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.layout}>
       <Stagger index={0} style={styles.header}>
@@ -57,7 +60,7 @@ export function SheetLayout({ title, subtitle, message, footer, onClose, onBack,
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   layout: { flexShrink: 1, paddingHorizontal: space.edge, paddingTop: 12, paddingBottom: 12, gap: 14 },
   header: { gap: 2, paddingTop: 10 },
   bar: { flexDirection: 'row' },
@@ -71,4 +74,4 @@ const styles = StyleSheet.create({
   fields: { gap: 14, padding: 4 },
   footer: { gap: 8 },
   message: { padding: 12, borderRadius: 16, overflow: 'hidden', backgroundColor: colors.dangerSoft, fontFamily: fonts.medium, fontSize: 16, color: colors.danger },
-});
+}));

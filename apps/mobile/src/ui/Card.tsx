@@ -1,14 +1,17 @@
 import type { ComponentProps, ReactNode } from 'react';
-import { ScrollView, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
+import { ScrollView, type StyleProp, Text, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
 
-import { colors, dock, fonts, radius, space } from '../theme';
+import { dock, fonts, radius, space } from '../theme';
+import { themed, useColors } from '../themed';
 import { Icon } from './Icon';
 
 const RINGS = [70, 125, 180, 235];
 
 export function Rings() {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <Svg viewBox="0 0 240 240" style={styles.rings}>
       {RINGS.map((r) => (
@@ -29,6 +32,7 @@ type ScreenProps = {
 };
 
 export function Screen({ title, caption, top, action, footer, scroll, children }: ScreenProps) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.page, { paddingTop: insets.top }]}>
@@ -55,6 +59,7 @@ export function Screen({ title, caption, top, action, footer, scroll, children }
 }
 
 export function Section({ title, children }: { title: string; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={styles.section}>
       <Text accessibilityRole="header" style={styles.sectionTitle}>
@@ -66,6 +71,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
 }
 
 export function Card({ dark, style, children }: { dark?: boolean; style?: StyleProp<ViewStyle>; children: ReactNode }) {
+  const styles = useStyles();
   return (
     <View style={[styles.card, dark && styles.dark, style]}>
       {dark ? <Rings /> : null}
@@ -75,6 +81,8 @@ export function Card({ dark, style, children }: { dark?: boolean; style?: StyleP
 }
 
 export function CornerArrow() {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View style={styles.notch}>
       <View style={styles.arrow}>
@@ -84,7 +92,7 @@ export function CornerArrow() {
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   rings: { position: 'absolute', top: 0, right: 0, width: '100%', maxWidth: 360, aspectRatio: 1 },
   page: { flex: 1, backgroundColor: colors.page },
   content: { gap: space.gap, paddingHorizontal: space.edge, paddingTop: space.edge },
@@ -98,4 +106,4 @@ const styles = StyleSheet.create({
   dark: { overflow: 'hidden', padding: 24, backgroundColor: colors.deep },
   notch: { position: 'absolute', top: -10, right: -10, padding: 10, borderRadius: 38, backgroundColor: colors.page },
   arrow: { width: 56, height: 56, borderRadius: 28, alignItems: 'center', justifyContent: 'center', backgroundColor: colors.card },
-});
+}));

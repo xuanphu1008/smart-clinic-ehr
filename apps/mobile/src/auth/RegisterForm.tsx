@@ -1,16 +1,18 @@
 import DateTimePicker from '@react-native-community/datetimepicker';
+import { Constants, GENDER_LABELS } from '@smart-clinic/shared';
 import { useState } from 'react';
-import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Linking, Pressable, Text, View } from 'react-native';
 import Animated, { FadeInLeft, FadeInRight } from 'react-native-reanimated';
 
 import { INVALID_FIELDS, register, type RegisterErrors, type RegisterValues, validate } from './actions';
 import { errorsOfStep, firstStepWithError, type Step } from './steps';
 import { webUrl } from '../lib/supabase';
-import { colors, fonts } from '../theme';
+import { fonts } from '../theme';
+import { themed, useColors } from '../themed';
 import { PrimaryButton, SwitchLine, TextLink } from '../ui/buttons';
-import { Field, fieldStyles, Labelled } from '../ui/Field';
+import { Field, Labelled, useFieldStyles } from '../ui/Field';
 import { Icon } from '../ui/Icon';
-import { GenderPill } from './GenderPill';
+import { Segments } from '../ui/Segments';
 import { SheetLayout } from './SheetLayout';
 import { useBack } from './useBack';
 
@@ -21,12 +23,17 @@ type RegisterFormProps = {
   onClose: () => void;
 };
 
+const GENDERS = Constants.public.Enums.gender.map((value) => ({ value, label: GENDER_LABELS[value] }));
+
 const EMPTY: RegisterValues = { fullName: '', email: '', dateOfBirth: '', gender: '', phone: '', consent: false };
 
 const pad = (value: number) => String(value).padStart(2, '0');
 const toIso = (date: Date) => `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 
 export function RegisterForm({ onSent, onError, onSwitch, onClose }: RegisterFormProps) {
+  const colors = useColors();
+  const styles = useStyles();
+  const fieldStyles = useFieldStyles();
   const [values, setValues] = useState(EMPTY);
   const [errors, setErrors] = useState<RegisterErrors>({});
   const [message, setMessage] = useState('');
@@ -163,7 +170,7 @@ export function RegisterForm({ onSent, onError, onSwitch, onClose }: RegisterFor
             />
           ) : null}
           <Labelled label="Giới tính" error={errors.gender}>
-            <GenderPill value={values.gender} onChange={set('gender')} />
+            <Segments options={GENDERS} value={values.gender} onChange={set('gender')} />
           </Labelled>
           <View>
             <Pressable
@@ -173,7 +180,7 @@ export function RegisterForm({ onSent, onError, onSwitch, onClose }: RegisterFor
               style={styles.consent}
             >
               <View style={[styles.check, values.consent && styles.checked]}>
-                {values.consent ? <Icon name="check" color={colors.ink} size={16} /> : null}
+                {values.consent ? <Icon name="check" color={colors.onMint} size={16} /> : null}
               </View>
               <Text style={styles.consentText}>Tôi đã đọc và đồng ý với chính sách xử lý dữ liệu, gồm cả dữ liệu sức khỏe.</Text>
             </Pressable>
@@ -186,7 +193,7 @@ export function RegisterForm({ onSent, onError, onSwitch, onClose }: RegisterFor
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   progress: { flexDirection: 'row', gap: 6 },
   notch: { flex: 1, height: 6, borderRadius: 3, backgroundColor: colors.page },
   done: { backgroundColor: colors.ink },
@@ -206,4 +213,4 @@ const styles = StyleSheet.create({
   },
   checked: { borderColor: colors.ink, backgroundColor: colors.mint },
   consentText: { flex: 1, fontFamily: fonts.body, fontSize: 16, color: colors.ink },
-});
+}));

@@ -1,20 +1,21 @@
 import { type Appointment, cancelAppointment, errorMessage } from '@smart-clinic/shared';
 import * as Haptics from 'expo-haptics';
 import { useState } from 'react';
-import { AccessibilityInfo, KeyboardAvoidingView, Modal, StyleSheet, View } from 'react-native';
+import { AccessibilityInfo, KeyboardAvoidingView, Modal, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Sheet } from '../auth/Sheet';
 import { SheetLayout } from '../auth/SheetLayout';
 import { formatDate, formatTime } from '../lib/format';
 import { supabase } from '../lib/supabase';
-import { colors } from '../theme';
+import { themed } from '../themed';
 import { DangerButton, TextLink } from '../ui/buttons';
 import { Field } from '../ui/Field';
 
 const REASON_REQUIRED = errorMessage({ message: 'CANCEL_REASON_REQUIRED' });
 
 export function CancelSheet({ visit, patient, onClose, onChanged, onCancelled }: { visit: Appointment; patient: string; onClose: () => void; onChanged: () => Promise<void>; onCancelled: () => void }) {
+  const styles = useStyles();
   const insets = useSafeAreaInsets();
   const [reason, setReason] = useState('');
   const [missing, setMissing] = useState(false);
@@ -97,8 +98,8 @@ export function CancelSheet({ visit, patient, onClose, onChanged, onCancelled }:
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   veil: { flex: 1, backgroundColor: colors.veil },
   frame: { flex: 1, justifyContent: 'flex-end' },
   keep: { alignItems: 'center' },
-});
+}));

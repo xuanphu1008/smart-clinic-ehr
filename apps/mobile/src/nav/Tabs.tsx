@@ -2,7 +2,7 @@ import { type BottomTabNavigationProp, createBottomTabNavigator } from '@react-n
 import { type CompositeNavigationProp, DefaultTheme, NavigationContainer, type NavigatorScreenParams } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { DoctorDirectoryEntry, Specialty } from '@smart-clinic/shared';
-import { StyleSheet, Text } from 'react-native';
+import { Text } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { DoctorScreen } from '../booking/DoctorScreen';
@@ -11,7 +11,9 @@ import { SpecialtyScreen } from '../booking/SpecialtyScreen';
 import { HealthScreen } from '../health/HealthScreen';
 import { HomeScreen } from '../home/HomeScreen';
 import { FamilyScreen } from '../profiles/FamilyScreen';
-import { colors, dock, fonts, space } from '../theme';
+import { SettingsScreen } from '../settings/SettingsScreen';
+import { dock, fonts, space } from '../theme';
+import { themed, useColors } from '../themed';
 import { Icon, type IconName } from '../ui/Icon';
 import { TicketScreen } from '../visits/TicketScreen';
 import { VisitsScreen } from '../visits/VisitsScreen';
@@ -24,6 +26,7 @@ export type RootParams = {
   Specialties: undefined;
   Doctors: { specialty: Specialty };
   Slots: { doctor: DoctorDirectoryEntry; again?: boolean };
+  Settings: undefined;
 };
 
 export type AppNavigation = CompositeNavigationProp<BottomTabNavigationProp<TabParams>, NativeStackNavigationProp<RootParams>>;
@@ -38,9 +41,9 @@ const TABS: Record<keyof TabParams, { title: string; icon: IconName }> = {
   Family: { title: 'Gia đình', icon: 'family' },
 };
 
-const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: colors.page } };
-
 function TabBar() {
+  const colors = useColors();
+  const styles = useStyles();
   const { bottom } = useSafeAreaInsets();
   return (
     <Tab.Navigator
@@ -52,7 +55,7 @@ function TabBar() {
         tabBarActiveBackgroundColor: colors.mint,
         tabBarIconStyle: styles.iconBox,
         tabBarIcon: ({ focused }) => (
-          <Icon name={TABS[route.name].icon} color={focused ? colors.ink : colors.muted} size={24} />
+          <Icon name={TABS[route.name].icon} color={focused ? colors.onMint : colors.muted} size={24} />
         ),
         tabBarLabel: ({ focused }) => (
           <Text allowFontScaling={false} numberOfLines={1} style={[styles.label, focused && styles.focusedLabel]}>
@@ -79,6 +82,9 @@ function TabBar() {
 }
 
 export function Tabs() {
+  const colors = useColors();
+  const theme = { ...DefaultTheme, colors: { ...DefaultTheme.colors, background: colors.page } };
+
   return (
     <NavigationContainer theme={theme}>
       <Stack.Navigator screenOptions={{ headerShown: false }}>
@@ -87,12 +93,13 @@ export function Tabs() {
         <Stack.Screen name="Specialties" component={SpecialtyScreen} />
         <Stack.Screen name="Doctors" component={DoctorScreen} />
         <Stack.Screen name="Slots" component={SlotScreen} />
+        <Stack.Screen name="Settings" component={SettingsScreen} />
       </Stack.Navigator>
     </NavigationContainer>
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   dock: {
     position: 'absolute',
     height: dock.height,
@@ -102,12 +109,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 6,
     borderTopWidth: 0,
     borderRadius: 34,
-    backgroundColor: colors.card,
+    backgroundColor: colors.raised,
     elevation: 0,
     boxShadow: '0px 8px 28px rgba(20,28,27,0.14)',
   },
   item: { borderRadius: 28, overflow: 'hidden' },
   iconBox: { width: 28, height: 28 },
   label: { marginTop: 2, fontFamily: fonts.medium, fontSize: 14, color: colors.muted },
-  focusedLabel: { fontFamily: fonts.bold, color: colors.ink },
-});
+  focusedLabel: { fontFamily: fonts.bold, color: colors.onMint },
+}));

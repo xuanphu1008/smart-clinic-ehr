@@ -12,14 +12,15 @@ import {
   SEVERITY_LABELS,
 } from '@smart-clinic/shared';
 import { useCallback } from 'react';
-import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, Text, View } from 'react-native';
 
 import { formatDate } from '../lib/format';
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/useLoad';
 import { useProfiles } from '../profiles/ProfilesProvider';
 import { ProfileSwitcher } from '../profiles/ProfileSwitcher';
-import { colors, fonts, radius, space } from '../theme';
+import { fonts, radius, space } from '../theme';
+import { themed, useColors } from '../themed';
 import { WebLink } from '../ui/buttons';
 import { Card, Rings, Screen, Section } from '../ui/Card';
 import { EmptyState, LoadError } from '../ui/EmptyState';
@@ -53,6 +54,8 @@ export function HealthScreen() {
 }
 
 function Health({ profile }: { profile: ProfileSummary }) {
+  const colors = useColors();
+  const styles = useStyles();
   const { data, failed, reload } = useLoad(useCallback(() => loadHealth(profile.id), [profile.id]));
 
   if (failed) return <LoadError message={`Không tải được thông tin sức khỏe của ${profile.fullName}.`} onRetry={reload} />;
@@ -94,6 +97,7 @@ function Health({ profile }: { profile: ProfileSummary }) {
 }
 
 function AllergyCard({ allergy, ingredient }: { allergy: Allergy; ingredient?: string }) {
+  const styles = useStyles();
   return (
     <View accessible style={styles.record}>
       <Text maxFontSizeMultiplier={1.3} style={styles.allergen}>
@@ -111,6 +115,7 @@ function AllergyCard({ allergy, ingredient }: { allergy: Allergy; ingredient?: s
 }
 
 function ConditionCard({ condition }: { condition: Condition }) {
+  const styles = useStyles();
   return (
     <View accessible style={styles.record}>
       <Text style={styles.condition}>{condition.conditionText}</Text>
@@ -121,6 +126,7 @@ function ConditionCard({ condition }: { condition: Condition }) {
 }
 
 function Vitals({ health }: { health: ProfileHealth }) {
+  const styles = useStyles();
   const known = health.bloodType !== 'UNKNOWN';
   return (
     <View style={styles.vitals}>
@@ -140,6 +146,7 @@ function Vitals({ health }: { health: ProfileHealth }) {
 }
 
 function Measure({ label, value, unit }: { label: string; value: number | null; unit: string }) {
+  const styles = useStyles();
   return (
     <View accessible style={styles.measure}>
       <Text style={styles.detail}>{label}</Text>
@@ -155,7 +162,7 @@ function Measure({ label, value, unit }: { label: string; value: number | null; 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   loading: { height: 240 },
   undeclared: { gap: 4, paddingVertical: 24, backgroundColor: colors.warnSoft },
   undeclaredTitle: { fontFamily: fonts.body, fontSize: 28, lineHeight: 38, letterSpacing: -1, color: colors.ink },
@@ -176,4 +183,4 @@ const styles = StyleSheet.create({
   number: { fontFamily: fonts.light, fontSize: 40, lineHeight: 50, letterSpacing: -2, color: colors.ink },
   unit: { fontFamily: fonts.medium, fontSize: 16, letterSpacing: 0, color: colors.muted },
   missing: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 24, color: colors.ink },
-});
+}));

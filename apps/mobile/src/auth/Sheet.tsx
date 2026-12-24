@@ -1,5 +1,4 @@
 import { type ReactNode, useEffect } from 'react';
-import { StyleSheet } from 'react-native';
 import Animated, {
   Easing,
   FadeOutDown,
@@ -11,9 +10,11 @@ import Animated, {
   withTiming,
 } from 'react-native-reanimated';
 
-import { colors, motion, radius } from '../theme';
+import { motion, radius } from '../theme';
+import { themed } from '../themed';
 
 export function Sheet({ shakes, children }: { shakes: number; children: ReactNode }) {
+  const styles = useStyles();
   const reduced = useReducedMotion();
   const progress = useSharedValue(0);
   const offset = useSharedValue(0);
@@ -40,7 +41,7 @@ export function Sheet({ shakes, children }: { shakes: number; children: ReactNod
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   frame: { alignSelf: 'stretch', flexShrink: 1, marginHorizontal: 12, marginTop: 24, marginBottom: 12 },
   sheet: {
     flexShrink: 1,
@@ -48,4 +49,4 @@ const styles = StyleSheet.create({
     borderRadius: radius.card,
     backgroundColor: colors.card,
   },
-});
+}));

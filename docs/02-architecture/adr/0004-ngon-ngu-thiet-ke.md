@@ -32,6 +32,25 @@ Lựa chọn 1. Be Vietnam Pro cho toàn bộ chữ và số.
 - Bố cục theo bản tham khảo: tiêu đề trang 48, số ngày cỡ lớn nét 300, thẻ khuyết góc có nút mũi tên tròn, hàng dạng viên, dock nổi bốn mục luôn có nhãn chữ (bổ sung 2026-12-24 sau góp ý ở Duyệt 2).
 - Cỡ chữ nội dung từ 16, phụ từ 14; `lineHeight` từ 1,25 để không cắt dấu chồng; vùng bấm từ 48.
 
+### Bảng màu tối (bổ sung 2026-12-24, app di động)
+Cùng tên token, khác giá trị. `apps/mobile/src/theme.test.ts` đo tương phản mọi cặp chữ và nền ở cả hai bảng: chữ từ 4,5:1, nền của mục đang chọn từ 3:1.
+
+| Token | Sáng | Tối | Dùng cho |
+|---|---|---|---|
+| `page` | `#EEEFF1` | `#0F1615` | Nền trang |
+| `card` | `#FFFFFF` | `#1B2524` | Thẻ |
+| `raised` | `#FFFFFF` | `#273331` | Thanh tab, thanh ghim khi chọn giờ |
+| `ink`, `muted` | `#141C1B`, `#55605E` | `#EDF2F1`, `#A6B3B1` | Chữ chính, chữ phụ |
+| `mint`, `onMint` | `#7FF0E3`, `#141C1B` | như bên sáng | Nền mint và chữ trên đó, luôn là chữ đậm |
+| `chosen`, `onChosen`, `chosenAccent` | `#141C1B`, `#FFFFFF`, `#7FF0E3` | `#EDF2F1`, `#141C1B`, `#0B5E57` | Người, ngày, giờ đang chọn |
+| `danger`, `onDanger`, `dangerSoft` | `#A3231B`, `#FFFFFF`, `#FBE4E1` | `#FF9C92`, `#2A0E0B`, `#3B1B18` | Lỗi, dị ứng, hủy |
+| `warn`, `warnSoft` | `#7A4B00`, `#FFF0D6` | `#FFC56B`, `#3A2A0F` | Cần chú ý |
+
+- Chữ trên mint dùng `onMint`, không dùng `ink`, vì `ink` đổi màu theo nền.
+- Style viết bằng `themed((colors) => ...)` trong `apps/mobile/src/themed.ts`, không gọi `StyleSheet.create` với màu cố định.
+- Mã QR luôn đen trên nền trắng.
+- Lựa chọn Theo máy, Sáng, Tối lưu theo máy (`expo-secure-store`), không theo tài khoản, để đọc được trước khi vẽ màn hình đầu tiên.
+
 ## Hệ quả
 - `apps/mobile` bỏ `@shopify/react-native-skia` và Lora, vẽ icon bằng `react-native-svg`.
 - `apps/web` theo cùng token nhưng làm ở kế hoạch riêng; nhánh `feat/ui-polish` không gộp.

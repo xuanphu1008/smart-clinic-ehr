@@ -1,13 +1,14 @@
 import { useNavigation } from '@react-navigation/native';
 import { type Appointment, APPOINTMENT_STATUS_LABELS, DAY_OF_WEEK_LABELS, type ProfileSummary, todayInVietnam } from '@smart-clinic/shared';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 import { givenName, relativeDay, weekdayOf } from '../lib/format';
 import type { AppNavigation } from '../nav/Tabs';
 import { useProfiles, useReloadOnFocus } from '../profiles/ProfilesProvider';
-import { colors, fonts, radius, space } from '../theme';
+import { fonts, radius, space } from '../theme';
+import { themed, useColors } from '../themed';
 import { Avatar } from '../ui/Avatar';
-import { PrimaryButton } from '../ui/buttons';
+import { PrimaryButton, RoundButton } from '../ui/buttons';
 import { Card, CornerArrow, Screen, Section } from '../ui/Card';
 import { LoadError } from '../ui/EmptyState';
 import { PressScale } from '../ui/PressScale';
@@ -16,6 +17,8 @@ import { nextVisit } from '../visits/visits';
 import { describe, NO_DOCTOR, PersonRow, VisitTile, VisitWhen } from '../visits/VisitsScreen';
 
 export function HomeScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { user, profiles, visits, failed, reload, select } = useProfiles();
   const { navigate } = useNavigation<AppNavigation>();
   useReloadOnFocus();
@@ -38,6 +41,7 @@ export function HomeScreen() {
           <Text style={styles.today}>
             {DAY_OF_WEEK_LABELS[weekdayOf(today)]}, {today.slice(8)}/{today.slice(5, 7)}
           </Text>
+          <RoundButton icon="gear" label="Cài đặt" onPress={() => navigate('Settings')} />
         </View>
       }
     >
@@ -78,6 +82,7 @@ export function HomeScreen() {
 }
 
 function NextVisit({ visit, patient, today, onPress }: { visit: Appointment; patient: string; today: string; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <PressScale
       accessibilityLabel={['Lịch khám sắp tới', relativeDay(visit.appointmentDate, today), describe(visit), `người khám ${patient}`, visit.doctorFullName ?? NO_DOCTOR, visit.specialtyName, APPOINTMENT_STATUS_LABELS[visit.status]].filter(Boolean).join(', ')}
@@ -100,6 +105,7 @@ function NextVisit({ visit, patient, today, onPress }: { visit: Appointment; pat
 }
 
 function PersonTile({ profile, visit, onPress }: { profile: ProfileSummary; visit?: Appointment; onPress: () => void }) {
+  const styles = useStyles();
   const name = givenName(profile.fullName);
   if (visit) return <VisitTile visit={visit} title={name} detail="Sắp khám" onPress={onPress} />;
 
@@ -116,9 +122,9 @@ function PersonTile({ profile, visit, onPress }: { profile: ProfileSummary; visi
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   top: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 8 },
-  today: { fontFamily: fonts.medium, fontSize: 16, lineHeight: 24, color: colors.muted },
+  today: { flex: 1, fontFamily: fonts.medium, fontSize: 16, lineHeight: 24, color: colors.muted },
   loading: { height: 360 },
   empty: { minHeight: 280, justifyContent: 'space-between' },
   emptyTitle: { fontFamily: fonts.light, fontSize: 42, lineHeight: 54, letterSpacing: -1.5, color: colors.onDeep },
@@ -132,4 +138,4 @@ const styles = StyleSheet.create({
   row: { gap: space.gap, paddingHorizontal: space.edge },
   tile: { width: 176, minHeight: 168, justifyContent: 'space-between', gap: 16, padding: 18, borderRadius: radius.card, backgroundColor: colors.card },
   tileName: { fontFamily: fonts.medium, fontSize: 20, lineHeight: 28, letterSpacing: -0.4, color: colors.ink },
-});
+}));

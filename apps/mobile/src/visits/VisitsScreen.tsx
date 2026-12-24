@@ -1,12 +1,13 @@
 import { type RouteProp, useNavigation, useRoute } from '@react-navigation/native';
 import { type Appointment, APPOINTMENT_STATUS_LABELS, DAY_OF_WEEK_LABELS, todayInVietnam } from '@smart-clinic/shared';
-import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, ScrollView, Text, View } from 'react-native';
 
 import { formatTime, givenName, relativeDay, weekdayOf } from '../lib/format';
 import type { AppNavigation, TabParams } from '../nav/Tabs';
 import { useProfiles, useReloadOnFocus } from '../profiles/ProfilesProvider';
 import { ProfilePills } from '../profiles/ProfileSwitcher';
-import { colors, fonts, radius, space } from '../theme';
+import { fonts, radius, space } from '../theme';
+import { themed, useColors } from '../themed';
 import { Avatar } from '../ui/Avatar';
 import { PrimaryButton, RoundButton } from '../ui/buttons';
 import { Screen, Section } from '../ui/Card';
@@ -23,6 +24,8 @@ export const monthOf = (visit: Appointment) => `Tháng ${Number(visit.appointmen
 export const describe = (visit: Appointment) => `ngày ${dayOf(visit)} ${monthOf(visit)} năm ${visit.appointmentDate.slice(0, 4)}, ${formatTime(visit.slotStartTime)}`;
 
 export function VisitsScreen() {
+  const colors = useColors();
+  const styles = useStyles();
   const { profiles, visits, failed, reload, select } = useProfiles();
   const { params } = useRoute<RouteProp<TabParams, 'Visits'>>();
   const { navigate } = useNavigation<AppNavigation>();
@@ -87,6 +90,7 @@ export function VisitsScreen() {
 }
 
 export function VisitWhen({ visit, range }: { visit: Appointment; range?: boolean }) {
+  const styles = useStyles();
   const time = formatTime(visit.slotStartTime);
   return (
     <View accessible style={styles.when}>
@@ -107,6 +111,8 @@ export function VisitWhen({ visit, range }: { visit: Appointment; range?: boolea
 }
 
 export function PersonRow({ name, detail, surface = 'page', patient }: { name: string; detail: string; surface?: 'page' | 'card'; patient?: boolean }) {
+  const colors = useColors();
+  const styles = useStyles();
   return (
     <View accessible style={[styles.person, { backgroundColor: colors[surface] }]}>
       <Avatar name={name} tone={patient ? 'mint' : surface === 'page' ? 'card' : 'page'} />
@@ -119,6 +125,7 @@ export function PersonRow({ name, detail, surface = 'page', patient }: { name: s
 }
 
 export function VisitTile({ visit, title, detail, onPress }: { visit: Appointment; title: string; detail: string; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <PressScale accessibilityLabel={`${title}, ${detail}, ${describe(visit)}`} onPress={onPress} style={styles.tile}>
       <View style={styles.tileWhen}>
@@ -144,6 +151,7 @@ export function VisitTile({ visit, title, detail, onPress }: { visit: Appointmen
 }
 
 function PastVisit({ visit, patient, onPress }: { visit: Appointment; patient?: string; onPress: () => void }) {
+  const styles = useStyles();
   return (
     <PressScale
       accessibilityLabel={[patient, visit.doctorFullName ?? NO_DOCTOR, visit.specialtyName, describe(visit), APPOINTMENT_STATUS_LABELS[visit.status]].filter(Boolean).join(', ')}
@@ -169,7 +177,7 @@ function PastVisit({ visit, patient, onPress }: { visit: Appointment; patient?: 
   );
 }
 
-const styles = StyleSheet.create({
+const useStyles = themed((colors) => ({
   loading: { height: 200 },
   next: { gap: 8, marginTop: 12 },
   status: { minHeight: 32, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 10 },
@@ -195,4 +203,4 @@ const styles = StyleSheet.create({
   pastDay: { fontFamily: fonts.light, fontSize: 40, lineHeight: 48, letterSpacing: -2, color: colors.ink },
   pastMonth: { fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
   pastInfo: { flex: 1, gap: 4 },
-});
+}));
