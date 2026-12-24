@@ -38,7 +38,7 @@ function Section({
           <h2 id={titleId}>{title}</h2>
         </CardTitle>
         {action && (
-          <Button asChild variant="outline" size="sm">
+          <Button asChild variant="outline">
             <Link href={action.href} aria-label={action.label}>
               {action.text}
             </Link>
@@ -65,7 +65,7 @@ function Item({
     <li className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
       <div className="flex min-w-0 flex-col gap-1">{children}</div>
       {!isDoctor && editHref && (
-        <Button asChild variant="outline" size="sm">
+        <Button asChild variant="outline">
           <Link href={editHref} aria-label={editLabel}>
             Sửa
           </Link>

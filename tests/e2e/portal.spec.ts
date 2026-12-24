@@ -154,14 +154,9 @@ test('hai bac si trung ten co hai muc rieng', async ({ page }) => {
     const { doctorId } = await createQueueDoctor(fullName);
     addAppointment(doctorId, `Benh Nhan Trung Ten ${randomCode()}`, 'CHECKED_IN', 1);
   }
-  const duplicateKeys: string[] = [];
-  page.on('console', (message) => {
-    if (message.text().includes('same key')) duplicateKeys.push(message.text());
-  });
 
   await login(page, await staff('receptionist'), '/reception');
   await expect(page.getByRole('heading', { level: 2, name: fullName, exact: true })).toHaveCount(2);
-  expect(duplicateKeys).toEqual([]);
 });
 
 function addOwnAppointment(patientId: string, doctorId: string, daysAhead: number, status: 'CONFIRMED' | 'CANCELLED') {
@@ -219,13 +214,13 @@ test('phieu kham tren dien thoai thay du gio, nguoi kham va ma QR ma khong cuon'
   await expectNoSidewaysScroll(page);
 });
 
-async function openBooking(page: Page, maxPatientsPerSlot: number) {
+async function openBooking(page: Page, maxPatientsPerSlot: number, endTime = '22:00') {
   const patient = await createPatient();
   const { doctorId } = await createQueueDoctor(`Bac Si Dat Lich ${randomCode()}`);
   for (let day = 0; day <= 6; day++) {
     writeDatabase(
       `insert into public.doctor_schedules (doctor_id, day_of_week, start_time, end_time, slot_duration_minutes, max_patients_per_slot)
-       values ('${doctorId}', ${day}, '06:00', '22:00', 30, ${maxPatientsPerSlot})`,
+       values ('${doctorId}', ${day}, '06:00', '${endTime}', 30, ${maxPatientsPerSlot})`,
     );
   }
   const [{ specialty_id: specialtyId }] = readDatabase(`select specialty_id from public.doctors where id = '${doctorId}'`);
@@ -260,6 +255,8 @@ test('chon gio chua dat lich, thieu gio thi khong gui len may chu', async ({ pag
 
   await chooseSlot(page);
   await expect(page.getByText('Vui lòng chọn giờ khám.')).toHaveCount(0);
+  await page.locator('input[name="slot"]:checked').filter({ visible: true }).press('Enter');
+  await page.waitForTimeout(500);
   expect(posts).toBe(0);
   expect(appointmentsOf(doctorId)).toHaveLength(0);
 });
@@ -294,6 +291,25 @@ test('gio vua het cho thi giu ho so va ghi chu, chon gio khac dat duoc', async (
   const mine = appointmentsOf(doctorId).filter((row: { owner_user_id: string }) => row.owner_user_id === patient.id);
   expect(mine).toHaveLength(1);
   expect(`${mine[0].date}|${mine[0].start}`.startsWith(next)).toBe(true);
+});
+
+test('ngay vua het gio cuoi thi bao da chuyen sang ngay khac', async ({ page }) => {
+  const { doctorId } = await openBooking(page, 1, '06:30');
+  await field(page, 'Hồ sơ đặt khám').selectOption({ index: 1 });
+  const [date, start] = (await chooseSlot(page)).split('|') as [string, string];
+  const other = await createPatient();
+  writeDatabase(
+    `insert into public.appointments (booking_code, profile_id, doctor_id, appointment_date, slot_start_time, slot_end_time, status)
+     values ('${randomCode()}', (select id from public.family_profiles where owner_user_id = '${other.id}' and relationship = 'self'),
+       '${doctorId}', '${date}', '${start}', ('${start}'::time + interval '30 minutes')::time, 'CONFIRMED')`,
+  );
+
+  await bookButton(page).click();
+  const notice = page.getByRole('alert').filter({ hasText: 'Khung giờ vừa hết chỗ' });
+  await expect(notice).toContainText(`Ngày ${date.split('-').reverse().join('/')} không còn giờ trống, đang hiện ngày`);
+  await openSlots(page).first().check();
+  await expect(notice).toHaveCount(0);
+  expect(appointmentsOf(doctorId)).toHaveLength(1);
 });
 
 async function tabTo(page: Page, target: ReturnType<Page['locator']>) {

@@ -81,7 +81,7 @@ async function ProfileDetail({
           <CardHeader className="flex flex-row items-center justify-between gap-3">
             <CardTitle>Thông tin hành chính</CardTitle>
             {profile.isOwner && (
-              <Button asChild variant="outline" size="sm">
+              <Button asChild variant="outline">
                 <Link
                   href={`/patient/profiles/${profile.id}/edit`}
                   aria-label="Sửa thông tin hành chính"

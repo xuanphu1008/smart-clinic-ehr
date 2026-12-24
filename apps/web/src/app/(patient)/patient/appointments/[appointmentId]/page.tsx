@@ -93,7 +93,7 @@ async function AppointmentDetail({
           <Row label="Ghi chú triệu chứng" value={appointment.symptomsNote || "Không có"} />
           {appointment.cancelReason && <Row label="Lý do hủy" value={appointment.cancelReason} />}
         </dl>
-        {appointment.status === "CONFIRMED" && (
+        {upcoming && appointment.status === "CONFIRMED" && (
           <div>
             <CancelAppointmentButton appointmentId={appointment.id} />
           </div>

@@ -18,7 +18,6 @@ export function RevokeShareLinkButton({
       trigger={
         <Button
           variant="outline"
-          size="sm"
           aria-label={`Thu hồi liên kết tạo lúc ${createdAt}`}
         >
           Thu hồi

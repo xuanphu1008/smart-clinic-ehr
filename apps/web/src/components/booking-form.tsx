@@ -50,10 +50,16 @@ function BookingFields({ doctor, slots, profiles, action, emptyProfilesMessage }
   const [pickedDate, setPickedDate] = useState("");
   const [pickedSlot, setPickedSlot] = useState("");
   const [missing, setMissing] = useState(false);
+  const [answered, setAnswered] = useState(state);
 
   const day = slots.find((item) => item.date === pickedDate && hasOpenSlot(item)) ?? slots.find(hasOpenSlot);
   const slot = day?.slots.find((item) => item.remaining > 0 && `${day.date}|${item.start}` === pickedSlot);
   const profile = profiles.find((item) => item.id === profileId);
+  const movedDay =
+    pickedDate && day && day.date !== pickedDate
+      ? `Ngày ${formatDate(pickedDate)} không còn giờ trống, đang hiện ngày ${formatDate(day.date)}.`
+      : "";
+  const notice = state === answered ? "" : `${state.message} ${movedDay}`.trim();
   const review = [
     ["Bác sĩ", doctor.fullName],
     ["Ngày khám", day && `${weekdayOf(day.date)}, ${formatDate(day.date)}`],
@@ -67,6 +73,9 @@ function BookingFields({ doctor, slots, profiles, action, emptyProfilesMessage }
       action={formAction}
       noValidate
       onReset={(event) => event.preventDefault()}
+      onKeyDown={(event) => {
+        if (event.key === "Enter" && event.target instanceof HTMLInputElement) event.preventDefault();
+      }}
       onSubmit={(event) => {
         if (slot) return;
         event.preventDefault();
@@ -96,6 +105,7 @@ function BookingFields({ doctor, slots, profiles, action, emptyProfilesMessage }
                           onChange={() => {
                             setPickedDate(item.date);
                             setPickedSlot("");
+                            setAnswered(state);
                           }}
                         />
                         <span aria-hidden="true" className="text-sm">
@@ -118,7 +128,7 @@ function BookingFields({ doctor, slots, profiles, action, emptyProfilesMessage }
                     )}
                     {dayParts(day.slots).map((part) => (
                       <div key={part.title} className="flex flex-col gap-2">
-                        <h3 className="text-sm font-medium">{part.title}</h3>
+                        <p className="text-sm font-medium">{part.title}</p>
                         <div className="grid grid-cols-[repeat(auto-fill,minmax(4.5rem,1fr))] gap-2">
                           {part.slots.map((item) => {
                             const value = `${day.date}|${item.start}`;
@@ -136,6 +146,7 @@ function BookingFields({ doctor, slots, profiles, action, emptyProfilesMessage }
                                     setPickedDate(day.date);
                                     setPickedSlot(value);
                                     setMissing(false);
+                                    setAnswered(state);
                                   }}
                                 />
                                 <span className={full ? "line-through" : undefined}>{formatTime(item.start)}</span>
@@ -203,7 +214,7 @@ function BookingFields({ doctor, slots, profiles, action, emptyProfilesMessage }
                   ))}
                 </dl>
                 <div role="alert" className="text-destructive empty:hidden">
-                  {state.message}
+                  {notice}
                 </div>
                 {day && <SubmitButton className="w-full">Đặt lịch</SubmitButton>}
               </CardContent>
