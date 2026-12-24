@@ -96,6 +96,7 @@ function DayTile({ date, active, onPress }: { date: string; active: boolean; onP
     >
       <Text style={[styles.weekday, active && styles.onActive]}>{WEEKDAYS[weekdayOf(date)]}</Text>
       <Text style={[styles.dayNumber, active && styles.onActive]}>{date.slice(8)}</Text>
+      <Text style={[styles.weekday, active && styles.onActive]}>Th {Number(date.slice(5, 7))}</Text>
     </PressScale>
   );
 }

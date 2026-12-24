@@ -5,6 +5,8 @@ import { fonts, radius, space, text } from '../theme';
 import { themed } from '../themed';
 import { PressScale } from './PressScale';
 
+export const insetAfter = (leading: number) => space.lg + leading + space.md;
+
 export function List({ inset = space.lg, children }: { inset?: number; children: ReactNode }) {
   const styles = useStyles();
   return (
@@ -72,7 +74,7 @@ const useStyles = themed((colors) => ({
   list: { overflow: 'hidden', borderRadius: radius.card, backgroundColor: colors.card },
   divider: { height: 1, backgroundColor: colors.line },
   row: { minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
-  text: { flex: 1, gap: 2 },
+  text: { flex: 1, gap: space.xs },
   title: { ...text.body, fontFamily: fonts.medium, color: colors.ink },
   detail: { ...text.caption, color: colors.muted },
   large: { ...text.heading },

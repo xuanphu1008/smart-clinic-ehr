@@ -11,7 +11,7 @@ export function BottomBar({ label, message, disabled, onPress }: BottomBarProps)
   const styles = useStyles();
   const { bottom } = useSafeAreaInsets();
   return (
-    <View style={[styles.bar, { paddingBottom: space.lg + bottom }]}>
+    <View accessibilityLiveRegion="polite" style={[styles.bar, { paddingBottom: space.lg + bottom }]}>
       {message ? (
         <Text accessibilityLiveRegion="assertive" style={styles.message}>
           {message}

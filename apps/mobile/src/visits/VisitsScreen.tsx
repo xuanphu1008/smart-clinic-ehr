@@ -14,7 +14,7 @@ import { PrimaryButton, SecondaryButton } from '../ui/buttons';
 import { Screen, Section } from '../ui/Card';
 import { EmptyState, LoadError } from '../ui/EmptyState';
 import { Icon } from '../ui/Icon';
-import { List, ListRow } from '../ui/List';
+import { insetAfter, List, ListRow } from '../ui/List';
 import { SkeletonList } from '../ui/Skeleton';
 import { StatusPill } from '../ui/StatusPill';
 import { groupByDay, splitVisits } from './visits';
@@ -32,8 +32,7 @@ export const doctorLabel = (name: string | null) => (!name ? NO_DOCTOR : name.st
 
 export const careOf = (visit: Appointment) => `${visit.specialtyName ?? 'Khám bệnh'} · ${doctorLabel(visit.doctorFullName)}`;
 
-const DIVIDER_AFTER_TIME = space.lg;
-const DIVIDER_AFTER_AVATAR = 80;
+const TIME_WIDTH = 52;
 
 export function VisitsScreen() {
   const styles = useStyles();
@@ -74,7 +73,7 @@ export function VisitsScreen() {
           <Text accessibilityRole="header" style={styles.dayName}>
             {dayLabel(day.date, today)}
           </Text>
-          <List inset={person ? DIVIDER_AFTER_TIME : DIVIDER_AFTER_AVATAR}>
+          <List inset={person ? undefined : insetAfter(TIME_WIDTH)}>
             {day.visits.map((visit) => (
               <UpcomingRow
                 key={visit.id}
@@ -151,5 +150,5 @@ function PastRow({ visit, patient, label, onPress }: { visit: Appointment; patie
 const useStyles = themed((colors) => ({
   day: { gap: space.sm, marginTop: space.md },
   dayName: { ...text.caption, fontFamily: fonts.bold, color: colors.muted },
-  time: { ...text.body, minWidth: 52, fontFamily: fonts.bold, color: colors.ink },
+  time: { ...text.body, minWidth: TIME_WIDTH, fontFamily: fonts.bold, color: colors.ink },
 }));

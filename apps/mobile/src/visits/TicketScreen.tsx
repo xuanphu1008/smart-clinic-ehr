@@ -16,7 +16,7 @@ import { Avatar } from '../ui/Avatar';
 import { BackButton, PrimaryButton, TextButton } from '../ui/buttons';
 import { Card, Screen } from '../ui/Card';
 import { EmptyState, LoadError } from '../ui/EmptyState';
-import { List, ListRow, ValueRow } from '../ui/List';
+import { insetAfter, List, ListRow, ValueRow } from '../ui/List';
 import { Notice } from '../ui/Notice';
 import { Skeleton, SkeletonList } from '../ui/Skeleton';
 import { StatusPill } from '../ui/StatusPill';
@@ -162,7 +162,7 @@ export function TicketScreen() {
         </Card>
       ) : null}
       {visit ? (
-        <List inset={72}>
+        <List inset={insetAfter(44)}>
           <ListRow key="patient" title={patient?.fullName ?? ''} detail="Người khám" leading={<Avatar name={patient?.fullName ?? ''} tone={toneOf(visit.profileId)} />} />
           <ListRow
             key="doctor"

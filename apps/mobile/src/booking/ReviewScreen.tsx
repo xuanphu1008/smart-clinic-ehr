@@ -82,6 +82,7 @@ export function ReviewScreen() {
       locked.current = false;
       setSending(false);
       if (!isSlotGone(error)) return fail(errorMessage(error));
+      setMessage(errorMessage(error));
       buzz(Haptics.NotificationFeedbackType.Error);
       navigate('Slots', { doctor, date, changing: true, again, message: errorMessage(error) });
       return;
@@ -142,6 +143,7 @@ export function ReviewScreen() {
         </Section>
         <View style={styles.block}>
           <List>
+            {patient ? <ValueRow key="patient" label="Người khám" value={patient.fullName} /> : null}
             <ValueRow key="doctor" label="Bác sĩ" value={doctor.fullName} />
             {doctor.roomNumber ? <ValueRow key="room" label="Nơi khám" value={`Phòng ${doctor.roomNumber}`} /> : null}
             <ValueRow key="fee" label="Phí khám" value={formatMoney(doctor.consultationFee)} />

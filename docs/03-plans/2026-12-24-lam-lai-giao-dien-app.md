@@ -1,7 +1,7 @@
 # Kế hoạch: Làm lại giao diện app bệnh nhân theo nguyên tắc thiết kế
 
 - **Ngày**: 2026-12-24
-- **Trạng thái**: đã duyệt (2026-12-24, nút chính teal đậm), đang làm
+- **Trạng thái**: đã duyệt (2026-12-24, nút chính teal đậm), xong cả 6 bước, chờ Duyệt 3
 - **Nhánh**: `feat/mobile-so-tay`. Commit cục bộ từng bước, không push, không gộp.
 - **Liên quan**: `../02-architecture/ui-ux-research.md` phần 1 đến 3; ADR-0004; FR về đặt lịch và hồ sơ gia đình
 - **Tạm dừng**: Bước 3 đến 7 của `2026-12-24-cai-dat-va-che-do-toi.md`, làm tiếp sau kế hoạch này
@@ -49,14 +49,14 @@ Phiếu khám, hộp hủy, Sức khỏe, Gia đình, Cài đặt, đăng nhập
 Trượt khi mở trang con, mờ khi đổi tab, khung chờ thay vòng quay, dấu tích khi đặt xong. Dùng Reanimated và React Navigation có sẵn; tắt khi máy bật giảm chuyển động. Xong ngày 2026-12-24; còn khoảng trống ngắn khi rời trang, xem `PROGRESS.md`.
 
 ### Bước 6. Kiểm tra cuối và tài liệu
-`PROGRESS.md`, `CLAUDE.md`, `docs/05-testing/README.md`.
+`PROGRESS.md`, `CLAUDE.md`, `docs/05-testing/README.md`. Xong ngày 2026-12-24.
 
 ⛔ **Duyệt 3**
 
 ## Rủi ro và câu hỏi mở
 - **Màu nút chính**: đề xuất teal đậm `#0B5E57` thay mint `#7FF0E3`, vì mint tách khỏi nền sáng chỉ 1,3:1. Mint giữ lại trên khối đậm và ở nền tối. Việc này đổi lựa chọn trước của người dùng nên cần duyệt.
 - **Nhiều bác sĩ trong một chuyên khoa** thì có nhiều lần gọi khung giờ. Chấp nhận với phòng khám nhỏ; nếu chậm thì cần một RPC gộp, theo kế hoạch riêng.
-- **Người khám chọn sẵn là chủ tài khoản**, có thể đặt nhầm người: bước xem lại hỏi "Khám cho ai?" và nút luôn ghi tên.
+- **Người khám chọn sẵn là người đang xem gần nhất** (mặc định là chủ tài khoản), có thể đặt nhầm người: bước xem lại hỏi "Khám cho ai?", ghi họ tên đầy đủ và nút luôn ghi tên.
 - **Cỡ chữ hệ thống 2.0**: lưới 4 giờ một hàng phải xuống 2 hàng; kiểm ở mỗi bước.
 - Chạm khoảng 25 tệp giao diện. Làm theo từng màn, mỗi bước app vẫn chạy được.
 

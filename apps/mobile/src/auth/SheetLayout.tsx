@@ -62,7 +62,7 @@ export function SheetLayout({ title, subtitle, message, footer, onClose, onBack,
 
 const useStyles = themed((colors) => ({
   layout: { flexShrink: 1, paddingHorizontal: space.edge, paddingVertical: space.md, gap: space.md },
-  header: { gap: 2, paddingTop: space.sm },
+  header: { gap: space.xs, paddingTop: space.sm },
   bar: { flexDirection: 'row' },
   back: { minHeight: 48, flexDirection: 'row', alignItems: 'center', gap: space.xs },
   backText: { ...text.body, fontFamily: fonts.medium, color: colors.muted },

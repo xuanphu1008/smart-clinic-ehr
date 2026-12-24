@@ -11,7 +11,7 @@ import { Avatar } from '../ui/Avatar';
 import { Screen, Section } from '../ui/Card';
 import { LoadError } from '../ui/EmptyState';
 import { Icon } from '../ui/Icon';
-import { List, ListRow } from '../ui/List';
+import { insetAfter, List, ListRow } from '../ui/List';
 import { SkeletonList } from '../ui/Skeleton';
 import { nextVisit } from '../visits/visits';
 import { useProfiles, useReloadOnFocus } from './ProfilesProvider';
@@ -51,7 +51,7 @@ export function FamilyScreen() {
       ) : null}
       {profiles ? (
         <Section title="Người thân">
-          <List inset={72}>
+          <List inset={insetAfter(44)}>
             {relatives.map((profile) => (
               <Relative key={profile.id} profile={profile} visits={visits} onPress={() => openHealth(profile)} />
             ))}
@@ -73,7 +73,7 @@ export function FamilyScreen() {
       ) : null}
       {shared.length ? (
         <Section title="Được chia sẻ với tôi">
-          <List inset={72}>
+          <List inset={insetAfter(44)}>
             {shared.map((profile) => (
               <Relative key={profile.id} profile={profile} visits={visits} onPress={() => openHealth(profile)} />
             ))}

@@ -138,10 +138,9 @@ function ConditionRow({ condition }: { condition: Condition }) {
 }
 
 function Vitals({ health }: { health: ProfileHealth }) {
-  const known = health.bloodType !== 'UNKNOWN';
   return (
     <List>
-      <ValueRow key="blood" label="Nhóm máu" value={known ? BLOOD_TYPE_LABELS[health.bloodType] : UNDECLARED} quiet={!known} />
+      <ValueRow key="blood" label="Nhóm máu" value={BLOOD_TYPE_LABELS[health.bloodType]} quiet={health.bloodType === 'UNKNOWN'} />
       <Measure key="height" label="Chiều cao" value={health.heightCm} unit="cm" />
       <Measure key="weight" label="Cân nặng" value={health.weightKg} unit="kg" />
     </List>

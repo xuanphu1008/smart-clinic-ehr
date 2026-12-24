@@ -42,7 +42,7 @@ Mỗi người trong nhà có một màu trong sáu cặp `rose`, `blue`, `viole
 - Thông tin cùng loại nằm trong một danh sách có đường kẻ, không tách mỗi mục một thẻ, không lồng viên trong thẻ.
 - Thanh tab gắn đáy, luôn có nhãn chữ, không che nội dung.
 - Mũi tên phải là mở trong app, mũi tên chéo là ra trang web.
-- Trạng thái luôn có chữ. Vùng bấm từ 48.
+- Trạng thái luôn có chữ, trừ lịch "Đã xác nhận" trong danh sách sắp tới: đó là trạng thái mặc định nên chỉ ghi khi khác đi, trình đọc màn hình vẫn đọc đủ. Vùng bấm từ 48.
 
 ### Chuyển động
 Nhấn: lớp phủ 10% và thu nhỏ nhẹ; dòng trong danh sách chỉ có lớp phủ. Đổi tab mờ 200 ms, mở trang con trượt ngang khoảng 200 ms (kiểu có sẵn của thư viện trên Android), bảng đăng nhập và dấu tích 280 ms, chờ tải bằng khung có hình của nội dung. Tắt phần di chuyển khi máy bật giảm chuyển động.

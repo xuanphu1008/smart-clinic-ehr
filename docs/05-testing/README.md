@@ -8,9 +8,10 @@ Cập nhật 2026-12-24 (app di động đợt 1). Trang này chỉ ghi những 
 | pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 19 tệp, 930 test | `npm run db:test` |
 | Đặt lịch đồng thời (Postgres thật) | `scripts/concurrent-booking.mjs` | 1 kịch bản | `npm run test:concurrency` |
 | Đầu-cuối (Playwright) | `tests/e2e/` | 12 tệp, 156 test | `npm run test:e2e` |
-| Hàm thuần của app di động | `apps/mobile/src/**/*.test.ts` | 6 tệp, 21 test | `npm test -w @smart-clinic/mobile` |
+| Hàm thuần của app di động | `apps/mobile/src/**/*.test.ts` | 9 tệp, 32 test | `npm test -w @smart-clinic/mobile` |
 | Kiểm kiểu Edge Function (Deno) | `supabase/functions/` | 1 function | `npm run check:functions` |
-| Kiểm kiểu và lint TypeScript | toàn kho | | `npm run typecheck`, `npm run lint` |
+| Kiểm kiểu TypeScript | toàn kho | | `npm run typecheck` |
+| Lint | chỉ `apps/web`; app di động chưa có cấu hình lint | | `npm run lint` |
 
 Đếm lại: `grep "select plan(" supabase/tests/*.sql` và `npm run test:e2e -- --list`.
 
@@ -82,14 +83,16 @@ Ghi chú vận hành: edge runtime cục bộ không nạp lại function đã s
 `createDoctorAccount` (`support/local-stack.ts`, thêm Phase 5B) tạo tài khoản bác sĩ đăng nhập được bằng cách chèn thẳng vào `auth.users` (một câu lệnh, kèm `raw_app_meta_data.app_role`) rồi đặt mật khẩu qua `PUT /auth/v1/admin/users/{id}`. **Không dùng `POST /auth/v1/admin/users` với `app_metadata`** cho vai trò khác `patient`: GoTrue tạo dòng trước rồi mới ghi `app_metadata` sau, nên trigger `handle_new_user()` thấy `raw_app_meta_data` rỗng lúc insert, rơi vào nhánh mặc định `patient` và báo `CONSENT_REQUIRED`.
 
 ## Mobile
-`npm test -w @smart-clinic/mobile` chạy `node --test` cho máy trạng thái đăng nhập, các bước đăng ký, bộ lưu phiên chia khúc, chia lịch sắp tới và đã qua, gom khung giờ theo buổi, định dạng ngày và tiền (không cần Docker). Tệp có test chỉ được `import type` từ `@smart-clinic/shared`, vì Node không phân giải được các import không đuôi trong gói đó.
+`npm test -w @smart-clinic/mobile` chạy `node --test` cho máy trạng thái đăng nhập, các bước đăng ký, bộ lưu phiên chia khúc, chia lịch sắp tới và đã qua, gom khung giờ theo buổi và giờ sớm nhất, thứ tự dị ứng, màu của từng người, tương phản của hai bảng màu, định dạng ngày và tiền (không cần Docker). Tệp có test chỉ được `import type` từ `@smart-clinic/shared`, vì Node không phân giải được các import không đuôi trong gói đó.
 
 Giao diện chưa có test tự động, kiểm tay trên máy ảo hoặc điện thoại:
 - Đăng nhập sai và đúng, mở lại app còn phiên, đăng xuất, nút Back.
 - Đặt lịch: thành công, nhấn đúp, khung giờ vừa hết chỗ, trùng bác sĩ trong ngày, bác sĩ không có giờ trống.
 - Phiếu khám: QR khớp mã phiếu, check-in khi phiếu đang mở thì hiện số thứ tự, hủy lịch, hủy khi còn dưới 2 giờ.
 - Hồ sơ chỉ xem không đặt và không hủy được. Đổi người thì dị ứng đổi theo, mỗi lần mở chỉ thêm một dòng nhật ký đọc.
-- Mất mạng rồi "Thử lại", cỡ chữ hệ thống 1.3, giảm chuyển động.
+- Bấm Quay lại sau khi báo hết chỗ thì màn xem lại vẫn còn lời báo.
+- Mất mạng rồi "Thử lại", nền sáng và tối, cỡ chữ hệ thống 1.3 và 2.0 (cả khi bàn phím mở), giảm chuyển động.
+- Khi rời một trang có để trống màn hình trước khi trượt không (đang gặp trong Expo Go, cần xem trên bản cài thật).
 
 ## Edge Function
 `npm run check:functions` kiểm kiểu bằng Deno 2.1.4 (tải qua `npx`, lần đầu cần mạng). `npm run typecheck` không xét mã Deno. Hành vi của function được kiểm trong `share.spec.ts`. Trước khi triển khai còn một phép kiểm tay từ hai mạng khác nhau, ghi ở `../../supabase/README.md`.

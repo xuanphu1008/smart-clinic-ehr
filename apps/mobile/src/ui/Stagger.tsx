@@ -4,9 +4,9 @@ import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withDelay
 
 import { motion } from '../theme';
 
-type StaggerProps = { index: number; active?: boolean; style?: StyleProp<ViewStyle>; children: ReactNode };
+type StaggerProps = { index: number; style?: StyleProp<ViewStyle>; children: ReactNode };
 
-export function Stagger({ index, active = true, style, children }: StaggerProps) {
+export function Stagger({ index, style, children }: StaggerProps) {
   const reduced = useReducedMotion();
   const progress = useSharedValue(0);
   const animated = useAnimatedStyle(() => ({
@@ -15,8 +15,8 @@ export function Stagger({ index, active = true, style, children }: StaggerProps)
   }));
 
   useEffect(() => {
-    if (active) progress.value = withDelay(index * motion.stagger, withSpring(1, motion.quick));
-  }, [active, index, progress]);
+    progress.value = withDelay(index * motion.stagger, withSpring(1, motion.quick));
+  }, [index, progress]);
 
   return <Animated.View style={[style, animated]}>{children}</Animated.View>;
 }
