@@ -2,6 +2,7 @@ import { fetchProfile } from "@smart-clinic/shared";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { ProfileForm } from "../../profile-form";
@@ -14,7 +15,7 @@ export default function Page({
   params,
 }: PageProps<"/patient/profiles/[profileId]/edit">) {
   return (
-    <Suspense fallback={<p>Đang tải…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <EditProfile params={params} />
     </Suspense>
   );
@@ -32,7 +33,7 @@ async function EditProfile({
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Sửa thông tin hành chính</h1>
+      <h1 className="text-title">Sửa thông tin hành chính</h1>
       <ProfileForm
         profileId={profile.id}
         isSelf={profile.relationship === "self"}

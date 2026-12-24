@@ -7,6 +7,8 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { RowLink, RowList } from "@/components/row-list";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -18,7 +20,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <Suspense fallback={<p>Đang tải…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <ProfileList />
     </Suspense>
   );
@@ -26,19 +28,14 @@ export default function Page() {
 
 function ProfileLink({ profile }: { profile: ProfileSummary }) {
   return (
-    <li>
-      <Link
-        href={`/patient/profiles/${profile.id}`}
-        className="flex items-center justify-between gap-3 rounded-lg border bg-card p-4 hover:bg-muted"
-      >
-        <span className="min-w-0 font-medium [overflow-wrap:anywhere]">
-          {profile.fullName}
-        </span>
-        <span className="shrink-0 text-sm text-muted-foreground">
-          {profile.isOwner ? RELATIONSHIP_LABELS[profile.relationship] : "chỉ xem"}
-        </span>
-      </Link>
-    </li>
+    <RowLink href={`/patient/profiles/${profile.id}`}>
+      <span className="min-w-0 font-medium [overflow-wrap:anywhere]">
+        {profile.fullName}
+      </span>
+      <span className="shrink-0 text-sm text-muted-foreground">
+        {profile.isOwner ? RELATIONSHIP_LABELS[profile.relationship] : "chỉ xem"}
+      </span>
+    </RowLink>
   );
 }
 
@@ -55,7 +52,7 @@ async function ProfileList() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 id="patient-title" tabIndex={-1} className="text-2xl font-semibold">
+        <h1 id="patient-title" tabIndex={-1} className="text-title">
           Hồ sơ gia đình
         </h1>
         <div className="flex gap-2">
@@ -68,19 +65,19 @@ async function ProfileList() {
         </div>
       </div>
       <Invitations invitations={invitations} />
-      <ul className="flex flex-col gap-2">
+      <RowList>
         {own.map((profile) => (
           <ProfileLink key={profile.id} profile={profile} />
         ))}
-      </ul>
+      </RowList>
       {shared.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">Được chia sẻ với bạn</h2>
-          <ul className="flex flex-col gap-2">
+          <h2 className="text-xl font-semibold">Được chia sẻ với bạn</h2>
+          <RowList>
             {shared.map((profile) => (
               <ProfileLink key={profile.id} profile={profile} />
             ))}
-          </ul>
+          </RowList>
         </section>
       )}
     </div>

@@ -9,10 +9,12 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { requireRole } from "@/lib/auth";
+import { formatDate } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { DeleteProfileButton } from "../delete-profile-button";
 import { Row } from "@/components/detail-row";
@@ -26,7 +28,7 @@ export default function Page({
   params,
 }: PageProps<"/patient/profiles/[profileId]">) {
   return (
-    <Suspense fallback={<p>Đang tải…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <ProfileDetail params={params} />
     </Suspense>
   );
@@ -49,18 +51,16 @@ async function ProfileDetail({
       )
     : {};
 
-  const dateOfBirth = profile.dateOfBirth.split("-").reverse().join("/");
-
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <Link href="/patient" className="w-fit underline">
         ← Hồ sơ gia đình
       </Link>
       <div className="flex flex-wrap items-center gap-3">
-        <h1 className="min-w-0 text-2xl font-semibold [overflow-wrap:anywhere]">
+        <h1 className="min-w-0 text-title [overflow-wrap:anywhere]">
           {profile.fullName}
         </h1>
-        <Badge variant="secondary">
+        <Badge variant="neutral">
           {profile.isOwner ? RELATIONSHIP_LABELS[profile.relationship] : "Chỉ xem"}
         </Badge>
       </div>
@@ -80,7 +80,7 @@ async function ProfileDetail({
         </CardHeader>
         <CardContent>
           <dl className="flex flex-col gap-2">
-            <Row label="Ngày sinh" value={dateOfBirth} />
+            <Row label="Ngày sinh" value={formatDate(profile.dateOfBirth)} />
             <Row label="Giới tính" value={GENDER_LABELS[profile.gender]} />
             <Row label="Số điện thoại" value={profile.phone ?? "Chưa khai báo"} />
             <Row

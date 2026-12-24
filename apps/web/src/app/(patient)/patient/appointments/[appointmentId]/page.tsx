@@ -1,10 +1,12 @@
-import { APPOINTMENT_STATUS_LABELS, fetchAppointment, isProfileId } from "@smart-clinic/shared";
+import { fetchAppointment, isProfileId } from "@smart-clinic/shared";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { Row } from "@/components/detail-row";
-import { Badge } from "@/components/ui/badge";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { StatusBadge } from "@/components/status-badge";
 import { requireRole } from "@/lib/auth";
+import { formatDate, formatTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { BookingCodeQr } from "../booking-code-qr";
 import { CancelAppointmentButton } from "../cancel-appointment-button";
@@ -15,7 +17,7 @@ export const metadata: Metadata = {
 
 export default function Page({ params }: PageProps<"/patient/appointments/[appointmentId]">) {
   return (
-    <Suspense fallback={<p>Đang tải…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <AppointmentDetail params={params} />
     </Suspense>
   );
@@ -33,13 +35,11 @@ async function AppointmentDetail({
   const appointment = await fetchAppointment(await createClient(), appointmentId);
   if (!appointment) notFound();
 
-  const inactive = appointment.status === "CANCELLED" || appointment.status === "NO_SHOW";
-
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Phiếu khám</h1>
-        <Badge variant={inactive ? "secondary" : "default"}>{APPOINTMENT_STATUS_LABELS[appointment.status]}</Badge>
+        <h1 className="text-title">Phiếu khám</h1>
+        <StatusBadge status={appointment.status} />
       </div>
       <div className="flex justify-center">
         <BookingCodeQr bookingCode={appointment.bookingCode} />
@@ -48,10 +48,10 @@ async function AppointmentDetail({
         <Row label="Mã phiếu" value={appointment.bookingCode} />
         <Row label="Bác sĩ" value={appointment.doctorFullName ?? "—"} />
         {appointment.specialtyName && <Row label="Chuyên khoa" value={appointment.specialtyName} />}
-        <Row label="Ngày khám" value={appointment.appointmentDate} />
+        <Row label="Ngày khám" value={formatDate(appointment.appointmentDate)} />
         <Row
           label="Giờ hẹn"
-          value={`${appointment.slotStartTime.slice(0, 5)}–${appointment.slotEndTime.slice(0, 5)}`}
+          value={`${formatTime(appointment.slotStartTime)}–${formatTime(appointment.slotEndTime)}`}
         />
         {appointment.queueNumber !== null && <Row label="Số thứ tự" value={String(appointment.queueNumber)} />}
         <Row label="Ghi chú triệu chứng" value={appointment.symptomsNote || "Không có"} />

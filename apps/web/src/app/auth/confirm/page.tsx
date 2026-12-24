@@ -20,7 +20,7 @@ async function Content({ searchParams }: PageProps<"/auth/confirm">) {
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-6 py-16">
-      <h1 className="text-2xl font-semibold">Xác nhận tài khoản</h1>
+      <h1 className="text-title">Xác nhận tài khoản</h1>
       <p role="alert">Liên kết không hợp lệ hoặc đã hết hạn.</p>
       <p>
         <Link href="/login" className="underline">

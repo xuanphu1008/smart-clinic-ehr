@@ -1,6 +1,7 @@
 import { fetchDoctorCandidates, fetchSpecialties } from "@smart-clinic/shared";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { NewDoctorForm } from "../doctor-form";
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <Suspense fallback={<p>Đang tải…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <NewDoctorPage />
     </Suspense>
   );
@@ -27,7 +28,7 @@ async function NewDoctorPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Thêm bác sĩ</h1>
+      <h1 className="text-title">Thêm bác sĩ</h1>
       <NewDoctorForm
         specialties={specialties}
         candidates={candidates}

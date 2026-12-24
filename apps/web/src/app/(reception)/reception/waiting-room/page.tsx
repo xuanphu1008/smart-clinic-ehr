@@ -1,6 +1,7 @@
 import { fetchDoctors, fetchReceptionAppointments, todayInVietnam } from "@smart-clinic/shared";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { RefreshEvery } from "@/components/refresh-every";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -11,7 +12,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <Suspense fallback={<p>Đang tải…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <WaitingRoomPage />
     </Suspense>
   );
@@ -54,7 +55,7 @@ async function WaitingRoomPage() {
   return (
     <div className="flex flex-col gap-8 p-8">
       <RefreshEvery seconds={5} />
-      <h1 className="text-center text-3xl font-semibold">Màn hình phòng chờ</h1>
+      <h1 className="text-center text-title">Màn hình phòng chờ</h1>
       {boards.size === 0 ? (
         <p className="text-center text-xl text-muted-foreground">Hôm nay chưa có lịch hẹn nào.</p>
       ) : (
@@ -71,9 +72,9 @@ async function WaitingRoomPage() {
 function RoomCard({ board }: { board: RoomBoard }) {
   return (
     <div className="flex flex-col items-center gap-3 rounded-xl border-2 bg-card p-6 text-center">
-      <p className="text-2xl font-semibold">{board.doctorFullName}</p>
+      <p className="text-title">{board.doctorFullName}</p>
       {board.roomNumber && <p className="text-xl text-muted-foreground">Phòng {board.roomNumber}</p>}
-      <p className="text-7xl font-bold tabular-nums">{board.calling ?? "—"}</p>
+      <p className="text-7xl font-semibold tabular-nums">{board.calling ?? "—"}</p>
       {board.next.length > 0 && (
         <p className="text-xl text-muted-foreground">Tiếp theo: {board.next.join(", ")}</p>
       )}

@@ -2,6 +2,8 @@ import { fetchDoctors } from "@smart-clinic/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { RowLink, RowList } from "@/components/row-list";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth";
@@ -13,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <Suspense fallback={<p>Đang tải…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <DoctorsPage />
     </Suspense>
   );
@@ -26,7 +28,7 @@ async function DoctorsPage() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 id="doctors-title" tabIndex={-1} className="text-2xl font-semibold">
+        <h1 id="doctors-title" tabIndex={-1} className="text-title">
           Bác sĩ
         </h1>
         <Button asChild>
@@ -36,24 +38,19 @@ async function DoctorsPage() {
       {doctors.length === 0 ? (
         <p className="text-sm text-muted-foreground">Chưa có bác sĩ nào.</p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <RowList>
           {doctors.map((doctor) => (
-            <li key={doctor.id}>
-              <Link
-                href={`/admin/doctors/${doctor.id}`}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4 hover:bg-muted"
-              >
-                <span className="min-w-0 font-medium [overflow-wrap:anywhere]">
-                  {doctor.fullName}
-                  <span className="ml-2 text-sm font-normal text-muted-foreground">
-                    {doctor.specialtyName}
-                  </span>
+            <RowLink key={doctor.id} href={`/admin/doctors/${doctor.id}`}>
+              <span className="min-w-0 font-medium [overflow-wrap:anywhere]">
+                {doctor.fullName}
+                <span className="ml-2 text-sm font-normal text-muted-foreground">
+                  {doctor.specialtyName}
                 </span>
-                {!doctor.isActive && <Badge variant="secondary">Ngừng nhận lịch</Badge>}
-              </Link>
-            </li>
+              </span>
+              {!doctor.isActive && <Badge variant="neutral">Ngừng nhận lịch</Badge>}
+            </RowLink>
           ))}
-        </ul>
+        </RowList>
       )}
     </div>
   );

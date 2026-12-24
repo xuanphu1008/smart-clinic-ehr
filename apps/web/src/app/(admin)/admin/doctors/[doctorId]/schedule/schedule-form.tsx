@@ -3,6 +3,7 @@
 import { useActionState, useEffect, useState } from "react";
 import { DAY_OF_WEEK_LABELS, type DoctorSchedule } from "@smart-clinic/shared";
 import { FormFieldset } from "@/components/form-fieldset";
+import { RowItem, RowList } from "@/components/row-list";
 import { SubmitButton } from "@/components/submit-button";
 import { useFieldIds } from "@/components/use-field-ids";
 import { Button } from "@/components/ui/button";
@@ -10,6 +11,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { formatTime } from "@/lib/format";
 import { saveScheduleAction, type ScheduleValues } from "./actions";
 
 const EMPTY_VALUES: ScheduleValues = {
@@ -37,26 +39,23 @@ export function ScheduleManager({ doctorId, schedules }: { doctorId: string; sch
 
   return (
     <section className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">Ca làm việc</h2>
+      <h2 className="text-xl font-semibold">Ca làm việc</h2>
       {schedules.length === 0 ? (
         <p className="text-sm text-muted-foreground">Chưa có ca làm việc nào.</p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <RowList>
           {schedules.map((schedule) => (
-            <li
-              key={schedule.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4"
-            >
+            <RowItem key={schedule.id}>
               <span className="min-w-0 [overflow-wrap:anywhere]">
-                {DAY_OF_WEEK_LABELS[schedule.dayOfWeek]}: {schedule.startTime.slice(0, 5)}–{schedule.endTime.slice(0, 5)},
+                {DAY_OF_WEEK_LABELS[schedule.dayOfWeek]}: {formatTime(schedule.startTime)}–{formatTime(schedule.endTime)},
                 mỗi khung {schedule.slotDurationMinutes} phút, tối đa {schedule.maxPatientsPerSlot} bệnh nhân
               </span>
               <Button variant="outline" size="sm" onClick={() => setEditing(schedule)}>
                 Sửa
               </Button>
-            </li>
+            </RowItem>
           ))}
-        </ul>
+        </RowList>
       )}
       <ScheduleFormFields
         key={editing?.id ?? "new"}
@@ -97,7 +96,7 @@ function ScheduleFormFields({
   }, [state.savedAt, onSaved]);
 
   return (
-    <form action={formAction} noValidate className="flex flex-col gap-4 rounded-lg border p-4">
+    <form action={formAction} noValidate className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-6">
       <FormFieldset state={state}>
         <input type="hidden" name="doctorId" value={doctorId} />
         {scheduleId && <input type="hidden" name="scheduleId" value={scheduleId} />}

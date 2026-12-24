@@ -199,7 +199,7 @@ test('thêm ngày nghỉ đụng lịch đã đặt phải xác nhận mới h�
   await expect(page.getByText(EXCEPTION_CONFLICT, { exact: true })).toBeVisible();
 
   await page.getByRole('button', { name: 'Xác nhận hủy các lịch đã đặt và lưu ngày nghỉ' }).click();
-  await expect(page.getByText(appointmentDate)).toBeVisible();
+  await expect(page.getByText(appointmentDate.split('-').reverse().join('/'))).toBeVisible();
 
   const cancelled = readDatabase(
     `select status from public.appointments where booking_code = '${bookingCode}'`,

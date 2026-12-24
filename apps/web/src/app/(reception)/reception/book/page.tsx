@@ -11,6 +11,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { BookingForm } from "@/components/booking-form";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { RowLink, RowList } from "@/components/row-list";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { bookForPatientAction } from "./actions";
@@ -23,7 +25,7 @@ export const metadata: Metadata = {
 
 export default function Page({ searchParams }: PageProps<"/reception/book">) {
   return (
-    <Suspense fallback={<p>Đang tải…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <ReceptionBookPage searchParams={searchParams} />
     </Suspense>
   );
@@ -50,7 +52,7 @@ async function ReceptionBookPage({
     const results = query ? await searchProfilesForReception(supabase, query) : [];
     return (
       <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-        <h1 className="text-2xl font-semibold">Đặt lịch hộ</h1>
+        <h1 className="text-title">Đặt lịch hộ</h1>
         <ProfileSearchForm query={query ?? ""} results={results} />
         <WalkInForm />
       </div>
@@ -64,20 +66,15 @@ async function ReceptionBookPage({
     const specialties = await fetchSpecialties(supabase);
     return (
       <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-        <h1 className="text-2xl font-semibold">Đặt lịch hộ — {profile.fullName}</h1>
-        <h2 className="text-lg font-semibold">Chọn chuyên khoa</h2>
-        <ul className="flex flex-col gap-2">
+        <h1 className="text-title">Đặt lịch hộ — {profile.fullName}</h1>
+        <h2 className="text-xl font-semibold">Chọn chuyên khoa</h2>
+        <RowList>
           {specialties.map((specialty) => (
-            <li key={specialty.id}>
-              <Link
-                href={`/reception/book?profile=${profileId}&specialty=${specialty.id}`}
-                className="flex items-center justify-between gap-3 rounded-lg border bg-card p-4 hover:bg-muted"
-              >
-                {specialty.name}
-              </Link>
-            </li>
+            <RowLink key={specialty.id} href={`/reception/book?profile=${profileId}&specialty=${specialty.id}`}>
+              {specialty.name}
+            </RowLink>
           ))}
-        </ul>
+        </RowList>
         <Link href="/reception/book" className="text-sm underline">
           Chọn lại hồ sơ
         </Link>
@@ -89,31 +86,26 @@ async function ReceptionBookPage({
     const doctors = await fetchDoctors(supabase, { specialtyId, activeOnly: true });
     return (
       <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-        <h1 className="text-2xl font-semibold">Đặt lịch hộ — {profile.fullName}</h1>
-        <h2 className="text-lg font-semibold">Chọn bác sĩ</h2>
+        <h1 className="text-title">Đặt lịch hộ — {profile.fullName}</h1>
+        <h2 className="text-xl font-semibold">Chọn bác sĩ</h2>
         {doctors.length === 0 ? (
           <p className="text-sm text-muted-foreground">Chuyên khoa này chưa có bác sĩ nhận lịch.</p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <RowList>
             {doctors.map((doctor) => (
-              <li key={doctor.id}>
-                <Link
-                  href={`/reception/book?profile=${profileId}&specialty=${specialtyId}&doctor=${doctor.id}`}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4 hover:bg-muted"
-                >
-                  <span className="min-w-0 [overflow-wrap:anywhere]">
-                    <span className="font-medium">{doctor.fullName}</span>
-                    {doctor.degree && <span className="text-sm text-muted-foreground"> · {doctor.degree}</span>}
-                    <br />
-                    <span className="text-sm text-muted-foreground">
-                      {doctor.experienceYears} năm kinh nghiệm
-                      {doctor.roomNumber && ` · Phòng ${doctor.roomNumber}`} · {doctor.consultationFee.toLocaleString("vi-VN")} đồng
-                    </span>
+              <RowLink key={doctor.id} href={`/reception/book?profile=${profileId}&specialty=${specialtyId}&doctor=${doctor.id}`}>
+                <span className="min-w-0 [overflow-wrap:anywhere]">
+                  <span className="font-medium">{doctor.fullName}</span>
+                  {doctor.degree && <span className="text-sm text-muted-foreground"> · {doctor.degree}</span>}
+                  <br />
+                  <span className="text-sm text-muted-foreground">
+                    {doctor.experienceYears} năm kinh nghiệm
+                    {doctor.roomNumber && ` · Phòng ${doctor.roomNumber}`} · {doctor.consultationFee.toLocaleString("vi-VN")} đồng
                   </span>
-                </Link>
-              </li>
+                </span>
+              </RowLink>
             ))}
-          </ul>
+          </RowList>
         )}
         <Link href={`/reception/book?profile=${profileId}`} className="text-sm underline">
           Chọn lại chuyên khoa
@@ -127,7 +119,7 @@ async function ReceptionBookPage({
 
   return (
     <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-      <h1 className="text-2xl font-semibold">
+      <h1 className="text-title">
         Đặt lịch hộ — {profile.fullName} — {doctor.fullName}
       </h1>
       <BookingForm

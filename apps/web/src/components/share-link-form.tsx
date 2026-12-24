@@ -129,7 +129,7 @@ function CreatedLink({
   if (expired) return null;
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border bg-card p-4">
+    <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:p-6">
       <h3 ref={heading} tabIndex={-1} className="font-semibold">
         Liên kết đã tạo
       </h3>

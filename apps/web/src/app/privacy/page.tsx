@@ -14,7 +14,7 @@ function Section({
 }) {
   return (
     <section className="flex flex-col gap-2">
-      <h2 className="text-lg font-semibold">{title}</h2>
+      <h2 className="text-xl font-semibold">{title}</h2>
       {children}
     </section>
   );
@@ -23,7 +23,7 @@ function Section({
 export default function Page() {
   return (
     <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-6 py-16">
-      <h1 className="text-2xl font-semibold">Chính sách xử lý dữ liệu</h1>
+      <h1 className="text-title">Chính sách xử lý dữ liệu</h1>
       <p>Phiên bản {POLICY_VERSION}</p>
       <p>
         Smart Clinic là một đồ án, chỉ dùng dữ liệu giả lập. Vui lòng không nhập

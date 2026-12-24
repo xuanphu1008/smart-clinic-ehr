@@ -1,7 +1,7 @@
 "use client";
 
 import { useActionState } from "react";
-import { DAY_OF_WEEK_LABELS, type DaySlots, type DoctorDirectoryEntry, type ProfileSummary } from "@smart-clinic/shared";
+import { type DaySlots, type DoctorDirectoryEntry, type ProfileSummary } from "@smart-clinic/shared";
 import { FormFieldset } from "@/components/form-fieldset";
 import { SubmitButton } from "@/components/submit-button";
 import { useFieldIds } from "@/components/use-field-ids";
@@ -10,14 +10,10 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { Textarea } from "@/components/ui/textarea";
 import type { FormState } from "@/lib/form";
+import { formatDate, formatTime, weekdayOf } from "@/lib/format";
 
 export type BookingValues = { profileId: string; symptomsNote: string };
 export type BookingFormState = FormState<BookingValues>;
-
-function dayLabel(date: string): string {
-  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay();
-  return `${date} (${DAY_OF_WEEK_LABELS[weekday]})`;
-}
 
 type Props = {
   doctor: DoctorDirectoryEntry;
@@ -75,13 +71,13 @@ export function BookingForm({ doctor, slots, profiles, action, emptyProfilesMess
           {errorText("symptomsNote")}
         </Field>
         <div className="flex flex-col gap-4">
-          <h2 className="text-lg font-semibold">Chọn khung giờ</h2>
+          <h2 className="text-xl font-semibold">Chọn khung giờ</h2>
           {slots.length === 0 ? (
             <p className="text-sm text-muted-foreground">Bác sĩ chưa có khung giờ trống trong 30 ngày tới.</p>
           ) : (
             slots.map((day) => (
               <div key={day.date} className="flex flex-col gap-2">
-                <h3 className="text-sm font-medium">{dayLabel(day.date)}</h3>
+                <h3 className="text-sm font-medium">{weekdayOf(day.date)}, {formatDate(day.date)}</h3>
                 <div className="flex flex-wrap gap-2">
                   {day.slots.map((slot) => (
                     <SubmitButton
@@ -90,9 +86,10 @@ export function BookingForm({ doctor, slots, profiles, action, emptyProfilesMess
                       value={`${day.date}|${slot.start}`}
                       variant="outline"
                       size="sm"
+                      className="rounded-lg"
                       disabled={slot.remaining <= 0}
                     >
-                      {slot.start.slice(0, 5)}
+                      {formatTime(slot.start)}
                     </SubmitButton>
                   ))}
                 </div>

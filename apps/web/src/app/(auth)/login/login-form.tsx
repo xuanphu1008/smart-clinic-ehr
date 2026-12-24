@@ -41,7 +41,7 @@ function LoginFormFields() {
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-6 py-16">
-      <h1 className="text-2xl font-semibold">Đăng nhập</h1>
+      <h1 className="text-title">Đăng nhập</h1>
       <form action={formAction} className="flex flex-col gap-4">
         <FormFieldset state={state}>
           <div role="alert" className="text-destructive">

@@ -21,7 +21,7 @@ function CheckInFields() {
   const codeId = useId();
 
   return (
-    <form action={formAction} noValidate className="flex flex-col gap-3 rounded-lg border bg-card p-4">
+    <form action={formAction} noValidate className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:p-6">
       <Field>
         <Label htmlFor={codeId}>Mã phiếu khám</Label>
         <Input
@@ -32,18 +32,18 @@ function CheckInFields() {
           required
           maxLength={8}
           disabled={pending}
-          className="text-lg uppercase"
+          className="uppercase"
         />
       </Field>
       <div role="alert" className="text-sm text-destructive">
         {state.message}
       </div>
       {state.result && (
-        <div role="status" className="rounded-md bg-muted p-3 text-lg">
+        <div role="status" className="rounded-lg bg-muted p-3">
           <p className="font-semibold">{state.result.profileFullName}</p>
           <p>{state.result.doctorFullName}</p>
           {state.result.queueNumber !== null && (
-            <p className="text-3xl font-bold">Số {state.result.queueNumber}</p>
+            <p className="text-title">Số {state.result.queueNumber}</p>
           )}
         </div>
       )}

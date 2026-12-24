@@ -9,6 +9,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { RemovalHeading } from "@/components/focus-on-removal";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { RowItem, RowList } from "@/components/row-list";
 import { Badge } from "@/components/ui/badge";
 import { ShareLinkForm } from "@/components/share-link-form";
 import { requireRole } from "@/lib/auth";
@@ -25,7 +27,7 @@ export default function Page({
   params,
 }: PageProps<"/patient/profiles/[profileId]/sharing">) {
   return (
-    <Suspense fallback={<p>Đang tải…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <Sharing params={params} />
     </Suspense>
   );
@@ -52,13 +54,13 @@ async function Sharing({
         ← Hồ sơ
       </Link>
       <div className="flex flex-col gap-1">
-        <h1 className="text-2xl font-semibold">Thành viên và chia sẻ</h1>
+        <h1 className="text-title">Thành viên và chia sẻ</h1>
         <p className="text-muted-foreground [overflow-wrap:anywhere]">
           {profile.fullName}
         </p>
       </div>
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Mời người thân</h2>
+        <h2 className="text-xl font-semibold">Mời người thân</h2>
         <p className="text-sm text-muted-foreground">
           Người được mời sẽ xem được toàn bộ dữ liệu sức khỏe của hồ sơ này,
           không sửa được.
@@ -71,19 +73,16 @@ async function Sharing({
       <section className="flex flex-col gap-2">
         <RemovalHeading
           ids={members.map((member) => member.id)}
-          className="text-lg font-semibold"
+          className="text-xl font-semibold"
         >
           Người được chia sẻ
         </RemovalHeading>
         {members.length === 0 ? (
           <p className="text-muted-foreground">Chưa mời ai.</p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <RowList>
             {members.map((member) => (
-              <li
-                key={member.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4"
-              >
+              <RowItem key={member.id}>
                 <div className="flex min-w-0 flex-col gap-1">
                   <span className="font-medium [overflow-wrap:anywhere]">
                     {member.fullName ?? member.email}
@@ -93,10 +92,7 @@ async function Sharing({
                       {member.email}
                     </span>
                   )}
-                  <Badge
-                    variant={member.status === "ACTIVE" ? "secondary" : "outline"}
-                    className="w-fit"
-                  >
+                  <Badge variant="neutral">
                     {member.status === "ACTIVE" ? "Đã liên kết" : "Chờ trả lời"}
                   </Badge>
                 </div>
@@ -107,13 +103,13 @@ async function Sharing({
                   fullName={member.fullName}
                   invited={member.status === "INVITED"}
                 />
-              </li>
+              </RowItem>
             ))}
-          </ul>
+          </RowList>
         )}
       </section>
       <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Liên kết cho bác sĩ tuyến ngoài</h2>
+        <h2 className="text-xl font-semibold">Liên kết cho bác sĩ tuyến ngoài</h2>
         <p className="text-sm text-muted-foreground">
           Bác sĩ không cần tài khoản. Họ mở liên kết hoặc quét mã QR để xem bản
           tóm tắt gồm họ tên, năm sinh, nhóm máu, dị ứng và bệnh nền. Liên kết
@@ -132,12 +128,9 @@ async function Sharing({
         {links.length === 0 ? (
           <p className="text-muted-foreground">Chưa có liên kết nào còn hiệu lực.</p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <RowList>
             {links.map((link) => (
-              <li
-                key={link.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4"
-              >
+              <RowItem key={link.id}>
                 <div className="flex min-w-0 flex-col gap-1 text-sm">
                   <span className="font-medium">
                     Tạo lúc {formatVietnamTime(link.createdAt)}
@@ -156,9 +149,9 @@ async function Sharing({
                   linkId={link.id}
                   createdAt={formatVietnamTime(link.createdAt)}
                 />
-              </li>
+              </RowItem>
             ))}
-          </ul>
+          </RowList>
         )}
       </section>
     </div>

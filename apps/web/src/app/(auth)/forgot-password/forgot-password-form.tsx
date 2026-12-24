@@ -29,7 +29,7 @@ function ForgotPasswordFormFields() {
 
   return (
     <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-6 py-16">
-      <h1 className="text-2xl font-semibold">Quên mật khẩu</h1>
+      <h1 className="text-title">Quên mật khẩu</h1>
       <div role="status">{state.sent && state.message}</div>
       <form action={formAction} noValidate className="flex flex-col gap-4">
         <FormFieldset state={state}>

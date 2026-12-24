@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Row } from "@/components/detail-row";
+import { formatDate } from "@/lib/format";
 
 const UNDECLARED = "Chưa khai báo";
 
@@ -92,21 +93,21 @@ function AllergyItem({
       <span className="[overflow-wrap:anywhere]">{allergy.allergenText}</span>
       <div className="flex flex-wrap gap-1">
         {allergy.severity && (
-          <Badge variant="secondary">{SEVERITY_LABELS[allergy.severity]}</Badge>
+          <Badge variant="neutral">{SEVERITY_LABELS[allergy.severity]}</Badge>
         )}
         {ingredientName !== undefined &&
           !sameName(ingredientName, allergy.allergenText) && (
           <Badge
-            variant="outline"
-            className="h-auto whitespace-normal text-left [overflow-wrap:anywhere]"
+            variant="neutral"
+            className="whitespace-normal text-left [overflow-wrap:anywhere]"
           >
             Hoạt chất: {ingredientName}
           </Badge>
         )}
         {allergy.ingredientId === null && (
-          <Badge variant="outline">Chưa đối chiếu được</Badge>
+          <Badge variant="neutral">Chưa đối chiếu được</Badge>
         )}
-        {allergy.source === "DOCTOR" && <Badge variant="outline">Bác sĩ ghi</Badge>}
+        {allergy.source === "DOCTOR" && <Badge variant="neutral">Bác sĩ ghi</Badge>}
       </div>
       {allergy.reaction && (
         <span className="text-muted-foreground [overflow-wrap:anywhere]">
@@ -133,11 +134,11 @@ function ConditionItem({
       <span className="[overflow-wrap:anywhere]">{condition.conditionText}</span>
       <div className="flex flex-wrap gap-1">
         {condition.onsetDate && (
-          <Badge variant="secondary">
-            Khởi phát {condition.onsetDate.split("-").reverse().join("/")}
+          <Badge variant="neutral">
+            Khởi phát {formatDate(condition.onsetDate)}
           </Badge>
         )}
-        {condition.source === "DOCTOR" && <Badge variant="outline">Bác sĩ ghi</Badge>}
+        {condition.source === "DOCTOR" && <Badge variant="neutral">Bác sĩ ghi</Badge>}
       </div>
     </Item>
   );

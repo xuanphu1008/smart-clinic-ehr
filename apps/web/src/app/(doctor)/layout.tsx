@@ -1,9 +1,14 @@
 import { Suspense } from "react";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { RoleGate } from "@/components/role-gate";
 
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
-    <Suspense fallback={<p className="p-6">Đang tải…</p>}>
+    <Suspense fallback={
+      <div className="p-6">
+        <PageSkeleton />
+      </div>
+    }>
       <RoleGate role="doctor">{children}</RoleGate>
     </Suspense>
   );

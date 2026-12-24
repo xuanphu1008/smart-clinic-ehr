@@ -1,6 +1,8 @@
 import { fetchStaffInvitations } from "@smart-clinic/shared";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { RowItem, RowList } from "@/components/row-list";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { InviteStaffForm } from "./invite-form";
@@ -18,7 +20,7 @@ const ROLE_LABELS: Record<string, string> = {
 
 export default function Page() {
   return (
-    <Suspense fallback={<p>Đang tải…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <StaffPage />
     </Suspense>
   );
@@ -30,29 +32,26 @@ async function StaffPage() {
 
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-      <h1 id="staff-title" tabIndex={-1} className="text-2xl font-semibold">
+      <h1 id="staff-title" tabIndex={-1} className="text-title">
         Nhân viên
       </h1>
       <InviteStaffForm />
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">Lời mời chưa dùng</h2>
+        <h2 className="text-xl font-semibold">Lời mời chưa dùng</h2>
         {invitations.length === 0 ? (
           <p className="text-sm text-muted-foreground">Chưa có lời mời nào.</p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <RowList>
             {invitations.map((invitation) => (
-              <li
-                key={invitation.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4"
-              >
+              <RowItem key={invitation.id}>
                 <span className="min-w-0 [overflow-wrap:anywhere]">
                   <span className="font-medium">{invitation.fullName}</span> ({invitation.email}) —{" "}
                   {ROLE_LABELS[invitation.role] ?? invitation.role}
                 </span>
                 <RevokeInvitationButton invitationId={invitation.id} email={invitation.email} />
-              </li>
+              </RowItem>
             ))}
-          </ul>
+          </RowList>
         )}
       </section>
     </div>

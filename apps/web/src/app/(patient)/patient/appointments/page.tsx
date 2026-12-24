@@ -1,5 +1,4 @@
 import {
-  APPOINTMENT_STATUS_LABELS,
   fetchAppointments,
   fetchProfiles,
   type Appointment,
@@ -7,9 +6,12 @@ import {
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
-import { Badge } from "@/components/ui/badge";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { RowLink, RowList } from "@/components/row-list";
+import { StatusBadge } from "@/components/status-badge";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth";
+import { formatDate, formatTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 
 export const metadata: Metadata = {
@@ -20,7 +22,7 @@ const UPCOMING_STATUSES = new Set(["CONFIRMED", "CHECKED_IN", "IN_CONSULTATION",
 
 export default function Page() {
   return (
-    <Suspense fallback={<p>Đang tải…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <AppointmentsPage />
     </Suspense>
   );
@@ -28,26 +30,19 @@ export default function Page() {
 
 function AppointmentRow({ appointment, profileName }: { appointment: Appointment; profileName: string }) {
   return (
-    <li>
-      <Link
-        href={`/patient/appointments/${appointment.id}`}
-        className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4 hover:bg-muted"
-      >
-        <span className="min-w-0 [overflow-wrap:anywhere]">
-          <span className="font-medium">
-            {appointment.doctorFullName ?? "Bác sĩ"}
-            {appointment.specialtyName ? ` (${appointment.specialtyName})` : ""}
-          </span>
-          <br />
-          <span className="text-sm text-muted-foreground">
-            {profileName} · {appointment.appointmentDate} {appointment.slotStartTime.slice(0, 5)} · {appointment.bookingCode}
-          </span>
+    <RowLink href={`/patient/appointments/${appointment.id}`}>
+      <span className="min-w-0 [overflow-wrap:anywhere]">
+        <span className="font-medium">
+          {appointment.doctorFullName ?? "Bác sĩ"}
+          {appointment.specialtyName ? ` (${appointment.specialtyName})` : ""}
         </span>
-        <Badge variant={appointment.status === "CANCELLED" || appointment.status === "NO_SHOW" ? "secondary" : "default"}>
-          {APPOINTMENT_STATUS_LABELS[appointment.status]}
-        </Badge>
-      </Link>
-    </li>
+        <br />
+        <span className="text-sm text-muted-foreground">
+          {profileName} · {formatDate(appointment.appointmentDate)} {formatTime(appointment.slotStartTime)} · {appointment.bookingCode}
+        </span>
+      </span>
+      <StatusBadge status={appointment.status} />
+    </RowLink>
   );
 }
 
@@ -67,7 +62,7 @@ async function AppointmentsPage() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 id="appointments-title" tabIndex={-1} className="text-2xl font-semibold">
+        <h1 id="appointments-title" tabIndex={-1} className="text-title">
           Lịch hẹn
         </h1>
         <Button asChild>
@@ -75,11 +70,11 @@ async function AppointmentsPage() {
         </Button>
       </div>
       <section className="flex flex-col gap-2">
-        <h2 className="text-lg font-semibold">Sắp tới</h2>
+        <h2 className="text-xl font-semibold">Sắp tới</h2>
         {upcoming.length === 0 ? (
           <p className="text-sm text-muted-foreground">Chưa có lịch hẹn nào sắp tới.</p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <RowList>
             {upcoming.map((appointment) => (
               <AppointmentRow
                 key={appointment.id}
@@ -87,13 +82,13 @@ async function AppointmentsPage() {
                 profileName={nameByProfileId.get(appointment.profileId) ?? ""}
               />
             ))}
-          </ul>
+          </RowList>
         )}
       </section>
       {past.length > 0 && (
         <section className="flex flex-col gap-2">
-          <h2 className="text-lg font-semibold">Đã qua</h2>
-          <ul className="flex flex-col gap-2">
+          <h2 className="text-xl font-semibold">Đã qua</h2>
+          <RowList>
             {past.map((appointment) => (
               <AppointmentRow
                 key={appointment.id}
@@ -101,7 +96,7 @@ async function AppointmentsPage() {
                 profileName={nameByProfileId.get(appointment.profileId) ?? ""}
               />
             ))}
-          </ul>
+          </RowList>
         </section>
       )}
     </div>

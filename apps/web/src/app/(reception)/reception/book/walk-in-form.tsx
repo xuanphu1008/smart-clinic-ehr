@@ -30,9 +30,9 @@ function WalkInFields() {
   const { fieldId, errorProps, errorText } = useFieldIds<WalkInValues>(errors);
 
   return (
-    <form action={formAction} noValidate className="flex flex-col gap-4 rounded-lg border bg-card p-4">
+    <form action={formAction} noValidate className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-6">
       <FormFieldset state={state}>
-        <h2 className="text-lg font-semibold">Tạo hồ sơ vãng lai</h2>
+        <h2 className="text-xl font-semibold">Tạo hồ sơ vãng lai</h2>
         <div role="alert" className="text-sm text-destructive">
           {state.message}
         </div>

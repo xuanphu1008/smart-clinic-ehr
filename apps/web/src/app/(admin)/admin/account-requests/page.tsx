@@ -2,6 +2,8 @@ import { fetchPendingDeletions, formatVietnamTime } from "@smart-clinic/shared";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { RemovalHeading } from "@/components/focus-on-removal";
+import { PageSkeleton } from "@/components/page-skeleton";
+import { RowItem, RowList } from "@/components/row-list";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { CompleteRequestButton } from "./complete-request-button";
@@ -12,7 +14,7 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <Suspense fallback={<p>Đang tải…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <AccountRequestsPage />
     </Suspense>
   );
@@ -25,24 +27,21 @@ async function AccountRequestsPage() {
   return (
     <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
       <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-semibold">Yêu cầu xóa tài khoản</h1>
+        <h1 className="text-title">Yêu cầu xóa tài khoản</h1>
         <p className="text-sm text-muted-foreground">
           Bệnh nhân gửi yêu cầu từ ứng dụng di động. Yêu cầu cũ nhất ở trên cùng.
         </p>
       </div>
       <section className="flex flex-col gap-2">
-        <RemovalHeading ids={requests.map((request) => request.id)} className="text-lg font-semibold">
+        <RemovalHeading ids={requests.map((request) => request.id)} className="text-xl font-semibold">
           Đang chờ xử lý
         </RemovalHeading>
         {requests.length === 0 ? (
           <p className="text-sm text-muted-foreground">Chưa có yêu cầu nào.</p>
         ) : (
-          <ul className="flex flex-col gap-2">
+          <RowList>
             {requests.map((request) => (
-              <li
-                key={request.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4"
-              >
+              <RowItem key={request.id}>
                 <span className="min-w-0 [overflow-wrap:anywhere]">
                   <span className="font-medium">{request.fullName}</span> ({request.email})
                   <span className="block text-sm text-muted-foreground">
@@ -50,9 +49,9 @@ async function AccountRequestsPage() {
                   </span>
                 </span>
                 <CompleteRequestButton requestId={request.id} fullName={request.fullName} />
-              </li>
+              </RowItem>
             ))}
-          </ul>
+          </RowList>
         )}
       </section>
     </div>
