@@ -5,9 +5,10 @@
 **Tên đề tài:** Xây dựng hệ thống đặt khám thông minh và quản lý hồ sơ sức khỏe điện tử đa nền tảng tích hợp trí tuệ nhân tạo  
 **Đơn vị thực hiện:** Khoa Công nghệ Thông tin - Trường Đại học Tài nguyên và Môi trường Hà Nội (HUNRE)  
 **Thời gian thực hiện:** Tháng 11/2026 – Tháng 02/2027  
-**Phiên bản tài liệu:** 2.3 (2026-12-24, **đã chốt**; thay đổi sau này phải qua kế hoạch được duyệt và ghi lịch sử)
+**Phiên bản tài liệu:** 2.4 (2026-12-24, **đã chốt**; thay đổi sau này phải qua kế hoạch được duyệt và ghi lịch sử)
 
 > **Lịch sử thay đổi**
+> - 2.4 (2026-12-24): theo kế hoạch Cài đặt và chế độ tối đã duyệt (Bước 6): thêm FR-01.6 (yêu cầu xóa tài khoản) và bảng số 31 `account_deletion_requests`.
 > - 2.3 (2026-12-24): theo kế hoạch Cài đặt và chế độ tối đã duyệt: thêm FR-01.5 (cài đặt và bảo vệ ứng dụng di động) và FR-02.4 (nhắc lịch khám trên máy).
 > - 2.2 (2026-12-13): theo kế hoạch Phase 3 đã duyệt (quyết định M14): FR-01.1 ghi đăng ký bằng email (bỏ "số điện thoại").
 > - 2.1 (2026-12-13): theo kế hoạch Phase 2 đã duyệt (quyết định L1): mục 5 chuyển `blood_type` khỏi `family_profiles` sang bảng mới số 30 `profile_health_info`, kèm chiều cao, cân nặng mà FR-01.2 yêu cầu.
@@ -81,6 +82,7 @@ Hệ thống tổ chức theo mô hình **Monorepo**, tách biệt rõ ràng gi�
 - **FR-01.3 Dòng thời gian y tế tập trung (Medical Timeline):** Hiển thị toàn bộ lịch sử khám bệnh, kết quả xét nghiệm, đơn thuốc và tài liệu số hóa của từng thành viên theo trình tự thời gian.
 - **FR-01.4 Chia sẻ hồ sơ an toàn:** Tạo mã QR hoặc liên kết chia sẻ tạm thời (có thời hạn 30 phút hoặc 24 giờ) để bác sĩ tuyến ngoài xem nhanh tóm tắt tiền sử dị ứng và đơn thuốc đang dùng.
 - **FR-01.5 Cài đặt và bảo vệ ứng dụng di động:** Người dùng chọn nền sáng, tối hoặc theo máy; đổi mật khẩu qua email; đăng xuất khỏi các thiết bị khác; xem và thu hồi quyền xem của từng hồ sơ mình làm chủ. Có thể bật khóa ứng dụng bằng vân tay, khuôn mặt hoặc mã khóa của máy, và ẩn nội dung khi chuyển ứng dụng. Khóa và ẩn nội dung mặc định tắt. Lựa chọn lưu trên máy.
+- **FR-01.6 Yêu cầu xóa tài khoản:** Bệnh nhân gửi yêu cầu trong ứng dụng di động sau khi đọc và xác nhận hậu quả, rút lại được khi yêu cầu còn chờ. Quản trị viên hoàn tất yêu cầu trên web: tài khoản bị khóa, mọi quyền xem và liên kết chia sẻ bị thu hồi, lịch khám sắp tới bị hủy. Không hoàn tất được khi đang có lần khám chưa xong. Ở phiên bản này dữ liệu vẫn được giữ, chưa ẩn danh hay xóa hẳn.
 - **Tiêu chí hoàn thành (`Done When`):**
   - Tài khoản `patient` tạo được ít nhất 3 hồ sơ thành viên khác nhau; chuyển đổi qua lại giữa các hồ sơ cập nhật đúng dữ liệu tương ứng.
   - Kiểm thử RLS xác nhận người dùng A không thể truy vấn được dữ liệu hồ sơ của người dùng B qua API.
@@ -185,7 +187,7 @@ Toàn bộ các bảng dưới đây được quản lý bằng SQL Migrations t
 17. `knowledge_embeddings`: `id` (PK), `category` (`SPECIALTY_GUIDE`, `LAB_REFERENCE`, `NUTRITION_CARE`), `document_key`, `chunk_index`, `title`, `content`, `metadata` (JSONB), `source`, `content_hash`, `is_active`, `updated_at`, `embedding` (`vector(768)`, sinh bằng `gemini-embedding-001` với `output_dimensionality=768`, kèm chỉ mục HNSW theo khoảng cách cosine).
 
 
-**Bảng bổ sung (18–29 đã duyệt 2026-12-12, 30 đã duyệt 2026-12-13; chi tiết ở `docs/02-architecture/database-design.md`):**
+**Bảng bổ sung (18–29 đã duyệt 2026-12-12, 30 đã duyệt 2026-12-13, 31 đã duyệt 2026-12-24; chi tiết ở `docs/02-architecture/database-design.md`):**
 18. `profile_members`: liên kết tài khoản người thân vào đúng hồ sơ của họ (thay cho việc dùng chung tài khoản).
 19. `profile_allergies`: dị ứng có cấu trúc (hoạt chất hoặc mô tả), thay cột `allergies` của `family_profiles`.
 20. `profile_conditions`: bệnh nền có cấu trúc (mã ICD-10 hoặc mô tả), thay cột `chronic_conditions`.
@@ -199,6 +201,7 @@ Toàn bộ các bảng dưới đây được quản lý bằng SQL Migrations t
 28. `drug_condition_rules`: quy tắc thuốc (hoặc nhóm ATC) kỵ với bệnh nền (tiền tố mã ICD-10), phục vụ AI-04 phần A bước 4.
 29. `triage_red_flag_rules`: quy tắc nhận dấu hiệu cấp cứu của AI-02 (nhóm từ khóa, thông điệp, nguồn).
 30. `profile_health_info`: nhóm máu, chiều cao, cân nặng của hồ sơ (FR-01.2), thay cột `blood_type` của `family_profiles`.
+31. `account_deletion_requests`: yêu cầu xóa tài khoản của bệnh nhân và trạng thái xử lý (FR-01.6).
 
 Ngoài ra `appointments` có thêm `cancelled_by`; `audit_logs.action` có thêm `AI_REQUEST`. Chi tiết cột, ràng buộc, chỉ mục, hàm và RLS ở `docs/02-architecture/database-design.md`.
 ---

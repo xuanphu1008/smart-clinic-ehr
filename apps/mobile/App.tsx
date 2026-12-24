@@ -7,12 +7,12 @@ import type { CurrentUser } from '@smart-clinic/shared';
 import { useFonts } from 'expo-font';
 import * as Haptics from 'expo-haptics';
 import { StatusBar } from 'expo-status-bar';
-import { useEffect, useReducer, useRef, useState } from 'react';
+import { useCallback, useEffect, useReducer, useRef, useState } from 'react';
 import { AccessibilityInfo, ActivityIndicator, Appearance, Keyboard, KeyboardAvoidingView, StyleSheet, View } from 'react-native';
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
-import { restore } from './src/auth/actions';
+import { LOCKED, restore, signOutLocal } from './src/auth/actions';
 import { CheckEmailSlip } from './src/auth/CheckEmailSlip';
 import { LoginForm } from './src/auth/LoginForm';
 import { nextPhase } from './src/auth/phase';
@@ -54,6 +54,11 @@ export default function App() {
     tick.current = setTimeout(() => dispatch('signedIn'), TICK_MS);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
   }
+
+  const lock = useCallback(() => {
+    setNotice(LOCKED);
+    void signOutLocal();
+  }, []);
 
   useEffect(() => {
     restore().then((result) => {
@@ -105,7 +110,7 @@ export default function App() {
         {phase === 'open' && user ? (
           <PreferencesProvider key={user.id} userId={user.id}>
             <LockProvider restored={restored}>
-              <ProfilesProvider user={user}>
+              <ProfilesProvider user={user} onLocked={lock}>
                 <ReminderSync />
                 <Tabs />
               </ProfilesProvider>

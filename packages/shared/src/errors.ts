@@ -56,6 +56,9 @@ const MESSAGES: Record<string, string> = {
   SCHEDULE_CHANGE_BREAKS_BOOKING: 'Đổi giờ này sẽ làm lịch đã đặt rơi ra ngoài ca làm việc.',
   EXCEPTION_CONFLICTS_WITH_BOOKINGS: 'Khoảng nghỉ này đang có lịch đã xác nhận.',
   EXCEPTION_NOT_FOUND: GONE,
+  DELETION_ALREADY_REQUESTED: 'Bạn đã gửi yêu cầu xóa tài khoản rồi.',
+  DELETION_REQUEST_NOT_FOUND: 'Yêu cầu này không còn chờ xử lý.',
+  DELETION_VISIT_IN_PROGRESS: 'Người này đang có lần khám chưa xong. Hoàn tất hoặc hủy lần khám đó rồi thử lại.',
 };
 
 export function errorMessage(error: unknown): string {

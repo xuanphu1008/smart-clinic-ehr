@@ -50,7 +50,7 @@ export function HomeScreen() {
         <NextVisit visit={next} patient={patient?.fullName ?? ''} today={today} onPress={() => navigate('Ticket', { appointmentId: next.id })} />
       ) : visits ? (
         <Card dark>
-          <Text style={styles.heading}>Chưa có lịch khám sắp tới</Text>
+          <Text maxFontSizeMultiplier={1.4} style={styles.heading}>Chưa có lịch khám sắp tới</Text>
           <Text style={styles.onDark}>Đặt lịch cho bạn hoặc người thân, lịch sẽ hiện ở đây.</Text>
           <PrimaryButton onDark icon="plus" label="Đặt lịch khám" onPress={book} />
         </Card>
@@ -108,7 +108,7 @@ function NextVisit({ visit, patient, today, onPress }: { visit: Appointment; pat
           <Text maxFontSizeMultiplier={1.3} style={styles.time}>
             {formatTime(visit.slotStartTime)}
           </Text>
-          {room ? <Text style={styles.heading}>{room}</Text> : null}
+          {room ? <Text maxFontSizeMultiplier={1.4} style={styles.heading}>{room}</Text> : null}
         </View>
         <View style={styles.person}>
           <Avatar name={patient} tone={toneOf(visit.profileId)} />

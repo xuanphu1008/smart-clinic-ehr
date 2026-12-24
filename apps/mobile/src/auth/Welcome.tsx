@@ -18,7 +18,7 @@ export function Welcome({ notice, onChoose }: { notice: string; onChoose: (mode:
           <View style={styles.mark}>
             <Icon name="plus" color={colors.onMint} size={24} />
           </View>
-          <Text style={styles.name}>Smart Clinic</Text>
+          <Text maxFontSizeMultiplier={1.4} style={styles.name}>Smart Clinic</Text>
         </View>
         <View style={styles.copy}>
           <Text accessibilityRole="header" maxFontSizeMultiplier={1.3} style={styles.headline}>

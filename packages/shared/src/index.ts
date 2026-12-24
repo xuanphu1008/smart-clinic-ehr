@@ -4,6 +4,14 @@ export type { Database } from './database.types';
 export type AppRole = Database['public']['Enums']['app_role'];
 export { Constants } from './database.types';
 export {
+  cancelAccountDeletion,
+  completeAccountDeletion,
+  fetchMyDeletionRequest,
+  fetchPendingDeletions,
+  requestAccountDeletion,
+} from './account';
+export type { DeletionRequest, PendingDeletion } from './account';
+export {
   emailSchema,
   fetchCurrentUser,
   HOME_PATH_BY_ROLE,

@@ -10,6 +10,7 @@ import { webUrl } from '../lib/supabase';
 import { radius, space, text } from '../theme';
 import { themed, useColors } from '../themed';
 import { PrimaryButton, SwitchLine, TextLink } from '../ui/buttons';
+import { CheckRow } from '../ui/CheckRow';
 import { Field, Labelled, useFieldStyles } from '../ui/Field';
 import { Icon } from '../ui/Icon';
 import { Segments } from '../ui/Segments';
@@ -173,17 +174,11 @@ export function RegisterForm({ onSent, onError, onSwitch, onClose }: RegisterFor
             <Segments options={GENDERS} value={values.gender} onChange={set('gender')} />
           </Labelled>
           <View>
-            <Pressable
-              accessibilityRole="checkbox"
-              accessibilityState={{ checked: values.consent }}
-              onPress={() => set('consent')(!values.consent)}
-              style={styles.consent}
-            >
-              <View style={[styles.check, values.consent && styles.checked]}>
-                {values.consent ? <Icon name="check" color={colors.onPrimary} size={16} /> : null}
-              </View>
-              <Text style={styles.consentText}>Tôi đã đọc và đồng ý với chính sách xử lý dữ liệu, gồm cả dữ liệu sức khỏe.</Text>
-            </Pressable>
+            <CheckRow
+              label="Tôi đã đọc và đồng ý với chính sách xử lý dữ liệu, gồm cả dữ liệu sức khỏe."
+              checked={values.consent}
+              onChange={set('consent')}
+            />
             <TextLink label="Đọc chính sách dữ liệu" onPress={() => Linking.openURL(`${webUrl}/privacy`)} />
             {errors.consent ? <Text style={fieldStyles.error}>{errors.consent}</Text> : null}
           </View>
@@ -200,17 +195,4 @@ const useStyles = themed((colors) => ({
   step: { gap: space.md },
   date: { ...text.body, color: colors.ink },
   placeholder: { color: colors.muted },
-  consent: { flexDirection: 'row', gap: space.md, minHeight: 48 },
-  check: {
-    width: 24,
-    height: 24,
-    borderRadius: radius.field / 2,
-    borderWidth: 1,
-    borderColor: colors.muted,
-    backgroundColor: colors.card,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  checked: { borderColor: colors.primary, backgroundColor: colors.primary },
-  consentText: { ...text.body, flex: 1, color: colors.ink },
 }));

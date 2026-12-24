@@ -42,7 +42,7 @@ export function ListRow({ title, detail, leading, trailing, onPress, accessibili
     <>
       {leading}
       <View style={styles.text}>
-        <Text style={[styles.title, large && styles.large, accent && styles.accent]}>{title}</Text>
+        <Text maxFontSizeMultiplier={large ? 1.4 : undefined} style={[styles.title, large && styles.large, accent && styles.accent]}>{title}</Text>
         {detail ? <Text style={styles.detail}>{detail}</Text> : null}
         {children}
       </View>

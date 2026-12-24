@@ -1,7 +1,7 @@
 # Luồng 1: Tài khoản và hồ sơ sức khỏe gia đình (FR-01)
 
 - **Ngày**: 2026-12-12
-- **Trạng thái**: **đã chốt** (người dùng duyệt 2026-12-12; sửa 2026-12-13 theo kế hoạch Phase 2: mục 3, UC-01, UC-02, UC-04, UC-05, UC-08; sửa 2026-12-13 theo kế hoạch Phase 3: mục 2, UC-01, UC-02, UC-04, UC-05, UC-06, UC-08; sửa 2026-12-13 theo kế hoạch Phase 4: mục 3, đóng `../../90-decisions-pending.md` mục 20)
+- **Trạng thái**: **đã chốt** (người dùng duyệt 2026-12-12; sửa 2026-12-13 theo kế hoạch Phase 2: mục 3, UC-01, UC-02, UC-04, UC-05, UC-08; sửa 2026-12-13 theo kế hoạch Phase 3: mục 2, UC-01, UC-02, UC-04, UC-05, UC-06, UC-08; sửa 2026-12-13 theo kế hoạch Phase 4: mục 3, đóng `../../90-decisions-pending.md` mục 20; sửa 2026-12-24 theo kế hoạch `../../03-plans/2026-12-24-cai-dat-va-che-do-toi.md`: UC-11, mục 5)
 - **Căn cứ**: SRS 1.4 (FR-01, mục 3, mục 5, mục 7), ADR-0001, ADR-0002
 - **Thiết kế dữ liệu đi kèm**: `../../02-architecture/database-design.md`
 
@@ -105,6 +105,15 @@ Lễ tân tạo hồ sơ với `owner_user_id` để trống, có SĐT. Khi bệ
 ### UC-10 Đăng ký thiết bị nhận thông báo (FR-04.2)
 Sau khi người dùng cho phép thông báo, app lấy `expo_push_token` bằng `getExpoPushTokenAsync()` và gắn với các hồ sơ người dùng có quyền nhận (chủ hoặc thành viên `ACTIVE`). Token báo không hợp lệ khi gửi thì `is_active = false`.
 
+### UC-11 Yêu cầu xóa tài khoản (FR-01.6)
+1. Bệnh nhân mở Cài đặt, Xóa tài khoản trong app. Màn hình nói rõ điều gì sẽ xảy ra và dữ liệu nào còn được giữ. Phải tích xác nhận mới gửi được.
+2. Mỗi người chỉ có một yêu cầu đang chờ. Trong lúc chờ, tài khoản dùng bình thường và rút lại được bất cứ lúc nào.
+3. Quản trị viên xem danh sách ở `/admin/account-requests` (cũ nhất trước) và hoàn tất từng yêu cầu, có hỏi lại.
+4. Hoàn tất trong một giao dịch: hủy lịch đã xác nhận từ hôm nay trở đi của mọi hồ sơ người đó làm chủ, thu hồi người xem và liên kết chia sẻ, bỏ quyền của họ ở hồ sơ người khác, tắt thiết bị nhận thông báo, khóa tài khoản.
+5. **Lỗi:** đang có lần khám chưa xong (đã check-in, đang khám, đang xét nghiệm) thì từ chối và không đổi gì; quản trị viên xử lý lần khám đó trước. Yêu cầu đã được rút hoặc đã xử lý thì báo không còn chờ.
+6. Người bị khóa đăng nhập lại sẽ thấy "Tài khoản đã bị khóa. Vui lòng liên hệ phòng khám."
+7. Dữ liệu chưa bị xóa hay ẩn danh. Cách làm và thời hạn còn chờ chốt ở `../../90-decisions-pending.md` mục 13.
+
 ## 5. Kiểm thử bắt buộc (pgTAP)
 - Người dùng A không đọc, sửa, xóa được hồ sơ và dữ liệu y tế của người dùng B qua mọi bảng và mọi hàm.
 - Thành viên liên kết chỉ thấy đúng hồ sơ được liên kết; sau khi thu hồi thì không thấy gì.
@@ -114,6 +123,7 @@ Sau khi người dùng cho phép thông báo, app lấy `expo_push_token` bằng
 - Quản trị viên không đọc được dữ liệu lâm sàng.
 - Dữ liệu bác sĩ đã ký không sửa được.
 - Liên kết chia sẻ hết hạn hoặc thu hồi không trả dữ liệu; còn hạn chỉ trả bản tóm tắt.
+- Yêu cầu xóa tài khoản: chỉ chủ và quản trị viên đọc được; không gửi trùng; chỉ quản trị viên hoàn tất; bị chặn khi có lần khám chưa xong và khi đó không đổi gì.
 - Tạo 3 hồ sơ, chuyển hồ sơ, dữ liệu trả về đúng hồ sơ.
 
 ## 6. Quyết định đã chốt (2026-12-12)

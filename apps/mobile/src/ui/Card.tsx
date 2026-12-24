@@ -63,7 +63,7 @@ export function Section({ title, children }: { title: string; children: ReactNod
   const styles = useStyles();
   return (
     <View style={styles.section}>
-      <Text accessibilityRole="header" style={styles.sectionTitle}>
+      <Text accessibilityRole="header" maxFontSizeMultiplier={1.4} style={styles.sectionTitle}>
         {title}
       </Text>
       {children}

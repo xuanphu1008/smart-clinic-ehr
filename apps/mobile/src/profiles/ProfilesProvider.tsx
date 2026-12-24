@@ -1,5 +1,5 @@
 import { useFocusEffect } from '@react-navigation/native';
-import { type Appointment, type CurrentUser, fetchAppointments, fetchProfiles, type ProfileSummary } from '@smart-clinic/shared';
+import { type Appointment, type CurrentUser, fetchAppointments, fetchCurrentUser, fetchProfiles, type ProfileSummary } from '@smart-clinic/shared';
 import { createContext, type ReactNode, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { AppState } from 'react-native';
 
@@ -34,7 +34,7 @@ export function useReloadOnFocus() {
   );
 }
 
-export function ProfilesProvider({ user, children }: { user: CurrentUser; children: ReactNode }) {
+export function ProfilesProvider({ user, onLocked, children }: { user: CurrentUser; onLocked: () => void; children: ReactNode }) {
   const [profiles, setProfiles] = useState<ProfileSummary[] | null>(null);
   const [visits, setVisits] = useState<Appointment[] | null>(null);
   const [failed, setFailed] = useState(false);
@@ -46,6 +46,11 @@ export function ProfilesProvider({ user, children }: { user: CurrentUser; childr
     try {
       const people = await fetchProfiles(supabase, user.id);
       if (request !== latest.current) return;
+      if (!people.length) {
+        const current = await fetchCurrentUser(supabase);
+        if (request !== latest.current) return;
+        if (!current) return onLocked();
+      }
       setProfiles(people);
       const booked = await fetchAppointments(
         supabase,
@@ -59,7 +64,7 @@ export function ProfilesProvider({ user, children }: { user: CurrentUser; childr
       console.warn(error);
       setFailed(true);
     }
-  }, [user.id]);
+  }, [user.id, onLocked]);
 
   useEffect(() => {
     const foreground = AppState.addEventListener('change', (state) => {

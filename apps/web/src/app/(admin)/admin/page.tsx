@@ -31,6 +31,14 @@ export default async function Page() {
             Bác sĩ và lịch làm việc
           </Link>
         </li>
+        <li>
+          <Link
+            href="/admin/account-requests"
+            className="flex items-center justify-between gap-3 rounded-lg border bg-card p-4 hover:bg-muted"
+          >
+            Yêu cầu xóa tài khoản
+          </Link>
+        </li>
       </ul>
     </div>
   );

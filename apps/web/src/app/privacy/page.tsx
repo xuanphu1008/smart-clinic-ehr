@@ -48,7 +48,7 @@ export default function Page() {
       <Section title="2. Mục đích">
         <p>
           Dữ liệu dùng để đặt khám, quản lý hồ sơ sức khỏe và nhắc thuốc. Chức
-          năng đặt khám và nhắc thuốc đang được xây dựng, chưa hoạt động.
+          năng nhắc thuốc đang được xây dựng, chưa hoạt động.
         </p>
       </Section>
       <Section title="3. Ai xem được">
@@ -60,8 +60,8 @@ export default function Page() {
             Nếu tài khoản của chủ hồ sơ bị khóa, thành viên cũng ngừng xem được.
           </li>
           <li>
-            Bác sĩ đang điều trị sẽ xem được khi chức năng đặt khám hoạt động.
-            Hiện chưa bác sĩ nào xem được qua hệ thống.
+            Bác sĩ có lịch khám với hồ sơ xem được tên và dữ liệu sức khỏe của
+            hồ sơ đó, từ khi lịch được xác nhận đến 24 giờ sau khi khám xong.
           </li>
           <li>
             Lễ tân và quản trị viên không xem dữ liệu sức khỏe. Họ xem được thông
@@ -95,10 +95,16 @@ export default function Page() {
       </Section>
       <Section title="6. Quyền của bạn">
         <p>
-          Bạn có quyền xem, sửa và xóa các mục tự khai trong trang hồ sơ. Màn
-          hình rút lại đồng ý và xóa tài khoản chưa có. Mục đã xóa không còn hiện
-          trong hồ sơ nhưng vẫn được lưu trong cơ sở dữ liệu, vì chưa đặt thời
-          hạn lưu.
+          Bạn có quyền xem, sửa và xóa các mục tự khai trong trang hồ sơ. Mục đã
+          xóa không còn hiện trong hồ sơ nhưng vẫn được lưu trong cơ sở dữ liệu,
+          vì chưa đặt thời hạn lưu. Màn hình rút lại đồng ý chưa có.
+        </p>
+        <p>
+          Bạn gửi yêu cầu xóa tài khoản trong ứng dụng di động, mục Cài đặt, và
+          rút lại được khi phòng khám chưa xử lý. Khi yêu cầu được xử lý, tài
+          khoản bị khóa, mọi quyền xem và liên kết chia sẻ bị thu hồi, lịch khám
+          sắp tới bị hủy. Hồ sơ và dữ liệu sức khỏe vẫn được lưu, chưa bị xóa hay
+          ẩn danh.
         </p>
       </Section>
       <Section title="7. Căn cứ">

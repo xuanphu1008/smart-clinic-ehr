@@ -177,6 +177,13 @@ export function SettingsScreen() {
             accessibilityRole="link"
             onPress={() => Linking.openURL(`${webUrl}/privacy`)}
           />
+          <ListRow
+            title="Xóa tài khoản"
+            detail="Gửi yêu cầu tới phòng khám"
+            leading={<Icon name="user" color={colors.ink} size={22} />}
+            trailing={<Icon name="next" color={colors.muted} />}
+            onPress={() => navigate('Deletion')}
+          />
         </List>
       </Section>
       <Section title="Giới thiệu">

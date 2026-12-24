@@ -10,7 +10,7 @@ const LOGIN_ERRORS: Partial<Record<string, string>> = {
 };
 const LOGIN_UNAVAILABLE = 'Không đăng nhập được lúc này. Vui lòng thử lại sau.';
 const SESSION_ENDED = 'Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.';
-const LOCKED = 'Tài khoản đã bị khóa. Vui lòng liên hệ phòng khám.';
+export const LOCKED = 'Tài khoản đã bị khóa. Vui lòng liên hệ phòng khám.';
 const NOT_PATIENT = 'Ứng dụng này dành cho bệnh nhân. Nhân viên phòng khám vui lòng dùng trang web.';
 export const INVALID_FIELDS = 'Vui lòng kiểm tra lại các ô được báo lỗi.';
 const REGISTER_UNAVAILABLE = 'Không đăng ký được lúc này. Vui lòng thử lại sau.';
@@ -30,7 +30,7 @@ export type RegisterErrors = Partial<Record<keyof RegisterValues, string>>;
 
 export type RegisterResult = { sent: true } | { sent: false; message: string; errors: RegisterErrors };
 
-async function signOutLocal() {
+export async function signOutLocal() {
   await supabase.auth.signOut({ scope: 'local' });
 }
 

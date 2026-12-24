@@ -23,6 +23,49 @@ export type Database = {
   };
   public: {
     Tables: {
+      account_deletion_requests: {
+        Row: {
+          id: string;
+          requested_at: string;
+          resolved_at: string | null;
+          resolved_by: string | null;
+          status: Database["public"]["Enums"]["account_deletion_status"];
+          user_id: string;
+        };
+        ComputedFields: never;
+        Insert: {
+          id?: string;
+          requested_at?: string;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          status?: Database["public"]["Enums"]["account_deletion_status"];
+          user_id: string;
+        };
+        Update: {
+          id?: string;
+          requested_at?: string;
+          resolved_at?: string | null;
+          resolved_by?: string | null;
+          status?: Database["public"]["Enums"]["account_deletion_status"];
+          user_id?: string;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "account_deletion_requests_resolved_by_fkey";
+            columns: ["resolved_by"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "account_deletion_requests_user_id_fkey";
+            columns: ["user_id"];
+            isOneToOne: false;
+            referencedRelation: "users";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       active_ingredients: {
         Row: {
           atc_code: string | null;
@@ -1116,6 +1159,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      cancel_account_deletion: { Args: Record<PropertyKey, never>; Returns: undefined };
       cancel_appointment: {
         Args: { p_id: string; p_reason: string };
         Returns: {
@@ -1176,6 +1220,7 @@ export type Database = {
           isSetofReturn: false;
         };
       };
+      complete_account_deletion: { Args: { p_request_id: string }; Returns: undefined };
       complete_appointment: {
         Args: { p_id: string };
         Returns: {
@@ -1258,6 +1303,7 @@ export type Database = {
         }[];
       };
       mark_no_shows: { Args: Record<PropertyKey, never>; Returns: undefined };
+      request_account_deletion: { Args: Record<PropertyKey, never>; Returns: string };
       respond_profile_invitation: {
         Args: { p_accept: boolean; p_member_id: string };
         Returns: Database["public"]["Enums"]["member_status"];
@@ -1350,6 +1396,7 @@ export type Database = {
       withdraw_consent: { Args: { p_consent_id: string }; Returns: undefined };
     };
     Enums: {
+      account_deletion_status: "PENDING" | "CANCELLED" | "COMPLETED";
       allergy_severity: "MILD" | "MODERATE" | "SEVERE";
       app_role: "patient" | "receptionist" | "doctor" | "admin";
       appointment_status:
@@ -1509,6 +1556,7 @@ export const Constants = {
   },
   public: {
     Enums: {
+      account_deletion_status: ["PENDING", "CANCELLED", "COMPLETED"],
       allergy_severity: ["MILD", "MODERATE", "SEVERE"],
       app_role: ["patient", "receptionist", "doctor", "admin"],
       appointment_status: [
