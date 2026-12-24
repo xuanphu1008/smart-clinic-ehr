@@ -1,7 +1,7 @@
 # Cài đặt ứng dụng, chế độ tối và hoàn thiện UI/UX theo nghiên cứu
 
 - **Ngày**: 2026-12-24
-- **Trạng thái**: đã duyệt (2026-12-24); xong Bước 0 đến 2, đang làm Bước 3 đến 5 (giao diện theo ADR-0005)
+- **Trạng thái**: đã duyệt (2026-12-24); xong Bước 0 đến 5 (giao diện theo ADR-0005), chờ Duyệt 2
 - **Nhánh**: `feat/mobile-so-tay`. Commit cục bộ từng bước, không push, không gộp.
 - **Liên quan**: FR-01, FR-02.3; ADR-0004; mục 13 của `docs/90-decisions-pending.md`
 - **Thay cho**: Bước 3 và 4 chưa làm của `docs/03-plans/2026-12-24-sua-ui-ux-app-benh-nhan.md`, nay chuyển vào Bước 1 và 7
@@ -90,7 +90,7 @@ Lựa chọn lưu trên máy theo từng tài khoản bằng `expo-secure-store`
 - "Ẩn nội dung khi chuyển ứng dụng": trên Android cũng chặn chụp màn hình, ghi rõ ngay dưới công tắc.
 
 ### Bước 5. Nhắc lịch khám
-- Thêm `expo-notifications`, chỉ dùng thông báo cục bộ. Chạy được trong Expo Go.
+- Thêm `expo-notifications`, chỉ dùng thông báo cục bộ. Chạy được trong Expo Go, trừ việc bấm vào thông báo và kênh thông báo riêng (xem `docs/05-testing/README.md`).
 - Hàm thuần tính các mốc nhắc từ lịch `CONFIRMED` của hồ sơ mình làm chủ, theo giờ Việt Nam, kèm test. Danh sách lịch đổi thì đặt lại toàn bộ; đăng xuất thì xóa hết.
 - Nội dung không có tên người, chuyên khoa hay bác sĩ: "Bạn có lịch khám lúc 09:00 ngày mai. Mở ứng dụng để xem phiếu." Bấm vào mở đúng phiếu, sau khi mở khóa.
 - Phiếu mới đặt có dòng mời bật nhắc lịch, chỉ lúc đó mới xin quyền. Quyền bị từ chối thì có nút mở cài đặt của máy.
@@ -133,7 +133,7 @@ Lựa chọn lưu trên máy theo từng tài khoản bằng `expo-secure-store`
 | Chế độ tối chạm gần hết tệp giao diện | Làm trước các màn mới; test tương phản tự động; so ảnh nền sáng trước và sau |
 | Khóa app làm người dùng kẹt ngoài | Màn khóa luôn có Đăng xuất; đăng nhập lại bằng mật khẩu |
 | Lịch bị hủy ở nơi khác khi app chưa mở lại, nhắc sai | Giới hạn của thông báo cục bộ; lời nhắc dẫn về phiếu, nơi hiện trạng thái mới. Hết hẳn khi có thông báo đẩy |
-| Android có thể báo trễ vài phút khi máy tiết kiệm pin | Chấp nhận; không xin quyền báo thức chính xác |
+| Android có thể báo trễ, đo trên máy ảo Android 14 thì hệ thống cho phép trễ tới 1 giờ với mốc còn xa | Chấp nhận; không xin quyền báo thức chính xác |
 | Thời hạn xử lý yêu cầu xóa (nguồn thứ cấp ghi 20 ngày) và lưu bệnh án (10 năm) chưa đối chiếu văn bản gốc | Không ghi con số vào app hay `/privacy`; ghi vào mục 13 để xác minh |
 | Tăng `POLICY_VERSION` nhưng chưa có chức năng hỏi lại người đã đồng ý bản cũ | Đã ghi ở `06-compliance`; chấp nhận khi còn dùng dữ liệu giả lập |
 

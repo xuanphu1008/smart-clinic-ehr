@@ -90,6 +90,7 @@ Theo ADR-0002 phần bổ sung:
 3. Chỉ tính lịch `CONFIRMED` của hồ sơ mình làm chủ. Danh sách lịch đổi thì ứng dụng xóa hết lời nhắc cũ và đặt lại. Đăng xuất thì xóa hết.
 4. Nội dung chỉ có giờ và ngày. Bấm vào thì mở đúng phiếu, sau khi mở khóa nếu ứng dụng đang khóa.
 5. Giới hạn: lịch bị hủy ở nơi khác khi ứng dụng chưa mở lại thì lời nhắc cũ vẫn hiện; phiếu mở ra cho thấy trạng thái mới. Hết khi có thông báo đẩy ở mục 7.
+6. Ứng dụng không xin quyền báo thức chính xác, nên Android có thể báo trễ tới 1 giờ.
 
 ## 8. Quản trị lịch làm việc (FR-05.2)
 - Thêm hoặc sửa ca: hàm kiểm tra không chồng giờ với ca khác của cùng bác sĩ cùng thứ; thời lượng slot 15, 20 hoặc 30 phút.

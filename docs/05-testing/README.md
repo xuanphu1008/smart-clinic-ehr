@@ -8,7 +8,7 @@ Cập nhật 2026-12-24 (app di động đợt 1). Trang này chỉ ghi những 
 | pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 19 tệp, 930 test | `npm run db:test` |
 | Đặt lịch đồng thời (Postgres thật) | `scripts/concurrent-booking.mjs` | 1 kịch bản | `npm run test:concurrency` |
 | Đầu-cuối (Playwright) | `tests/e2e/` | 12 tệp, 156 test | `npm run test:e2e` |
-| Hàm thuần của app di động | `apps/mobile/src/**/*.test.ts` | 9 tệp, 32 test | `npm test -w @smart-clinic/mobile` |
+| Hàm thuần của app di động | `apps/mobile/src/**/*.test.ts` | 11 tệp, 40 test | `npm test -w @smart-clinic/mobile` |
 | Kiểm kiểu Edge Function (Deno) | `supabase/functions/` | 1 function | `npm run check:functions` |
 | Kiểm kiểu TypeScript | toàn kho | | `npm run typecheck` |
 | Lint | chỉ `apps/web`; app di động chưa có cấu hình lint | | `npm run lint` |
@@ -83,7 +83,7 @@ Ghi chú vận hành: edge runtime cục bộ không nạp lại function đã s
 `createDoctorAccount` (`support/local-stack.ts`, thêm Phase 5B) tạo tài khoản bác sĩ đăng nhập được bằng cách chèn thẳng vào `auth.users` (một câu lệnh, kèm `raw_app_meta_data.app_role`) rồi đặt mật khẩu qua `PUT /auth/v1/admin/users/{id}`. **Không dùng `POST /auth/v1/admin/users` với `app_metadata`** cho vai trò khác `patient`: GoTrue tạo dòng trước rồi mới ghi `app_metadata` sau, nên trigger `handle_new_user()` thấy `raw_app_meta_data` rỗng lúc insert, rơi vào nhánh mặc định `patient` và báo `CONSENT_REQUIRED`.
 
 ## Mobile
-`npm test -w @smart-clinic/mobile` chạy `node --test` cho máy trạng thái đăng nhập, các bước đăng ký, bộ lưu phiên chia khúc, chia lịch sắp tới và đã qua, gom khung giờ theo buổi và giờ sớm nhất, thứ tự dị ứng, màu của từng người, tương phản của hai bảng màu, định dạng ngày và tiền (không cần Docker). Tệp có test chỉ được `import type` từ `@smart-clinic/shared`, vì Node không phân giải được các import không đuôi trong gói đó.
+`npm test -w @smart-clinic/mobile` chạy `node --test` cho máy trạng thái đăng nhập, các bước đăng ký, bộ lưu phiên chia khúc, chia lịch sắp tới và đã qua, gom khung giờ theo buổi và giờ sớm nhất, thứ tự dị ứng, màu của từng người, tương phản của hai bảng màu, thời điểm khóa ứng dụng, các mốc nhắc lịch khám, định dạng ngày và tiền (không cần Docker). Tệp có test chỉ được `import type` từ `@smart-clinic/shared`, vì Node không phân giải được các import không đuôi trong gói đó.
 
 Giao diện chưa có test tự động, kiểm tay trên máy ảo hoặc điện thoại:
 - Đăng nhập sai và đúng, mở lại app còn phiên, đăng xuất, nút Back.
@@ -92,6 +92,9 @@ Giao diện chưa có test tự động, kiểm tay trên máy ảo hoặc đi�
 - Hồ sơ chỉ xem không đặt và không hủy được. Đổi người thì dị ứng đổi theo, mỗi lần mở chỉ thêm một dòng nhật ký đọc.
 - Bấm Quay lại sau khi báo hết chỗ thì màn xem lại vẫn còn lời báo.
 - Mất mạng rồi "Thử lại", nền sáng và tối, cỡ chữ hệ thống 1.3 và 2.0 (cả khi bàn phím mở), giảm chuyển động.
+- Khóa ứng dụng: bật và tắt đều hỏi mã, quay lại trước và sau thời gian đã chọn, hủy hộp mã khóa, máy không đặt khóa màn hình, đang mở bảng hủy lịch, đăng xuất từ màn khóa.
+- Nhắc lịch khám: từ chối rồi cho phép quyền, hủy lịch và đăng xuất thì lời nhắc mất, xem các mốc đã đặt bằng `adb shell dumpsys alarm`.
+- Chỉ kiểm được trên bản cài thật (development build), vì Expo Go 58.0.7 trên Android tự dừng khi bấm vào thông báo và báo lỗi khi tạo kênh thông báo: bấm thông báo mở đúng phiếu, kênh "Nhắc lịch khám". Đường mở phiếu mới được thử bằng sự kiện bấm giả lập.
 - Khi rời một trang có để trống màn hình trước khi trượt không (đang gặp trong Expo Go, cần xem trên bản cài thật).
 
 ## Edge Function
