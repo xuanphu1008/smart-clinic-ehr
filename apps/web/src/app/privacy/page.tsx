@@ -22,7 +22,7 @@ function Section({
 
 export default function Page() {
   return (
-    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-6 py-16">
+    <main className="mx-auto flex w-full max-w-2xl flex-col gap-6 px-4 py-16 leading-7 sm:px-6">
       <h1 className="text-title">Chính sách xử lý dữ liệu</h1>
       <p>Phiên bản {POLICY_VERSION}</p>
       <p>
@@ -30,7 +30,7 @@ export default function Page() {
         thông tin cá nhân hay thông tin sức khỏe thật.
       </p>
       <Section title="1. Dữ liệu thu thập">
-        <ul className="list-disc pl-6">
+        <ul className="flex list-disc flex-col gap-2 pl-6">
           <li>
             Thông tin tài khoản: email, mật khẩu, họ tên, số điện thoại (nếu có).
           </li>
@@ -52,7 +52,7 @@ export default function Page() {
         </p>
       </Section>
       <Section title="3. Ai xem được">
-        <ul className="list-disc pl-6">
+        <ul className="flex list-disc flex-col gap-2 pl-6">
           <li>
             Chủ hồ sơ và thành viên đã nhận lời mời của chủ hồ sơ xem được hồ sơ
             và dữ liệu sức khỏe của hồ sơ đó. Khi bạn mời một người, họ thấy tên

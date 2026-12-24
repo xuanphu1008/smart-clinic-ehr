@@ -5,7 +5,7 @@ import { RoleGate } from "@/components/role-gate";
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <Suspense fallback={
-      <div className="p-6">
+      <div className="p-4 sm:p-6">
         <PageSkeleton />
       </div>
     }>

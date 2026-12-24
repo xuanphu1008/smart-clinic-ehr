@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
+import { PublicShell } from "@/components/public-shell";
 import { ConfirmForm } from "./confirm-form";
 
 export const metadata: Metadata = {
@@ -19,19 +20,19 @@ async function Content({ searchParams }: PageProps<"/auth/confirm">) {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-6 py-16">
+    <PublicShell>
       <h1 className="text-title">Xác nhận tài khoản</h1>
       <p role="alert">Liên kết không hợp lệ hoặc đã hết hạn.</p>
       <p>
-        <Link href="/login" className="underline">
+        <Link href="/login" className="text-primary underline">
           Đăng nhập
         </Link>
         {" · "}
-        <Link href="/forgot-password" className="underline">
+        <Link href="/forgot-password" className="text-primary underline">
           Quên mật khẩu
         </Link>
       </p>
-    </main>
+    </PublicShell>
   );
 }
 

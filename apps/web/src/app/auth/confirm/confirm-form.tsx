@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { FormFieldset } from "@/components/form-fieldset";
 import { FreshOnVisit } from "@/components/fresh-on-visit";
+import { PublicShell } from "@/components/public-shell";
 import { SubmitButton } from "@/components/submit-button";
 import { useFieldIds } from "@/components/use-field-ids";
 import { Field } from "@/components/ui/field";
@@ -33,7 +34,7 @@ function ConfirmFormFields({ type, tokenHash }: Props) {
   const { fieldId, errorProps, errorText } = useFieldIds<ConfirmValues>(errors);
 
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-6 py-16">
+    <PublicShell>
       <h1 className="text-title">
         {isEmail ? "Xác nhận email" : "Đặt lại mật khẩu"}
       </h1>
@@ -75,12 +76,12 @@ function ConfirmFormFields({ type, tokenHash }: Props) {
                   type="checkbox"
                   required
                   defaultChecked={values.consent}
-                  className="mt-1 size-4 accent-primary"
+                  className="mt-0.5 size-5 shrink-0 accent-primary"
                   {...errorProps("consent")}
                 />
                 <span>
                   Tôi đã đọc và đồng ý với{" "}
-                  <Link href="/privacy" target="_blank" className="underline">
+                  <Link href="/privacy" target="_blank" className="text-primary underline">
                     chính sách xử lý dữ liệu
                   </Link>
                   , gồm cả dữ liệu sức khỏe.
@@ -94,6 +95,6 @@ function ConfirmFormFields({ type, tokenHash }: Props) {
           </SubmitButton>
         </FormFieldset>
       </form>
-    </main>
+    </PublicShell>
   );
 }

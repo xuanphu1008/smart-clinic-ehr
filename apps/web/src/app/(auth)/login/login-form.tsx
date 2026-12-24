@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { Suspense, useActionState, useId } from "react";
 import { FormFieldset } from "@/components/form-fieldset";
 import { FreshOnVisit } from "@/components/fresh-on-visit";
+import { PublicShell } from "@/components/public-shell";
 import { SubmitButton } from "@/components/submit-button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -40,7 +41,7 @@ function LoginFormFields() {
   });
 
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-6 py-16">
+    <PublicShell>
       <h1 className="text-title">Đăng nhập</h1>
       <form action={formAction} className="flex flex-col gap-4">
         <FormFieldset state={state}>
@@ -76,16 +77,16 @@ function LoginFormFields() {
         </FormFieldset>
       </form>
       <p>
-        <Link href="/forgot-password" className="underline">
+        <Link href="/forgot-password" className="text-primary underline">
           Quên mật khẩu?
         </Link>
       </p>
       <p>
         Chưa có tài khoản?{" "}
-        <Link href="/register" className="underline">
+        <Link href="/register" className="text-primary underline">
           Đăng ký
         </Link>
       </p>
-    </main>
+    </PublicShell>
   );
 }

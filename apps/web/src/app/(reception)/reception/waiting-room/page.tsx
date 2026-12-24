@@ -1,5 +1,6 @@
 import { fetchDoctors, fetchReceptionAppointments, todayInVietnam } from "@smart-clinic/shared";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { RefreshEvery } from "@/components/refresh-every";
@@ -55,6 +56,9 @@ async function WaitingRoomPage() {
   return (
     <div className="flex flex-col gap-8 p-8">
       <RefreshEvery seconds={5} />
+      <Link href="/reception" className="inline-flex min-h-10 items-center self-end text-sm text-muted-foreground">
+        Điều phối
+      </Link>
       <h1 className="text-center text-title">Màn hình phòng chờ</h1>
       {boards.size === 0 ? (
         <p className="text-center text-xl text-muted-foreground">Hôm nay chưa có lịch hẹn nào.</p>

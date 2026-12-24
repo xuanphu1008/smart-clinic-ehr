@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState, useId } from "react";
 import { FormFieldset } from "@/components/form-fieldset";
 import { FreshOnVisit } from "@/components/fresh-on-visit";
+import { PublicShell } from "@/components/public-shell";
 import { SubmitButton } from "@/components/submit-button";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
@@ -28,7 +29,7 @@ function ForgotPasswordFormFields() {
   });
 
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-6 py-16">
+    <PublicShell>
       <h1 className="text-title">Quên mật khẩu</h1>
       <div role="status">{state.sent && state.message}</div>
       <form action={formAction} noValidate className="flex flex-col gap-4">
@@ -51,10 +52,10 @@ function ForgotPasswordFormFields() {
         </FormFieldset>
       </form>
       <p>
-        <Link href="/login" className="underline">
+        <Link href="/login" className="text-primary underline">
           Đăng nhập
         </Link>
       </p>
-    </main>
+    </PublicShell>
   );
 }
