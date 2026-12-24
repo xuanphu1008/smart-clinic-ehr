@@ -21,25 +21,29 @@ export function ExceptionManager({ doctorId, exceptions }: { doctorId: string; e
   return (
     <section className="flex flex-col gap-4">
       <h2 className="text-xl font-semibold">Ngày nghỉ đột xuất</h2>
-      {exceptions.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Chưa có ngày nghỉ nào.</p>
-      ) : (
-        <RowList>
-          {exceptions.map((exception) => (
-            <RowItem key={exception.id}>
-              <span className="min-w-0 [overflow-wrap:anywhere]">
-                {formatDate(exception.exceptionDate)}
-                {exception.startTime && exception.endTime
-                  ? ` (${formatTime(exception.startTime)}–${formatTime(exception.endTime)})`
-                  : " (cả ngày)"}
-                : {exception.reason}
-              </span>
-              <DeleteExceptionButton doctorId={doctorId} exceptionId={exception.id} label={formatDate(exception.exceptionDate)} />
-            </RowItem>
-          ))}
-        </RowList>
-      )}
-      <AddExceptionForm doctorId={doctorId} />
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        {exceptions.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Chưa có ngày nghỉ nào.</p>
+        ) : (
+          <RowList>
+            {exceptions.map((exception) => (
+              <RowItem key={exception.id}>
+                <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                  <span className="block">
+                    <span className="font-medium">{formatDate(exception.exceptionDate)}</span>{" "}
+                    {exception.startTime && exception.endTime
+                      ? `${formatTime(exception.startTime)}–${formatTime(exception.endTime)}`
+                      : "cả ngày"}
+                  </span>
+                  <span className="block text-sm text-muted-foreground">{exception.reason}</span>
+                </span>
+                <DeleteExceptionButton doctorId={doctorId} exceptionId={exception.id} label={formatDate(exception.exceptionDate)} />
+              </RowItem>
+            ))}
+          </RowList>
+        )}
+        <AddExceptionForm doctorId={doctorId} />
+      </div>
     </section>
   );
 }
@@ -94,30 +98,32 @@ function AddExceptionFields({ doctorId }: { doctorId: string }) {
           />
           {errorText("reason")}
         </Field>
-        <Field>
-          <Label htmlFor={fieldId("startTime")}>Giờ bắt đầu (để trống nếu nghỉ cả ngày)</Label>
-          <Input
-            id={fieldId("startTime")}
-            name="startTime"
-            type="time"
-            defaultValue={values.startTime}
-            {...errorProps("startTime")}
-          />
-          {errorText("startTime")}
-        </Field>
-        <Field>
-          <Label htmlFor={fieldId("endTime")}>Giờ kết thúc (để trống nếu nghỉ cả ngày)</Label>
-          <Input
-            id={fieldId("endTime")}
-            name="endTime"
-            type="time"
-            defaultValue={values.endTime}
-            {...errorProps("endTime")}
-          />
-          {errorText("endTime")}
-        </Field>
+        <div className="grid grid-cols-2 gap-x-4">
+          <Field className="row-span-3 grid grid-rows-subgrid">
+            <Label className="self-end" htmlFor={fieldId("startTime")}>Giờ bắt đầu (để trống nếu nghỉ cả ngày)</Label>
+            <Input
+              id={fieldId("startTime")}
+              name="startTime"
+              type="time"
+              defaultValue={values.startTime}
+              {...errorProps("startTime")}
+            />
+            {errorText("startTime")}
+          </Field>
+          <Field className="row-span-3 grid grid-rows-subgrid">
+            <Label className="self-end" htmlFor={fieldId("endTime")}>Giờ kết thúc (để trống nếu nghỉ cả ngày)</Label>
+            <Input
+              id={fieldId("endTime")}
+              name="endTime"
+              type="time"
+              defaultValue={values.endTime}
+              {...errorProps("endTime")}
+            />
+            {errorText("endTime")}
+          </Field>
+        </div>
         <div>
-          <SubmitButton>Thêm ngày nghỉ</SubmitButton>
+          <SubmitButton variant="secondary">Thêm ngày nghỉ</SubmitButton>
         </div>
         {state.needsConfirm && (
           <div role="alert" className="flex flex-col gap-2 rounded-lg border border-destructive bg-destructive-soft p-4">

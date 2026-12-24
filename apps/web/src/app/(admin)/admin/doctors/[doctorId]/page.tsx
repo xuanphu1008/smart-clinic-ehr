@@ -31,7 +31,10 @@ async function EditDoctorPage({ params }: { params: PageProps<"/admin/doctors/[d
   if (!doctor) notFound();
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+      <Link href="/admin/doctors" className="w-fit underline">
+        ← Bác sĩ
+      </Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="text-title">Sửa thông tin bác sĩ</h1>
         <Button asChild variant="outline" size="sm">

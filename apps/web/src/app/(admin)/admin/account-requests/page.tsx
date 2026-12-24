@@ -25,7 +25,7 @@ async function AccountRequestsPage() {
   const requests = await fetchPendingDeletions(await createClient());
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-4xl flex-col gap-6">
       <div className="flex flex-col gap-2">
         <h1 className="text-title">Yêu cầu xóa tài khoản</h1>
         <p className="text-sm text-muted-foreground">
@@ -42,8 +42,9 @@ async function AccountRequestsPage() {
           <RowList>
             {requests.map((request) => (
               <RowItem key={request.id}>
-                <span className="min-w-0 [overflow-wrap:anywhere]">
-                  <span className="font-medium">{request.fullName}</span> ({request.email})
+                <span className="min-w-0 flex-1 basis-48 [overflow-wrap:anywhere]">
+                  <span className="block font-medium">{request.fullName}</span>
+                  <span className="block text-sm text-muted-foreground">{request.email}</span>
                   <span className="block text-sm text-muted-foreground">
                     Gửi lúc {formatVietnamTime(request.requestedAt)}
                   </span>

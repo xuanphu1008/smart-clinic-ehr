@@ -54,52 +54,56 @@ function DoctorFields<V extends Record<string, string>>({
         </NativeSelect>
         {errorText("specialtyId")}
       </Field>
-      <Field>
-        <Label htmlFor={fieldId("degree")}>Học vị (không bắt buộc)</Label>
-        <Input
-          id={fieldId("degree")}
-          name="degree"
-          autoComplete="off"
-          defaultValue={values.degree}
-          {...errorProps("degree")}
-        />
-        {errorText("degree")}
-      </Field>
-      <Field>
-        <Label htmlFor={fieldId("licenseNumber")}>Số chứng chỉ hành nghề (không bắt buộc)</Label>
-        <Input
-          id={fieldId("licenseNumber")}
-          name="licenseNumber"
-          autoComplete="off"
-          defaultValue={values.licenseNumber}
-          {...errorProps("licenseNumber")}
-        />
-        {errorText("licenseNumber")}
-      </Field>
-      <Field>
-        <Label htmlFor={fieldId("experienceYears")}>Số năm kinh nghiệm</Label>
-        <Input
-          id={fieldId("experienceYears")}
-          name="experienceYears"
-          type="text"
-          inputMode="numeric"
-          autoComplete="off"
-          defaultValue={values.experienceYears}
-          {...errorProps("experienceYears")}
-        />
-        {errorText("experienceYears")}
-      </Field>
-      <Field>
-        <Label htmlFor={fieldId("roomNumber")}>Số phòng (không bắt buộc)</Label>
-        <Input
-          id={fieldId("roomNumber")}
-          name="roomNumber"
-          autoComplete="off"
-          defaultValue={values.roomNumber}
-          {...errorProps("roomNumber")}
-        />
-        {errorText("roomNumber")}
-      </Field>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field>
+          <Label htmlFor={fieldId("degree")}>Học vị (không bắt buộc)</Label>
+          <Input
+            id={fieldId("degree")}
+            name="degree"
+            autoComplete="off"
+            defaultValue={values.degree}
+            {...errorProps("degree")}
+          />
+          {errorText("degree")}
+        </Field>
+        <Field>
+          <Label htmlFor={fieldId("licenseNumber")}>Số chứng chỉ hành nghề (không bắt buộc)</Label>
+          <Input
+            id={fieldId("licenseNumber")}
+            name="licenseNumber"
+            autoComplete="off"
+            defaultValue={values.licenseNumber}
+            {...errorProps("licenseNumber")}
+          />
+          {errorText("licenseNumber")}
+        </Field>
+      </div>
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <Field>
+          <Label htmlFor={fieldId("experienceYears")}>Số năm kinh nghiệm</Label>
+          <Input
+            id={fieldId("experienceYears")}
+            name="experienceYears"
+            type="text"
+            inputMode="numeric"
+            autoComplete="off"
+            defaultValue={values.experienceYears}
+            {...errorProps("experienceYears")}
+          />
+          {errorText("experienceYears")}
+        </Field>
+        <Field>
+          <Label htmlFor={fieldId("roomNumber")}>Số phòng (không bắt buộc)</Label>
+          <Input
+            id={fieldId("roomNumber")}
+            name="roomNumber"
+            autoComplete="off"
+            defaultValue={values.roomNumber}
+            {...errorProps("roomNumber")}
+          />
+          {errorText("roomNumber")}
+        </Field>
+      </div>
       <Field>
         <Label htmlFor={fieldId("consultationFee")}>Phí khám (đồng)</Label>
         <Input
@@ -226,13 +230,13 @@ function EditDoctorFields({ doctorId, initial, specialties, accountLabel, cancel
           <p className="[overflow-wrap:anywhere]">{accountLabel}</p>
         </Field>
         <DoctorFields values={values} errors={errors} specialties={specialties} />
-        <Field orientation="horizontal">
-          <Label htmlFor={fieldId("isActive")}>Đang nhận lịch khám</Label>
+        <Field orientation="horizontal" className="min-h-10">
+          <Label htmlFor={fieldId("isActive")} className="min-h-10">Đang nhận lịch khám</Label>
           <input
             id={fieldId("isActive")}
             name="isActive"
             type="checkbox"
-            className="size-4"
+            className="size-5 accent-primary"
             defaultChecked={values.isActive === "on"}
           />
         </Field>

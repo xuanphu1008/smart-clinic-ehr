@@ -35,9 +35,9 @@ async function SchedulePage({ params }: { params: PageProps<"/admin/doctors/[doc
   if (!doctor) notFound();
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-6">
+    <div className="flex flex-col gap-8">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-title">Ca làm việc — {doctor.fullName}</h1>
+        <h1 className="min-w-0 text-title [overflow-wrap:anywhere]">Ca làm việc — {doctor.fullName}</h1>
         <Link href={`/admin/doctors/${doctor.id}`} className="text-sm underline">
           Sửa thông tin bác sĩ
         </Link>

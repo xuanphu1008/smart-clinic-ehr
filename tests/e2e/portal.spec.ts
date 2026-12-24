@@ -321,3 +321,38 @@ test('dat lich chi bang ban phim', async ({ page }) => {
   expect(rows).toHaveLength(1);
   expect(`${rows[0].date}|${rows[0].start}`.startsWith(chosen!)).toBe(true);
 });
+
+test('quan tri khong cuon ngang o man hep', async ({ page }) => {
+  test.setTimeout(90_000);
+  const admin = await staff('admin');
+  const longName = `Bac Si ${randomCode().repeat(6)} Ten Rat Dai`;
+  const { doctorId } = await createQueueDoctor(longName);
+  writeDatabase(
+    `insert into public.doctor_schedules (doctor_id, day_of_week, start_time, end_time, slot_duration_minutes, max_patients_per_slot)
+     values ('${doctorId}', 1, '08:00', '12:00', 30, 2)`,
+  );
+  writeDatabase(
+    `insert into public.doctor_schedule_exceptions (doctor_id, exception_date, start_time, end_time, reason)
+     values ('${doctorId}', (now() at time zone 'Asia/Ho_Chi_Minh')::date + 10, '08:00', '10:00', '${randomCode().repeat(8)}')`,
+  );
+  const email = `${randomCode().repeat(7)}@test.local`.toLowerCase();
+  writeDatabase(
+    `insert into public.staff_invitations (email, role, full_name) values ('${email}', 'receptionist', '${longName}')`,
+  );
+
+  try {
+    await page.setViewportSize({ width: 375, height: 812 });
+    await login(page, admin, '/admin');
+    for (const [url, text] of [
+      ['/admin/staff', email],
+      ['/admin/doctors', longName],
+      [`/admin/doctors/${doctorId}/schedule`, 'Thứ Hai: 08:00–12:00'],
+    ] as const) {
+      await page.goto(url);
+      await expect(page.getByText(text).filter({ visible: true }).first()).toBeVisible();
+      await expectNoSidewaysScroll(page);
+    }
+  } finally {
+    writeDatabase(`delete from public.staff_invitations where email = '${email}'`);
+  }
+});
