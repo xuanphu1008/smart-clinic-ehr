@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentProps, ReactNode } from 'react';
 import { ScrollView, type StyleProp, StyleSheet, Text, View, type ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle } from 'react-native-svg';
@@ -18,11 +18,21 @@ export function Rings() {
   );
 }
 
-export function Screen({ title, caption, top, action, children }: { title: string; caption?: string; top?: ReactNode; action?: ReactNode; children: ReactNode }) {
+type ScreenProps = {
+  title: string;
+  caption?: string;
+  top?: ReactNode;
+  action?: ReactNode;
+  footer?: ReactNode;
+  scroll?: ComponentProps<typeof ScrollView>;
+  children: ReactNode;
+};
+
+export function Screen({ title, caption, top, action, footer, scroll, children }: ScreenProps) {
   const insets = useSafeAreaInsets();
   return (
     <View style={[styles.page, { paddingTop: insets.top }]}>
-      <ScrollView keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + dock.height + dock.gap + 24 }]}>
+      <ScrollView {...scroll} keyboardShouldPersistTaps="handled" contentContainerStyle={[styles.content, { paddingBottom: insets.bottom + dock.height + dock.gap + 24 }]}>
         {top}
         <View style={styles.heading}>
           <View style={styles.headingText}>
@@ -39,6 +49,7 @@ export function Screen({ title, caption, top, action, children }: { title: strin
         </View>
         {children}
       </ScrollView>
+      {footer}
     </View>
   );
 }

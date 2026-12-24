@@ -11,7 +11,9 @@ import {
 } from '@smart-clinic/shared';
 import * as Haptics from 'expo-haptics';
 import { useCallback, useRef, useState } from 'react';
-import { AccessibilityInfo, ActivityIndicator, KeyboardAvoidingView, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { AccessibilityInfo, ActivityIndicator, Keyboard, KeyboardAvoidingView, ScrollView, type ScrollViewInstance, StyleSheet, Text, View } from 'react-native';
+import { useReducedMotion } from 'react-native-reanimated';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { useBack } from '../auth/useBack';
 import { formatDate, formatMoney, formatTime, givenName, weekdayOf } from '../lib/format';
@@ -20,15 +22,17 @@ import { useLoad } from '../lib/useLoad';
 import type { AppNavigation, RootParams } from '../nav/Tabs';
 import { useProfiles } from '../profiles/ProfilesProvider';
 import { ProfilePills } from '../profiles/ProfileSwitcher';
-import { colors, fonts, radius, space } from '../theme';
+import { colors, dock, fonts, radius, space } from '../theme';
 import { BackButton, PrimaryButton } from '../ui/buttons';
 import { Card, Screen, Section } from '../ui/Card';
 import { EmptyState, LoadError } from '../ui/EmptyState';
 import { Field } from '../ui/Field';
 import { PressScale } from '../ui/PressScale';
+import { useAtEnd } from '../ui/useAtEnd';
 import { groupSlots } from './slots';
 
 const NOTE_MAX = 500;
+const SUMMARY_IN_VIEW = dock.height + dock.gap + space.edge;
 const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 
 export function SlotScreen() {
@@ -44,6 +48,9 @@ export function SlotScreen() {
   const [message, setMessage] = useState('');
   const [sending, setSending] = useState(false);
   const locked = useRef(false);
+  const page = useRef<ScrollViewInstance>(null);
+  const reduced = useReducedMotion();
+  const { atEnd, track } = useAtEnd(SUMMARY_IN_VIEW);
   useBack(sending, () => {});
 
   const own = profiles?.filter(({ isOwner }) => isOwner);
@@ -60,6 +67,11 @@ export function SlotScreen() {
     setMessage(text);
     Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(() => {});
     AccessibilityInfo.announceForAccessibility(text);
+  }
+
+  function review() {
+    Keyboard.dismiss();
+    page.current?.scrollToEnd({ animated: !reduced });
   }
 
   async function submit() {
@@ -93,7 +105,13 @@ export function SlotScreen() {
 
   return (
     <KeyboardAvoidingView behavior="padding" style={styles.page}>
-      <Screen top={<BackButton disabled={sending} />} title="Chọn giờ khám" caption={`Bước 3 trên 3 · ${doctor.fullName}`}>
+      <Screen
+        top={<BackButton disabled={sending} />}
+        title="Chọn giờ khám"
+        caption={`Bước 3 trên 3 · ${doctor.fullName}`}
+        scroll={{ ref: page, ...track }}
+        footer={day && slot && !atEnd && !sending ? <ChosenBar day={day} slot={slot} patient={patient} onNext={review} /> : null}
+      >
         {slots.failed ? <LoadError message="Không tải được khung giờ mới nhất." onRetry={slots.reload} /> : null}
         {!profiles && profilesFailed ? <LoadError message="Không tải được hồ sơ gia đình." onRetry={reloadProfiles} /> : null}
         {!slots.data && !slots.failed ? <ActivityIndicator accessibilityLabel="Đang tải khung giờ" color={colors.ink} style={styles.loading} /> : null}
@@ -197,6 +215,23 @@ function SlotPill({ slot, active, disabled, onPress }: { slot: DaySlots['slots']
   );
 }
 
+function ChosenBar({ day, slot, patient, onNext }: { day: DaySlots; slot: DaySlots['slots'][number]; patient?: ProfileSummary; onNext: () => void }) {
+  const { bottom } = useSafeAreaInsets();
+  return (
+    <View style={[styles.bar, { paddingBottom: bottom + 12 }]}>
+      <View accessible accessibilityLiveRegion="polite" style={styles.chosen}>
+        <Text maxFontSizeMultiplier={1.3} style={styles.chosenTime}>
+          {formatTime(slot.start)} · {WEEKDAYS[weekdayOf(day.date)]} {day.date.slice(8)}/{day.date.slice(5, 7)}
+        </Text>
+        <Text maxFontSizeMultiplier={1.3} style={styles.chosenFor}>
+          {patient ? `Khám cho ${givenName(patient.fullName)}` : 'Chưa chọn người khám'}
+        </Text>
+      </View>
+      <PrimaryButton label="Tiếp tục" onPress={onNext} />
+    </View>
+  );
+}
+
 type SummaryProps = {
   day: DaySlots;
   slot: DaySlots['slots'][number];
@@ -262,6 +297,21 @@ const styles = StyleSheet.create({
   count: { alignSelf: 'flex-end', marginTop: -4, fontFamily: fonts.body, fontSize: 14, lineHeight: 20, color: colors.muted },
   hint: { marginTop: 8, fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.muted, textAlign: 'center' },
   message: { padding: 16, borderRadius: radius.field, backgroundColor: colors.dangerSoft, fontFamily: fonts.medium, fontSize: 16, lineHeight: 24, color: colors.danger },
+  bar: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: 12,
+    paddingHorizontal: space.edge,
+    paddingTop: 12,
+    borderTopLeftRadius: radius.card,
+    borderTopRightRadius: radius.card,
+    backgroundColor: colors.card,
+    boxShadow: '0px -8px 28px rgba(20,28,27,0.14)',
+  },
+  chosen: { flexGrow: 1 },
+  chosenTime: { fontFamily: fonts.medium, fontSize: 20, lineHeight: 28, letterSpacing: -0.4, color: colors.ink },
+  chosenFor: { fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.muted },
   summary: { gap: 20, marginTop: 12, borderRadius: 36 },
   onDark: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, color: colors.onDeepMuted },
   bigTime: { marginLeft: -4, fontFamily: fonts.light, fontSize: 84, lineHeight: 98, letterSpacing: -5, color: colors.mint },
