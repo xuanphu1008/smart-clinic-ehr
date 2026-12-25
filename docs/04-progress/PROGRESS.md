@@ -24,7 +24,7 @@
 | Mobile: ngôn ngữ teal/mint, app bệnh nhân đợt 1 | Xong Bước 0 đến 6, đã gộp vào `main` (2026-12-24), đã push (2026-12-24) | `../03-plans/2026-12-24-ngon-ngu-thiet-ke-va-app-benh-nhan.md` | Kế tiếp: thử trên điện thoại thật (người dùng hoãn sang lần sau). Mới thử trên máy ảo |
 | Mobile: cài đặt, chế độ tối, hoàn thiện UI/UX | Xong, đã duyệt cuối, đã gộp vào `main` (2026-12-24), đã push (2026-12-24) | `../03-plans/2026-12-24-cai-dat-va-che-do-toi.md` | Nghiên cứu ở `../02-architecture/ui-ux-research.md` |
 | Làm lại giao diện app theo nguyên tắc thiết kế | Xong, đã duyệt cuối (2026-12-24) | `../03-plans/2026-12-24-lam-lai-giao-dien-app.md` | Nghiên cứu: `../02-architecture/ui-ux-research.md` |
-| Web: đưa ngôn ngữ thiết kế của app sang bốn cổng và trang công khai | Trên nhánh `feat/web-giao-dien-teal`: xong mã Bước 0 đến 7 (2026-12-25), chờ Duyệt 4. Chưa gộp, chưa push | `../03-plans/2026-12-24-dua-ngon-ngu-thiet-ke-sang-web.md` | Kế tiếp: cập nhật nốt tài liệu, người dùng duyệt rồi mới gộp. ADR-0006. Nên xong Bước 1 đến 3 trước khi viết giao diện khám bệnh |
+| Web: đưa ngôn ngữ thiết kế của app sang bốn cổng và trang công khai | Trên nhánh `feat/web-giao-dien-teal`: xong Bước 0 đến 7 (2026-12-25), chờ Duyệt 4. Chưa gộp, chưa push | `../03-plans/2026-12-24-dua-ngon-ngu-thiet-ke-sang-web.md` | Kế tiếp: người dùng duyệt rồi mới gộp. ADR-0006. Nên xong Bước 1 đến 3 trước khi viết giao diện khám bệnh |
 | Phase 6: khám bệnh, chỉ định, kê đơn, ký bệnh án (6A dữ liệu, 6B màn hình bác sĩ) | 6A xong, đã duyệt, đã gộp vào `main`, đã push (2026-12-25) | `../03-plans/2026-12-24-phase-6-kham-benh-ke-don.md` | 6B từ Bước B2 chờ giao diện web mới gộp vào `main`. 6C có kế hoạch riêng |
 
 ## Nhật ký

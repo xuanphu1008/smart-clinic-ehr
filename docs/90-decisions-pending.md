@@ -1,6 +1,6 @@
 # Quyết định đang chờ
 
-Cập nhật lần cuối: 2026-12-24.
+Cập nhật lần cuối: 2026-12-25.
 
 | # | Quyết định | Trạng thái | Việc phải làm khi chốt |
 |---|---|---|---|
@@ -21,6 +21,7 @@ Cập nhật lần cuối: 2026-12-24.
 | 31 | Đã hủy đơn thuốc thì ca đó không kê lại được, dù còn trong 24 giờ: `replace_prescription` chỉ nhận đơn đang hiệu lực, mà bệnh án đã ký nên cũng không lưu nháp mới được. Ca đã ký mà quên kê đơn cũng vậy. Đặt lại lịch cùng bác sĩ trong ngày thì bị chặn trùng. | Chưa quyết, cần chốt trước Bước B5 của Phase 6 | Phương án: (a) cho kê lại từ đơn vừa hủy, trong 24 giờ sau ký (đề xuất); (b) giữ nguyên, hộp hủy ghi rõ "hủy rồi thì không kê lại được cho ca này". |
 | 32 | Bác sĩ bị khóa tài khoản khi đang có ca khám thì ca kẹt: quản trị viên không hủy được ca `IN_CONSULTATION`/`TESTING`, và yêu cầu xóa tài khoản của bệnh nhân đó cũng không hoàn tất được. Hiện chỉ có cách mở khóa lại cho bác sĩ. | Chưa quyết, cần chốt trước Bước B5 của Phase 6 | Phương án: (a) cho quản trị viên hủy ca đang khám khi bác sĩ của ca đã bị khóa, bắt buộc lý do (đề xuất); (b) không cho khóa bác sĩ khi còn ca đang khám; (c) giữ nguyên. |
 | 33 | Lịch nhắc uống bỏ các mốc đã qua của ngày ký (đúng luồng 4 mục 3) nhưng số thuốc cấp tính đủ ngày. Đơn 3 ngày, uống 08:00, ký buổi chiều: cấp 3 viên, chỉ có 2 lượt nhắc. Đơn 1 ngày ký buổi chiều thì không có lượt nào, và hôm sau đơn đã hết hiệu lực nên không còn được tính khi kiểm tra tương tác. | Chưa quyết, cần chốt trước phase nhắc thuốc | Phương án: (a) dời các mốc bị bỏ sang cuối đợt, kéo ngày kết thúc theo (đề xuất); (b) giữ nguyên. |
+| 34 | Đặt lịch trên web chỉ làm mới danh sách giờ khi giờ vừa hết chỗ (`SLOT_FULL`). Giờ vừa qua, bác sĩ vừa báo nghỉ hoặc vừa đổi ca (`SLOT_IN_PAST`, `SLOT_ON_LEAVE`, `SLOT_INVALID`) thì báo lỗi nhưng giờ đó vẫn còn trên màn hình đến khi tải lại trang. App đã xử lý mọi mã `SLOT_`. Có từ Phase 5A, kế hoạch giao diện web không cho sửa `actions.ts`. | Chưa quyết | Đề xuất làm như app: sửa điều kiện ở `appointments/new/actions.ts` của bệnh nhân và `reception/book/actions.ts`, thêm một ca Playwright. |
 
 ### Mục 18: trước khi triển khai
 | # | Hiện trạng | Phương án |
@@ -36,6 +37,7 @@ Cập nhật lần cuối: 2026-12-24.
 | 18.9 | Trang `/privacy` chưa có đầu mối liên hệ và thời hạn lưu dữ liệu (mục 8 của trang, chốt 2026-12-13). Thời hạn lưu cũng quyết định khi nào các dòng đã xóa (chỉ đặt `deleted_at`, dòng và nhật ký vẫn còn; mục 6 của trang nói đúng điều này) được xóa thật. | Người dùng cho biết đầu mối liên hệ và thời hạn lưu trước khi triển khai thật; sửa trang thì tăng `POLICY_VERSION`, cách làm ở `06-compliance/README.md`. Hai cách viết rà soát đề nghị, chưa áp dụng, người dùng chọn: (a) mục 4 nêu thêm rằng bản tóm tắt qua liên kết còn mang phản ứng và mức độ của từng dị ứng, mã ICD-10 của từng bệnh nền; (b) mục 3 nêu thêm rằng lễ tân và quản trị viên cũng thấy thông tin hành chính của hồ sơ đã xóa. |
 
 ## Đã chốt
+- 2026-12-25: **giao diện web theo app** (ADR-0006), kế hoạch `03-plans/2026-12-24-dua-ngon-ngu-thiet-ke-sang-web.md`: nền tối tự đổi theo máy, đặt lịch chọn giờ rồi xem lại mới gửi, nút của người khám sau dùng nút viền. Trang Cài đặt trên web để riêng (mục 27).
 - 2026-12-24: **danh mục thuốc và xét nghiệm đợt đầu** (Duyệt 1 của Phase 6A): người dùng duyệt `01-requirements/danh-muc-thuoc-xet-nghiem.md` như hiện có.
 - 2026-12-24: **nhân viên bị khóa hoặc bị đổi vai trò mất quyền ngay** (mục 29 cũ, lỗi từ Phase 4): trước đây phiên đăng nhập còn hạn thì lễ tân vẫn check-in, đặt hộ được; quản trị viên vẫn sửa ca làm việc và thêm ngày nghỉ kèm hủy lịch được; bác sĩ vẫn đọc dữ liệu sức khỏe và chuyển trạng thái ca khám được. Sửa bằng migration `locked_staff_guard`, test `26_locked_staff_test.sql`. Vì vậy so vai trò trong hàm phải dùng `is distinct from`, không dùng `<>`.
 - 2026-12-24: **mã đặt lịch** (mục 30 cũ): tăng số byte ngẫu nhiên để `book_appointment` không còn thỉnh thoảng báo `BOOKING_CODE_GENERATION_FAILED`.
