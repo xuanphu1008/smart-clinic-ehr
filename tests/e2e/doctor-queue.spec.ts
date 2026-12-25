@@ -1,39 +1,20 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test, type Page } from '@playwright/test';
-import { type Account, createDoctorAccount, readDatabase, staff, writeDatabase } from './support/local-stack';
-
-const field = (page: Page, label: string, exact = false) => page.getByLabel(label, { exact }).filter({ visible: true });
+import { expect, test } from '@playwright/test';
+import {
+  createDoctorProfile,
+  createWalkInProfile,
+  doctorIdFor,
+  insertTodayAppointment,
+  login,
+  randomCode,
+} from './support/doctor';
+import { createDoctorAccount, readDatabase, staff, writeDatabase } from './support/local-stack';
 
 test.describe.configure({ mode: 'serial' });
 
 test.beforeAll(async () => {
   await staff('admin');
 });
-
-async function login(page: Page, { email, password }: Account, home: string) {
-  await page.goto('/login');
-  await field(page, 'Email').fill(email);
-  await field(page, 'Mật khẩu').fill(password);
-  await page.getByRole('button', { name: 'Đăng nhập' }).click();
-  await expect(page).toHaveURL(home);
-}
-
-function randomCode() {
-  return Math.random().toString(36).slice(2, 10).toUpperCase();
-}
-
-function createDoctorProfile(email: string) {
-  writeDatabase(
-    `insert into public.doctors (user_id, specialty_id, room_number)
-     values ((select id from public.users where email = '${email}'), (select id from public.specialties order by code limit 1), 'P201')`,
-  );
-}
-
-function doctorIdFor(email: string): string {
-  return readDatabase(
-    `select id from public.doctors where user_id = (select id from public.users where email = '${email}')`,
-  )[0].id;
-}
 
 function createOtherDoctor(): string {
   const userId = randomUUID();
@@ -45,25 +26,6 @@ function createOtherDoctor(): string {
     `insert into public.doctors (user_id, specialty_id) values ('${userId}', (select id from public.specialties order by code limit 1))`,
   );
   return readDatabase(`select id from public.doctors where user_id = '${userId}'`)[0].id;
-}
-
-function createWalkInProfile(fullName: string, phone: string): string {
-  writeDatabase(
-    `insert into public.family_profiles (owner_user_id, full_name, date_of_birth, gender, relationship, phone, created_by)
-     values (null, '${fullName}', '1985-01-01', 'MALE', 'other', '${phone}', (select id from public.users where role = 'admin' limit 1))`,
-  );
-  return readDatabase(
-    `select id from public.family_profiles where full_name = '${fullName}' order by created_at desc limit 1`,
-  )[0].id;
-}
-
-function insertTodayAppointment(profileId: string, doctorId: string, status: string): string {
-  const bookingCode = randomCode();
-  writeDatabase(
-    `insert into public.appointments (booking_code, profile_id, doctor_id, appointment_date, slot_start_time, slot_end_time, status)
-     values ('${bookingCode}', '${profileId}', '${doctorId}', (now() at time zone 'Asia/Ho_Chi_Minh')::date, '09:00', '09:30', '${status}')`,
-  );
-  return bookingCode;
 }
 
 function insertTodayCancelledAppointment(profileId: string, doctorId: string, status: 'CANCELLED' | 'NO_SHOW'): string {
@@ -117,7 +79,7 @@ test('lich da huy hoac khong den khong hien trong hang doi', async ({ page }) =>
   await expect(page.getByText('Bệnh nhân', { exact: true })).not.toBeVisible();
 });
 
-test('goi vao kham, chuyen xet nghiem, goi lai, hoan tat di het duoc', async ({ page }) => {
+test('goi vao kham, chuyen xet nghiem khi co chi dinh, goi lai; khong con nut hoan tat o hang doi', async ({ page }) => {
   const fullName = `Bac Si Luong Trang Thai ${randomCode()}`;
   const account = await createDoctorAccount(fullName);
   createDoctorProfile(account.email);
@@ -127,24 +89,34 @@ test('goi vao kham, chuyen xet nghiem, goi lai, hoan tat di het duoc', async ({ 
 
   await login(page, account, '/doctor');
   await page.getByRole('button', { name: 'Gọi vào khám' }).click();
+  await expect(page).toHaveURL(/\/doctor\/encounters\//);
+  await page.getByRole('link', { name: 'Hàng đợi' }).click();
   await expect(page.getByRole('button', { name: 'Chuyển xét nghiệm' })).toBeVisible();
   let [row] = readDatabase(`select status from public.appointments where booking_code = '${bookingCode}'`);
   expect(row.status).toBe('IN_CONSULTATION');
 
+  await page.getByRole('button', { name: 'Chuyển xét nghiệm' }).click();
+  await expect(page.getByText('Chưa có chỉ định xét nghiệm nào đang chờ. Mở ca khám để chỉ định.')).toBeVisible();
+  [row] = readDatabase(`select status from public.appointments where booking_code = '${bookingCode}'`);
+  expect(row.status).toBe('IN_CONSULTATION');
+
+  writeDatabase(
+    `insert into public.lab_orders_and_results (medical_record_id, profile_id, lab_test_id, test_name, source_type)
+     select m.id, m.profile_id, c.id, c.name, 'CLINIC_SYSTEM' from public.medical_records m, public.lab_test_catalog c
+     where m.profile_id = '${profileId}' and c.code = 'GLU'`,
+  );
   await page.getByRole('button', { name: 'Chuyển xét nghiệm' }).click();
   await expect(page.getByRole('button', { name: 'Gọi lại' })).toBeVisible();
   [row] = readDatabase(`select status from public.appointments where booking_code = '${bookingCode}'`);
   expect(row.status).toBe('TESTING');
 
   await page.getByRole('button', { name: 'Gọi lại' }).click();
-  await expect(page.getByRole('button', { name: 'Hoàn tất' })).toBeVisible();
+  await expect(page).toHaveURL(/\/doctor\/encounters\//);
+  await page.getByRole('link', { name: 'Hàng đợi' }).click();
+  await expect(page.getByRole('button', { name: 'Chuyển xét nghiệm' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Hoàn tất' })).toHaveCount(0);
   [row] = readDatabase(`select status from public.appointments where booking_code = '${bookingCode}'`);
   expect(row.status).toBe('IN_CONSULTATION');
-
-  await page.getByRole('button', { name: 'Hoàn tất' }).click();
-  await expect(page.getByText(bookingCode, { exact: false })).toBeVisible();
-  [row] = readDatabase(`select status from public.appointments where booking_code = '${bookingCode}'`);
-  expect(row.status).toBe('COMPLETED');
 });
 
 test('bac si chua co ho so bac si thay cau nhac lien he quan tri vien', async ({ page }) => {

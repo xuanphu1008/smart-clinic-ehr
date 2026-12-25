@@ -69,5 +69,9 @@ Cài đặt ứng dụng, Bước 6 (2026-12-24, đã gộp vào `main`): migrat
 
 Giao diện web theo hệ thống của app (2026-12-25, đã gộp vào `main`): `scripts/check-theme.mjs`; trong `apps/web/src/components/` có `portal-header.tsx` (đầu trang và khung nội dung của bốn cổng), `public-shell.tsx`, `avatar.tsx`; `apps/web/src/lib/` có `person-tone.ts` (màu từng người, cùng thứ tự với app) và `slots.ts` (chia khung giờ theo buổi). Quyết định ở ADR-0006.
 
+Phase 6A (2026-12-25, đã gộp vào `main`): migration `medical_records`, `lab_orders`, `drug_catalog`, `drug_catalog_data`, `locked_staff_guard`, `prescriptions`, `sign_encounter`; `scripts/concurrent-signing.mjs`.
+
+Phase 6B (2026-12-25, nhánh `feat/phase-6b-kham-benh-giao-dien`, chưa gộp): trang khám `(doctor)/doctor/encounters/[appointmentId]` và phần hủy ca của bác sĩ bị khóa ở `(admin)/admin/doctors` trong `apps/web`; `packages/shared` thêm `encounters`, `prescriptions`; migration `encounter_gate` (xóa `complete_appointment`); `apps/web/src/lib/keep-on-failure.ts` (bọc action của biểu mẫu: mất kết nối thì báo tại chỗ và giữ chữ đã gõ).
+
 ## Chưa làm
 Dự án Python (`services/ai`), các Edge Function gửi thông báo đẩy và việc theo lịch, Supabase Realtime và client trong trình duyệt (phase di động).

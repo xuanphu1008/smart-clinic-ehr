@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(68);
+select plan(71);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"FEMALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -190,20 +190,32 @@ select throws_ok(
   format('select public.send_to_testing(%L)', current_setting('test.appt_ci01')),
   'P0001','NOT_TREATING_DOCTOR','treating_doctor_flow: unrelated doctor cannot send_to_testing'
 );
-select throws_ok(
-  format('select public.complete_appointment(%L)', current_setting('test.appt_ci01')),
-  'P0001','NOT_TREATING_DOCTOR','treating_doctor_flow: unrelated doctor cannot complete_appointment'
-);
+select hasnt_function('public'::name,'complete_appointment'::name,'treating_doctor_flow: signing is the only way to complete');
 reset role;
 select is((select status::text from public.appointments where id=current_setting('test.appt_ci01')::uuid),'CHECKED_IN','treating_doctor_flow: unrelated doctor left the appointment untouched');
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated","user_role":"doctor"}';
 select is((select status::text from public.call_patient(current_setting('test.appt_ci02')::uuid)),'IN_CONSULTATION','treating_doctor_flow: treating doctor calls patient in');
-select is((select status::text from public.send_to_testing(current_setting('test.appt_ci02')::uuid)),'TESTING','treating_doctor_flow: treating doctor sends to testing');
+select throws_ok(
+  format('select public.send_to_testing(%L)', current_setting('test.appt_ci02')),
+  'P0001','NO_PENDING_LAB_ORDER','treating_doctor_flow: nothing ordered, nothing to send for'
+);
+select set_config('test.order',(public.order_lab_tests(current_setting('test.appt_ci02')::uuid, array(select id from public.lab_test_catalog where code='GLU')))[1]::text,true);
 select is((select status::text from public.call_patient(current_setting('test.appt_ci02')::uuid)),'IN_CONSULTATION','treating_doctor_flow: treating doctor calls patient back from testing');
-select is((select status::text from public.complete_appointment(current_setting('test.appt_ci02')::uuid)),'COMPLETED','treating_doctor_flow: treating doctor completes the appointment');
+select is((select status::text from public.send_to_testing(current_setting('test.appt_ci02')::uuid)),'TESTING','treating_doctor_flow: treating doctor sends to testing');
+select throws_ok(
+  format('select public.send_to_testing(%L)', current_setting('test.appt_ci02')),
+  'P0001','INVALID_TRANSITION','treating_doctor_flow: already testing'
+);
+select is((select status::text from public.call_patient(current_setting('test.appt_ci02')::uuid)),'IN_CONSULTATION','treating_doctor_flow: calls back again');
+select lives_ok(format('select public.cancel_lab_order(%L,''Khong lam'')', current_setting('test.order')),'treating_doctor_flow: cancels the order');
+select throws_ok(
+  format('select public.send_to_testing(%L)', current_setting('test.appt_ci02')),
+  'P0001','NO_PENDING_LAB_ORDER','treating_doctor_flow: a cancelled order does not count'
+);
 reset role;
+update public.appointments set status='COMPLETED', completed_at=now() where id=current_setting('test.appt_ci02')::uuid;
 
 insert into public.appointments (booking_code, profile_id, doctor_id, appointment_date, slot_start_time, slot_end_time, status) values
 ('BK-YEST',current_setting('test.a_self')::uuid,'77777777-7777-7777-7777-777777777777',current_setting('test.today')::date - 1,'08:00','08:30','CONFIRMED'),
@@ -347,11 +359,6 @@ select results_eq(
   $$select has_function_privilege('authenticated','public.send_to_testing(uuid)','execute')::text||'/'||has_function_privilege('anon','public.send_to_testing(uuid)','execute')::text||'/'||has_function_privilege('service_role','public.send_to_testing(uuid)','execute')::text$$,
   array['true/false/false'],
   'execute_grants: send_to_testing granted only to authenticated'
-);
-select results_eq(
-  $$select has_function_privilege('authenticated','public.complete_appointment(uuid)','execute')::text||'/'||has_function_privilege('anon','public.complete_appointment(uuid)','execute')::text||'/'||has_function_privilege('service_role','public.complete_appointment(uuid)','execute')::text$$,
-  array['true/false/false'],
-  'execute_grants: complete_appointment granted only to authenticated'
 );
 select results_eq(
   $$select has_function_privilege('authenticated','public.save_doctor_schedule(uuid,smallint,time,time,smallint,smallint,uuid)','execute')::text||'/'||has_function_privilege('anon','public.save_doctor_schedule(uuid,smallint,time,time,smallint,smallint,uuid)','execute')::text||'/'||has_function_privilege('service_role','public.save_doctor_schedule(uuid,smallint,time,time,smallint,smallint,uuid)','execute')::text$$,

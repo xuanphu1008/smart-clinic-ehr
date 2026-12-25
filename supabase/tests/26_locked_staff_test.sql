@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(25);
+select plan(33);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('33333333-3333-3333-3333-333333333333','r@test.local','{}','{"app_role":"receptionist","full_name":"Le Tan R"}'),
@@ -58,7 +58,7 @@ select throws_ok($$select public.get_profile_health('fa222222-2222-2222-2222-222
 select is_empty($$select id from public.family_profiles$$, 'locked doctor reads no profiles');
 select is_empty($$select id from public.appointments$$, 'locked doctor reads no appointments');
 select throws_ok($$select public.send_to_testing('aa000000-0000-0000-0000-000000000002')$$, 'P0001', 'NOT_TREATING_DOCTOR', 'locked doctor cannot send to testing');
-select throws_ok($$select public.complete_appointment('aa000000-0000-0000-0000-000000000002')$$, 'P0001', 'NOT_TREATING_DOCTOR', 'locked doctor cannot complete');
+select throws_ok($$select public.prescribe_after_signing('aa000000-0000-0000-0000-000000000002','[]')$$, 'P0001', 'NOT_TREATING_DOCTOR', 'locked doctor cannot prescribe');
 select throws_ok($$select public.get_encounter('aa000000-0000-0000-0000-000000000002')$$, 'P0001', 'NOT_TREATING_DOCTOR', 'locked doctor cannot open the encounter');
 select is_empty($$update public.doctors set bio = 'x' returning id$$, 'locked doctor cannot edit the bio');
 reset role;
@@ -74,6 +74,33 @@ set local request.jwt.claims = '{"sub":"33333333-3333-3333-3333-333333333333","r
 select is((public.check_in('LOCK0001')).status::text, 'CHECKED_IN', 'unlocked receptionist checks in again');
 select matches(public.book_appointment('fa111111-1111-1111-1111-111111111111','77777777-7777-7777-7777-777777777777',(now() at time zone 'Asia/Ho_Chi_Minh')::date + 1,'09:00'), '^[A-Z0-9]{8}$', 'booking code has eight characters');
 reset role;
+
+update public.users set is_active = true where id = '55555555-5555-5555-5555-555555555555';
+insert into public.appointments (id, booking_code, profile_id, doctor_id, appointment_date, slot_start_time, slot_end_time, status) values
+('aa000000-0000-0000-0000-000000000003','LOCK0003','fa111111-1111-1111-1111-111111111111','77777777-7777-7777-7777-777777777777',(now() at time zone 'Asia/Ho_Chi_Minh')::date - 1,'08:00','08:30','CHECKED_IN');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated","user_role":"doctor"}';
+select public.call_patient('aa000000-0000-0000-0000-000000000003');
+select public.order_lab_tests('aa000000-0000-0000-0000-000000000003', array(select id from public.lab_test_catalog where code='GLU'));
+set local request.jwt.claims = '{"sub":"55555555-5555-5555-5555-555555555555","role":"authenticated","user_role":"admin"}';
+select throws_ok($$select public.cancel_appointment('aa000000-0000-0000-0000-000000000002','Bac si nghi')$$, 'P0001', 'INVALID_TRANSITION', 'admin cannot cancel a visit of a working doctor');
+reset role;
+update public.doctors set is_active = false where id = '77777777-7777-7777-7777-777777777777';
+set local role authenticated;
+select throws_ok($$select public.cancel_appointment('aa000000-0000-0000-0000-000000000002','Bac si nghi')$$, 'P0001', 'INVALID_TRANSITION', 'a doctor who only stopped taking bookings is not locked');
+reset role;
+update public.doctors set is_active = true where id = '77777777-7777-7777-7777-777777777777';
+update public.users set is_active = false where id = '44444444-4444-4444-4444-444444444444';
+set local role authenticated;
+select throws_ok($$select public.cancel_appointment('aa000000-0000-0000-0000-000000000002','  ')$$, 'P0001', 'CANCEL_REASON_REQUIRED', 'admin must give a reason');
+set local request.jwt.claims = '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated","user_role":"receptionist"}';
+select throws_ok($$select public.cancel_appointment('aa000000-0000-0000-0000-000000000002','x')$$, 'P0001', 'INVALID_TRANSITION', 'receptionist still cannot cancel the visit');
+set local request.jwt.claims = '{"sub":"55555555-5555-5555-5555-555555555555","role":"authenticated","user_role":"admin"}';
+select is((public.cancel_appointment('aa000000-0000-0000-0000-000000000002','Bac si nghi')).status::text, 'CANCELLED', 'admin cancels a stuck visit in consultation');
+select is((public.cancel_appointment('aa000000-0000-0000-0000-000000000003','Bac si nghi')).status::text, 'CANCELLED', 'admin cancels a stuck visit in testing');
+reset role;
+select is((select o.status::text||'/'||o.cancelled_reason from public.lab_orders_and_results o join public.medical_records m on m.id=o.medical_record_id where m.appointment_id='aa000000-0000-0000-0000-000000000003'), 'CANCELLED/Bac si nghi', 'pending orders are cancelled with the visit');
+select is((select count(*)::int from public.audit_logs where action='STATUS_CHANGE' and entity='appointments' and entity_id in ('aa000000-0000-0000-0000-000000000002','aa000000-0000-0000-0000-000000000003') and actor_user_id='55555555-5555-5555-5555-555555555555'), 2, 'both cancellations are logged under the admin');
 
 select * from finish();
 rollback;

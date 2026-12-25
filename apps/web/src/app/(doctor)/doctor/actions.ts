@@ -1,7 +1,8 @@
 "use server";
 
-import { callPatient, completeAppointment, errorMessage, sendToTesting } from "@smart-clinic/shared";
+import { callPatient, errorMessage, sendToTesting } from "@smart-clinic/shared";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
@@ -18,7 +19,7 @@ export async function callPatientAction(_previous: ActionState, formData: FormDa
   }
 
   revalidatePath("/doctor");
-  return { message: "" };
+  redirect(`/doctor/encounters/${appointmentId}`);
 }
 
 export async function sendToTestingAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
@@ -27,20 +28,6 @@ export async function sendToTestingAction(_previous: ActionState, formData: Form
 
   try {
     await sendToTesting(await createClient(), appointmentId);
-  } catch (error) {
-    return { message: errorMessage(error) };
-  }
-
-  revalidatePath("/doctor");
-  return { message: "" };
-}
-
-export async function completeAppointmentAction(_previous: ActionState, formData: FormData): Promise<ActionState> {
-  await requireRole("doctor");
-  const appointmentId = String(formData.get("appointmentId") ?? "");
-
-  try {
-    await completeAppointment(await createClient(), appointmentId);
   } catch (error) {
     return { message: errorMessage(error) };
   }

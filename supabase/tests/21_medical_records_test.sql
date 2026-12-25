@@ -48,7 +48,7 @@ set local request.jwt.claims = '{"sub":"44444444-4444-4444-4444-444444444444","r
 select throws_ok(format('select public.call_patient(%L)', current_setting('test.a1')),'P0001','NOT_ALLOWED','call_patient: stale role claim is rejected');
 set local request.jwt.claims = '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated","user_role":"doctor"}';
 select lives_ok(format('select public.call_patient(%L)', current_setting('test.a1')),'call_patient: doctor calls');
-select lives_ok(format('select public.send_to_testing(%L)', current_setting('test.a1')),'call_patient: to testing');
+select lives_ok(format('select public.order_lab_tests(%L, array(select id from public.lab_test_catalog where code=''GLU''))', current_setting('test.a1')),'call_patient: to testing');
 select lives_ok(format('select public.call_patient(%L)', current_setting('test.a1')),'call_patient: call back from testing');
 set local request.jwt.claims = '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated","user_role":"receptionist"}';
 select lives_ok(format('select public.call_patient(%L)', current_setting('test.a2')),'call_patient: receptionist calls');
@@ -222,7 +222,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated","user_role":"doctor"}';
 select lives_ok(format('select public.call_patient(%L)', current_setting('test.a3')),'cancel: call a3');
 select lives_ok(format('select public.call_patient(%L)', current_setting('test.a4')),'cancel: call a4');
-select lives_ok(format('select public.send_to_testing(%L)', current_setting('test.a4')),'cancel: a4 testing');
+select lives_ok(format('select public.order_lab_tests(%L, array(select id from public.lab_test_catalog where code=''GLU''))', current_setting('test.a4')),'cancel: a4 testing');
 set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","user_role":"patient"}';
 select throws_ok(format('select public.cancel_appointment(%L,''x'')', current_setting('test.a3')),'P0001','INVALID_TRANSITION','cancel: patient cannot cancel in consultation');
 set local request.jwt.claims = '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated","user_role":"receptionist"}';

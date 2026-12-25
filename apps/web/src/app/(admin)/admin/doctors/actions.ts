@@ -1,6 +1,7 @@
 "use server";
 
 import {
+  cancelAppointment,
   createDoctor,
   doctorSchema,
   editDoctorSchema,
@@ -101,4 +102,22 @@ export async function updateDoctorAction(
 
   revalidatePath("/admin/doctors");
   redirect(`/admin/doctors/${doctorId}`);
+}
+
+export async function cancelStuckVisitAction(
+  _previous: { message: string },
+  formData: FormData,
+): Promise<{ message: string }> {
+  await requireRole("admin");
+  try {
+    await cancelAppointment(
+      await createClient(),
+      String(formData.get("appointmentId") ?? ""),
+      String(formData.get("reason") ?? ""),
+    );
+  } catch (error) {
+    return { message: errorMessage(error) };
+  }
+  revalidatePath("/admin/doctors");
+  return { message: "" };
 }

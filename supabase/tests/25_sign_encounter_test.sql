@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(198);
+select plan(222);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"FEMALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -417,6 +417,47 @@ select is(current_setting('test.enc')::jsonb->'cancelled_prescriptions'->0->>'ca
 select is(current_setting('test.enc')::jsonb->'cancelled_prescriptions'->0->'items', '[{"drug_name":"Panadol 500 mg","dose_quantity":1,"dose_unit":"viên"}]'::jsonb, 'encounter: cancelled items');
 select public.cancel_prescription(current_setting('test.new')::uuid, 'Ngung');
 select is((select string_agg(e->>'id', ',' order by o) from jsonb_array_elements(public.get_encounter(pg_temp.a('rs'))->'cancelled_prescriptions') with ordinality x(e, o)), current_setting('test.new') || ',' || current_setting('test.old'), 'encounter: newest cancelled first');
+
+select pg_temp.fails(format('select public.prescribe_after_signing(%L, ''[]'')', pg_temp.a('rs')), 'ITEM_INVALID', 'late: empty');
+select pg_temp.fails(format('select public.prescribe_after_signing(%L, %L)', pg_temp.a('rs'), pg_temp.items(2, 'Coumadin', 'Aspirin')), 'OVERRIDE_REASON_REQUIRED', 'late: HIGH without reason');
+select pg_temp.fails(format('select public.prescribe_after_signing(%L, %L, ''ly do'')', pg_temp.a('rs'), pg_temp.items(2, 'Coumadin', 'Aspirin')), 'SAFETY_WARNINGS_CHANGED', 'late: missing signature');
+select set_config('test.late', public.prescribe_after_signing(pg_temp.a('rs'), pg_temp.items(2, 'Efferalgan'))->>'prescription_id', true);
+select is((select concat_ws('/', status, replaces_prescription_id = current_setting('test.new')::uuid) from public.prescriptions where id = current_setting('test.late')::uuid), 'ACTIVE/t', 'late: follows the last cancelled one');
+select is((select count(*)::int from public.medication_logs l join public.prescription_items i on i.id = l.prescription_item_id where i.prescription_id = current_setting('test.late')::uuid and l.status = 'PENDING'), 6 - pg_temp.passed(), 'late: reminders');
+select is((select count(*)::int from public.notification_outbox where kind = 'PRESCRIPTION_CHANGED' and payload = jsonb_build_object('prescription_id', current_setting('test.late'), 'status', 'ACTIVE')), 1, 'late: one notification');
+select ok(exists (select 1 from public.audit_logs where entity_id = current_setting('test.late') and action = 'SIGN'), 'late: signing is logged');
+select pg_temp.fails(format('select public.prescribe_after_signing(%L, %L)', pg_temp.a('rs'), pg_temp.items(2, 'Efferalgan')), 'PRESCRIPTION_ALREADY_ISSUED', 'late: one issued prescription at a time');
+
+select pg_temp.enc('fg');
+select pg_temp.dx('fg');
+select pg_temp.fails(format('select public.prescribe_after_signing(%L, %L)', pg_temp.a('fg'), pg_temp.items(2, 'Panadol')), 'ENCOUNTER_NOT_SIGNED', 'late: not signed yet');
+select public.sign_encounter(pg_temp.a('fg'));
+truncate calls;
+insert into calls values ('prescribe_after_signing', format('select public.prescribe_after_signing(%L, %L)', pg_temp.a('fg'), pg_temp.items(2, 'Panadol')));
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"99999999-9999-9999-9999-999999999999","role":"authenticated","user_role":"doctor"}';
+select throws_ok(q,'P0001','NOT_TREATING_DOCTOR','other doctor: ' || name) from calls;
+set local request.jwt.claims = '{"sub":"55555555-5555-5555-5555-555555555555","role":"authenticated","user_role":"admin"}';
+select throws_ok(q,'P0001','NOT_TREATING_DOCTOR','admin: ' || name) from calls;
+set local request.jwt.claims = '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated","user_role":"receptionist"}';
+select throws_ok(q,'P0001','NOT_TREATING_DOCTOR','receptionist: ' || name) from calls;
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","user_role":"patient"}';
+select throws_ok(q,'P0001','NOT_TREATING_DOCTOR','patient: ' || name) from calls;
+reset role;
+set local role anon;
+select throws_ok(q,'42501',null,'anon: ' || name) from calls;
+reset role;
+set local role service_role;
+select throws_ok(q,'42501',null,'service_role: ' || name) from calls;
+reset role;
+set local request.jwt.claims = '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated","user_role":"doctor"}';
+alter table public.medical_records disable trigger medical_records_guard_signed;
+update public.medical_records set signed_at = now() - interval '24 hours' where appointment_id = pg_temp.a('fg');
+select pg_temp.fails(q, 'REPLACE_WINDOW_CLOSED', 'late: window closed') from calls;
+update public.medical_records set signed_at = now() - interval '24 hours' + interval '1 second' where appointment_id = pg_temp.a('fg');
+alter table public.medical_records enable trigger medical_records_guard_signed;
+select lives_ok(q, 'late: forgotten prescription') from calls;
+select is((select replaces_prescription_id from public.prescriptions where id = pg_temp.rxid('fg')), null, 'late: nothing to follow');
 
 select pg_temp.enc('cd');
 select public.record_doctor_allergy(pg_temp.a('cd'), p_ingredient_id => (select id from public.active_ingredients where name='amoxicillin'), p_allergen_text => 'Cua toi');

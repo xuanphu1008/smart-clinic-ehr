@@ -101,16 +101,16 @@ export function formatDecimal(value: number) {
   return String(value).replace('.', ',');
 }
 
-const HEIGHT_MESSAGE = 'Chiều cao từ 30 đến 250 cm, tối đa một chữ số thập phân.';
-const WEIGHT_MESSAGE = 'Cân nặng từ 0,5 đến 300 kg, tối đa một chữ số thập phân.';
+export const HEIGHT_MESSAGE = 'Chiều cao từ 30 đến 250 cm, tối đa một chữ số thập phân.';
+export const WEIGHT_MESSAGE = 'Cân nặng từ 0,5 đến 300 kg, tối đa một chữ số thập phân.';
 
-function measureSchema(min: number, max: number, message: string) {
+export function measureSchema(min: number, max: number, message: string, pattern = /^\d{1,4}([.,]\d)?$/) {
   return z
     .string()
     .trim()
     .transform((value, ctx) => {
       if (value === '') return null;
-      const number = /^\d{1,4}([.,]\d)?$/.test(value) ? Number(value.replace(',', '.')) : NaN;
+      const number = pattern.test(value) ? Number(value.replace(',', '.')) : NaN;
       if (!(number >= min && number <= max)) {
         ctx.addIssue({ code: 'custom', message });
         return z.NEVER;

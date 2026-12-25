@@ -30,7 +30,6 @@ export {
   callPatient,
   cancelAppointment,
   checkIn,
-  completeAppointment,
   createDoctor,
   deleteScheduleException,
   doctorSchema,
@@ -50,6 +49,7 @@ export {
   fetchSchedules,
   fetchSpecialties,
   fetchStaffInvitations,
+  fetchStuckVisits,
   inviteStaff,
   revokeStaffInvitation,
   saveDoctorSchedule,
@@ -80,6 +80,33 @@ export type {
   StaffInvitation,
   StaffInviteInput,
 } from './appointments';
+export {
+  bodyMassIndex,
+  cancelLabOrder,
+  deleteDoctorHealthEntry,
+  diagnosisSchema,
+  doctorConditionSchema,
+  fetchEncounter,
+  fetchLabTests,
+  fetchPatientSummary,
+  isEncounterOpen,
+  LAB_FILE_TYPES,
+  labFileError,
+  labMetricSchema,
+  orderLabTests,
+  prescriptionChangeDeadline,
+  recordDoctorAllergy,
+  recordDoctorCondition,
+  recordLabResult,
+  saveDiagnosis,
+  saveVitalSigns,
+  searchIcd10Codes,
+  signingBlockers,
+  signLabFileUrl,
+  uploadLabFile,
+  vitalSignsSchema,
+} from './encounters';
+export type { Encounter, HealthEntryKind, Icd10Code, Icd10Match, LabOrder, LabTest, PatientSummary } from './encounters';
 export { errorMessage } from './errors';
 export {
   allergySchema,
@@ -96,12 +123,28 @@ export {
   saveHealthInfo,
 } from './health';
 export type { Allergy, AllergyInput, Condition, ConditionInput, HealthInfoInput, ProfileHealth } from './health';
+export {
+  cancelPrescription,
+  checkPrescriptionSafety,
+  prescribeAfterSigning,
+  prescriptionItemSchema,
+  replacePrescription,
+  savePrescriptionDraft,
+  searchDrugs,
+  signEncounter,
+  SUGGESTED_TIME_SLOTS,
+  suggestedTotal,
+} from './prescriptions';
+export type { DrugMatch, Prescription, PrescriptionItemInput, PrescriptionSafety } from './prescriptions';
 export { fetchInvitations, fetchMembers, inviteMember, respondInvitation, revokeMember } from './members';
 export type { Invitation, Member } from './members';
 export {
   APPOINTMENT_STATUS_LABELS,
   BLOOD_TYPE_LABELS,
   DAY_OF_WEEK_LABELS,
+  LAB_STATUS_LABELS,
+  MEAL_RELATION_LABELS,
+  WARNING_SEVERITY_LABELS,
   GENDER_LABELS,
   RELATIONSHIP_LABELS,
   SEVERITY_LABELS,

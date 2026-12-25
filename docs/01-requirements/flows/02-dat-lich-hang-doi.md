@@ -51,9 +51,10 @@ Lý do dùng khóa: ở mức cô lập mặc định (`READ COMMITTED`), hai gi
 | `CONFIRMED` | `NO_SHOW` | hệ thống cuối ngày | việc định kỳ `pg_cron` (chỉ SQL, không HTTP) | trả slot, thống kê tỷ lệ vắng |
 | `CHECKED_IN` | `IN_CONSULTATION` | bác sĩ, lễ tân | `call_patient` | gọi vào phòng |
 | `CHECKED_IN` | `CANCELLED` | lễ tân | `cancel_appointment` | bệnh nhân bỏ về |
-| `IN_CONSULTATION` | `TESTING` | bác sĩ | `send_to_testing` | có chỉ định cận lâm sàng (luồng 3) |
+| `IN_CONSULTATION` | `TESTING` | bác sĩ | `send_to_testing` | phải có chỉ định cận lâm sàng đang chờ (luồng 3) |
 | `TESTING` | `IN_CONSULTATION` | bác sĩ, lễ tân | `call_patient` | có kết quả, quay lại phòng |
-| `IN_CONSULTATION` | `COMPLETED` | bác sĩ | `complete_appointment` | điều kiện về bệnh án đã ký: luồng 3 |
+| `IN_CONSULTATION` | `COMPLETED` | bác sĩ | `sign_encounter` | ký bệnh án là đường hoàn tất duy nhất (luồng 3) |
+| `IN_CONSULTATION`, `TESTING` | `CANCELLED` | bác sĩ của ca; quản trị viên khi tài khoản bác sĩ của ca đã bị khóa | `cancel_appointment` | bắt buộc có lý do; hủy luôn chỉ định xét nghiệm đang chờ |
 
 Mọi chuyển trạng thái đi qua một hàm duy nhất kiểm tra bảng chuyển hợp lệ ở trên; chuyển sai báo lỗi `INVALID_TRANSITION`. Mỗi lần chuyển ghi `audit_logs` (`STATUS_CHANGE`) và cập nhật mốc thời gian tương ứng.
 

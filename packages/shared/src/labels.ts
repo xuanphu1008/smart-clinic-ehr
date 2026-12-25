@@ -45,6 +45,24 @@ export const APPOINTMENT_STATUS_LABELS: Record<Enums['appointment_status'], stri
   NO_SHOW: 'Không đến',
 };
 
+export const LAB_STATUS_LABELS: Record<Enums['lab_status'], string> = {
+  ORDERED: 'Chờ kết quả',
+  COMPLETED: 'Đã có kết quả',
+  CANCELLED: 'Đã hủy',
+};
+
+export const MEAL_RELATION_LABELS: Record<Enums['meal_relation'], string> = {
+  ANY: 'Không liên quan bữa ăn',
+  BEFORE_MEAL: 'Trước ăn',
+  AFTER_MEAL: 'Sau ăn',
+};
+
+export const WARNING_SEVERITY_LABELS: Record<Enums['warning_severity'], string> = {
+  HIGH: 'Mức cao',
+  MODERATE: 'Mức vừa',
+  LOW: 'Mức nhẹ',
+};
+
 export const DAY_OF_WEEK_LABELS: Record<number, string> = {
   0: 'Chủ nhật',
   1: 'Thứ Hai',

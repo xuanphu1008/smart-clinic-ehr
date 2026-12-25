@@ -1,13 +1,16 @@
-import { fetchDoctors } from "@smart-clinic/shared";
+import { fetchDoctors, fetchStuckVisits, type ReceptionAppointment } from "@smart-clinic/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
-import { RowLink, RowList } from "@/components/row-list";
+import { RowItem, RowLink, RowList } from "@/components/row-list";
+import { StatusBadge } from "@/components/status-badge";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth";
+import { formatDate, formatTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
+import { CancelVisitButton } from "./cancel-visit-button";
 
 export const metadata: Metadata = {
   title: "Bác sĩ – Smart Clinic",
@@ -21,9 +24,37 @@ export default function Page() {
   );
 }
 
+function StuckVisits({ visits }: { visits: ReceptionAppointment[] }) {
+  if (visits.length === 0) return null;
+
+  return (
+    <section aria-label="Ca khám dở của bác sĩ đã bị khóa" className="flex flex-col gap-2">
+      <h2 className="text-xl font-semibold">Ca khám dở của bác sĩ đã bị khóa</h2>
+      <p className="text-sm text-muted-foreground">
+        Bác sĩ không đăng nhập được nên không kết thúc được ca. Mở khóa lại cho bác sĩ, hoặc hủy ca.
+      </p>
+      <RowList>
+        {visits.map((visit) => (
+          <RowItem key={visit.id}>
+            <span className="min-w-0 flex-1 basis-48 [overflow-wrap:anywhere]">
+              <span className="block font-medium">{visit.profileFullName}</span>
+              <span className="block text-sm text-muted-foreground">
+                {visit.doctorFullName} · {formatTime(visit.slotStartTime)} ngày {formatDate(visit.appointmentDate)}
+              </span>
+            </span>
+            <StatusBadge status={visit.status} />
+            <CancelVisitButton appointmentId={visit.id} patientName={visit.profileFullName} />
+          </RowItem>
+        ))}
+      </RowList>
+    </section>
+  );
+}
+
 async function DoctorsPage() {
   await requireRole("admin");
-  const doctors = await fetchDoctors(await createClient());
+  const supabase = await createClient();
+  const [doctors, stuckVisits] = await Promise.all([fetchDoctors(supabase), fetchStuckVisits(supabase)]);
 
   return (
     <div className="flex flex-col gap-6">
@@ -35,6 +66,7 @@ async function DoctorsPage() {
           <Link href="/admin/doctors/new">Thêm bác sĩ</Link>
         </Button>
       </div>
+      <StuckVisits visits={stuckVisits} />
       {doctors.length === 0 ? (
         <p className="text-sm text-muted-foreground">Chưa có bác sĩ nào.</p>
       ) : (

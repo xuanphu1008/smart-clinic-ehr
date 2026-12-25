@@ -1,8 +1,8 @@
 # Kế hoạch: Phase 6 – Khám bệnh, chỉ định, kê đơn, ký bệnh án (6A tầng dữ liệu, 6B màn hình bác sĩ)
 
 - **Ngày**: 2026-12-24
-- **Trạng thái**: đã duyệt (2026-12-24). Duyệt 1 đạt (2026-12-24). **6A xong, Duyệt 2 đạt, đã gộp vào `main`, đã push (2026-12-25)**. 6B chưa bắt đầu
-- **Liên quan**: SRS 2.4 (FR-03.1 đến FR-03.4, AI-04 phần A), `docs/01-requirements/flows/03-kham-benh-ke-don.md`, luồng 2 mục 4, luồng 4 mục 3, `docs/02-architecture/database-design.md` mục 3.8 đến 3.16, 4.8, 4.9, 4.11, 5; ADR-0002; `docs/90-decisions-pending.md` mục 14, 24
+- **Trạng thái**: đã duyệt (2026-12-24). Duyệt 1 đạt (2026-12-24). **6A xong, Duyệt 2 đạt, đã gộp vào `main`, đã push (2026-12-25)**. 6B trên nhánh `feat/phase-6b-kham-benh-giao-dien`: xong Bước B2 đến B6 (2026-12-25); Duyệt 3 đạt khi người dùng cho làm B3 (2026-12-25). Mục 31, 32 đã chốt (2026-12-25). Đang ở Duyệt 4: đã rà soát toàn nhánh và sửa xong (2026-12-25), còn người dùng đi thử và gộp
+- **Liên quan**: SRS 2.5 (FR-03.1 đến FR-03.4, AI-04 phần A), `docs/01-requirements/flows/03-kham-benh-ke-don.md`, luồng 2 mục 4, luồng 4 mục 3, `docs/02-architecture/database-design.md` mục 3.8 đến 3.16, 4.8, 4.9, 4.11, 5; ADR-0002; `docs/90-decisions-pending.md` mục 14, 24
 - **Nhánh khi làm**: `feat/phase-6a-kham-benh-du-lieu`, rồi `feat/phase-6b-kham-benh-giao-dien`, cắt từ `main`
 
 ## Context
@@ -147,36 +147,90 @@ Bác sĩ đi hết một ca trên web: gọi số, xem tóm tắt sức khỏe, 
 **Tệp**: `packages/shared/src/encounters.ts`, `prescriptions.ts` (mới); `errors.ts`, `labels.ts`, `index.ts`.
 Hàm bọc RPC, schema zod, câu lỗi tiếng Việt cho mọi mã lỗi mới, nhãn mức cảnh báo và trạng thái. **Kiểm**: `typecheck`; đối chiếu danh sách mã lỗi trong migration với `errors.ts`.
 
-### Bước B2. Trang khám: tóm tắt, sinh hiệu, chẩn đoán
+**Khác kế hoạch (2026-12-25)**: mới làm phần Bước B2 dùng tới (`encounters.ts`, mã lỗi của sinh hiệu, chẩn đoán, dị ứng, bệnh nền). Hàm bọc và mã lỗi của xét nghiệm làm cùng B3, của đơn thuốc cùng B4, của ký và thay đơn cùng B5, để không có mã chưa ai gọi.
+
+### Bước B2. Trang khám: tóm tắt, sinh hiệu, chẩn đoán (xong 2026-12-25)
 **Tệp**: `apps/web/src/app/(doctor)/doctor/encounters/[appointmentId]/` (trang, action, biểu mẫu); `apps/web/src/components/search-picker.tsx`; `doctor/page.tsx`.
 - Một trang cuộn dọc, tóm tắt sức khỏe ở đầu, **dị ứng nổi nhất**. Mỗi phần lưu riêng.
 - "Gọi vào khám" xong thì mở trang khám. `/doctor` có thêm mục "Ca chưa ký của ngày trước", vì hàng đợi chỉ hiện hôm nay nên ca quên ký sẽ mất dấu.
 - Ô tìm dùng chung cho mã bệnh và thuốc, bấm được bằng bàn phím; mã cấm làm bệnh chính hiện nhưng không chọn được cho ô bệnh chính.
 - Trang khám **không** tự tải lại mỗi 5 giây: vừa mất chữ đang gõ, vừa ghi nhật ký đọc liên tục.
 
+**Ghi chú khi làm B2**
+- Mỗi lần mở trang khám ghi hai dòng `READ` (bệnh án, tóm tắt hồ sơ). Lưu sinh hiệu, chẩn đoán không ghi thêm; ghi hoặc xóa dị ứng, bệnh nền thì tải lại trang nên ghi thêm hai dòng.
+- Bác sĩ ghi thêm và xóa mục mình ghi nhầm (Q6) ngay trên trang khám; bệnh nền chọn theo mã để kê đơn đối chiếu được.
+- Tìm mã bệnh đi bằng Server Action (POST), không đưa chữ đang tìm lên đường dẫn.
+- Ca đã đóng chỉ hiện câu báo; bản chỉ đọc của ca đã ký làm ở B5. Cho tới B5, "Ca chưa ký của ngày trước" mở và sửa được nhưng chưa có cách kết thúc.
+- `tests/e2e/encounter.spec.ts` viết từ bước này, B6 bổ sung phần còn lại.
+
 > **DỪNG – Duyệt 3**: người dùng xem bố cục trang khám trên máy trước khi làm xét nghiệm và kê đơn.
 
-### Bước B3. Chỉ định và kết quả
+### Bước B3. Chỉ định và kết quả (xong 2026-12-25)
 **Tệp**: `encounters/[appointmentId]/lab-*.tsx`, action tương ứng; `apps/web/next.config.ts` (giới hạn dung lượng tải lên).
 Chọn dịch vụ, bấm một lần là gửi chỉ định và chuyển xét nghiệm; điền kết quả theo mẫu; tải tệp; hủy có lý do; mở tệp qua liên kết 15 phút.
 
-### Bước B4. Kê đơn
+**Ghi chú khi làm B3**
+- Mở tệp đi qua `encounters/[appointmentId]/labs/[orderId]/route.ts`: kiểm quyền bằng `get_encounter` (nên mỗi lần mở ghi một dòng `READ`), rồi mới ký liên kết 15 phút. Liên kết không nằm sẵn trong trang.
+- Giới hạn thân yêu cầu ở `next.config.ts` đặt 11 MB (tệp 10 MB cộng phần bao), cho cả Server Action lẫn proxy; proxy vượt giới hạn thì cắt cụt tệp chứ không báo lỗi. Giới hạn này áp dụng cho mọi Server Action.
+- Khoảng tham chiếu điền sẵn theo mẫu, sửa được theo từng kết quả. Sửa kết quả giữ nguyên thời điểm có kết quả và tệp đang có, trừ khi bác sĩ gỡ hoặc thay tệp.
+- Giá trị là chữ ở chỉ số có khoảng tham chiếu (ví dụ ">400") vẫn lưu được, trang ghi rõ là chưa so được.
+- Gỡ hay thay tệp chỉ bỏ đường dẫn trong kết quả; tệp cũ còn trong kho, vì chưa có quyền xóa.
+
+### Bước B4. Kê đơn (xong 2026-12-25)
 **Tệp**: `encounters/[appointmentId]/prescription-*.tsx`, action tương ứng.
 Thêm, sửa, xóa dòng thuốc; gợi ý giờ uống theo số lần; tổng số lượng tính sẵn, sửa được; cảnh báo hiện lại sau mỗi thay đổi, `HIGH` nổi bật bằng chữ và biểu tượng, không chỉ bằng màu.
 
-### Bước B5. Ký, kết thúc giữa chừng, thay đơn, đóng đường cũ
+**Ghi chú khi làm B4**
+- Cảnh báo kiểm lại khi danh sách thuốc đổi, khi ghi hoặc xóa dị ứng, bệnh nền, và khi lưu chẩn đoán (chẩn đoán của ca cũng được đối chiếu với thuốc). Kiểm không được thì nói rõ "không có nghĩa là đơn an toàn" và có nút kiểm lại.
+- Liều, số lần, số ngày của thuốc mới để trống, bác sĩ phải nhập. Đặc tả chỉ có giờ gợi ý cho 1 đến 4 lần; 5 và 6 lần kế hoạch này tự chọn: 06, 10, 14, 18, 22 giờ, và thêm 02 giờ cho 6 lần. Người dùng có thể đổi ở `SUGGESTED_TIME_SLOTS`.
+- Tổng số lượng tự tính theo liều; sửa tay thì giữ số đã sửa và hiện "Tính sẵn" bên cạnh nếu hai số khác nhau.
+- Thuốc trong đơn nháp mà danh mục đã ngừng dùng: ghi rõ, không đem kiểm an toàn, phải bỏ mới lưu được.
+- `high_signature` chưa đọc ở giao diện; B5 dùng tới thì thêm. Lưu nháp không ghi thêm dòng `READ`.
+
+### Bước B5. Ký, kết thúc giữa chừng, thay đơn, đóng đường cũ (xong 2026-12-25)
 **Tệp**: `encounters/[appointmentId]/sign-*.tsx`; `doctor/queue-actions.tsx`, `doctor/actions.ts`; `packages/shared/src/appointments.ts`; migration `encounter_gate`; `16_appointments_rpc_test.sql`.
 - Hộp xác nhận ký nêu rõ "ký rồi không sửa được" và những gì còn thiếu. Có `HIGH` thì có ô lý do ghi đè.
 - Nút "Bệnh nhân bỏ về" kèm ô lý do bắt buộc (dùng lại `ConfirmDialog`), chuyển lịch sang đã hủy.
 - Trang đã ký chỉ đọc, có nút hủy đơn và thay đơn trong 24 giờ.
 - Migration `encounter_gate`: xóa `complete_appointment`, `send_to_testing` đòi có chỉ định đang chờ (`NO_PENDING_LAB_ORDER`). Xóa nút, action, hàm bọc và test cũ cùng lúc.
 
-### Bước B6. Kiểm thử đầu-cuối và tài liệu
+**Ghi chú khi làm B5**
+- `encounter_gate` làm thêm hai việc theo mục 31, 32: hàm `prescribe_after_signing` (cùng khóa và cùng cửa sổ 24 giờ như `replace_prescription`), và cho quản trị viên hủy ca đang khám khi tài khoản bác sĩ của ca đã bị khóa. Mục "Ca khám dở của bác sĩ đã bị khóa" nằm ở `/admin/doctors`, chỉ hiện khi có ca như vậy.
+- Ký dùng dữ liệu đã lưu, nên còn biểu mẫu chưa lưu thì nút ký bị khóa và trang nêu tên các nút phải bấm. Hộp ký tự đọc lại bệnh án (thêm một dòng `READ`) và kiểm lại cảnh báo; cảnh báo đổi giữa chừng thì hiện lại để xem, lý do đã gõ vẫn giữ.
+- Trang khám có nút "Gọi lại vào khám" khi đang xét nghiệm, vì ca của ngày trước không có nút này ở hàng đợi.
+- Hàng đợi vẫn giữ nút "Chuyển xét nghiệm"; chưa có chỉ định đang chờ thì báo lỗi.
+- Kê lại sau khi hủy bắt đầu từ đơn trống, không điền sẵn đơn đã hủy.
+- Hệ thống mới ghi thông báo vào `notification_outbox`, chưa có phần gửi. Màn hình hủy và thay đơn nhắc bác sĩ báo trực tiếp cho người bệnh; làm xong phần gửi thì sửa câu này.
+
+### Bước B6. Kiểm thử đầu-cuối và tài liệu (xong 2026-12-25)
 **Tệp**: `tests/e2e/encounter.spec.ts` (mới), `doctor-queue.spec.ts`; tài liệu dưới đây.
 - Kịch bản: ca đủ bước từ gọi số tới ký; cặp `HIGH` thiếu lý do rồi có lý do; xét nghiệm và quay lại; bỏ về giữa chừng; thay đơn; bác sĩ khác gõ thẳng đường dẫn.
 - Tài liệu: SRS 2.5, luồng 1 mục 3, luồng 2 mục 4, luồng 3, `database-design.md`, `repository-structure.md`, `05-testing/README.md`, `90-decisions-pending.md` (đóng mục 24, cập nhật 14), `PROGRESS.md`, `CLAUDE.md`.
 
+**Kết quả kiểm từ CSDL sạch (2026-12-25)**: pgTAP 26 tệp, 1771 test; `test:concurrency`; `lint`, `typecheck`, `check:theme`, `check:functions`, build web, test app di động (40), `expo-doctor` (20/20) đều đạt. Playwright 193 test: lượt chạy song song đạt 186, hỏng 3 và bỏ qua 4 vì các tệp cùng đặt lại mật khẩu của tài khoản nhân viên dùng chung; chạy lại ba tệp đó với `--workers=1` trên CSDL sạch thì đạt cả 28.
+
 > **DỪNG – Duyệt 4, hết 6B**: rà soát toàn nhánh bằng Opus, người dùng đi thử một ca trên máy, duyệt gộp. Sau đó lập kế hoạch 6C.
+
+**Kết quả rà soát toàn nhánh (Opus, 2026-12-25, `47de712..ab71ee3`)**: không có lỗi nghiêm trọng; phân quyền, migration và phần ký không thấy lỗi. Có 3 điểm quan trọng, đã tái hiện trên web thật bằng test tạm (đã xóa). Người dùng cho sửa; **đã sửa hết (2026-12-25), trừ N3** chờ chốt ở mục 36.
+
+| # | Điểm | Cách sửa đề xuất |
+|---|---|---|
+| Q1 | Kê đơn, thay đơn sau khi ký làm trên trang không có dị ứng, bệnh nền, thuốc đang dùng. Người bệnh dị ứng nặng aspirin, kê Brufen: màn hình ghi "Không thấy cảnh báo nào" và không có chữ nào về dị ứng. Khác nhóm ATC là giới hạn đã biết, nhưng ở ca đang khám còn mục dị ứng ở đầu trang | Còn kê hoặc thay được đơn thì đọc `fetchPatientSummary` và hiện ba phần đó ở dạng chỉ xem; thêm một dòng `READ` mỗi lần mở |
+| Q2 | Mất kết nối đúng lúc bấm lưu một phần thì cả trang chuyển sang "Có lỗi xảy ra"; bấm "Thử lại" thì mất chữ chưa lưu ở mọi biểu mẫu | Một hàm bọc chung cho các action của trang khám: bắt lỗi gọi, giữ chữ đã gõ, hiện câu báo tại biểu mẫu |
+| Q3 | Đang gõ dở mà bấm "← Hàng đợi" rồi "Mở ca khám" thì mất chữ, không hỏi trước. Tải lại hay đóng thẻ cũng không hỏi (đọc mã) | Dùng danh sách chưa lưu sẵn có ở `EncounterStateProvider` để hỏi trước khi rời trang |
+| N1 | "Lý do vẫn kê" trong biểu mẫu thay đơn, kê đơn bị xóa khi gửi lỗi (đã tái hiện) hoặc khi đổi thuốc (đọc mã) | Giữ chữ trong state như hộp thoại ký |
+| N2 | Lý do "Bệnh nhân bỏ về" và lý do quản trị viên hủy ca hiện cho người bệnh và lễ tân, hai hộp thoại không nói điều đó | Thêm một câu nhắc trong hai hộp thoại |
+| N3 | Sau khi ký không ghi thêm được dị ứng | Người dùng chốt, mục 36 ở `../90-decisions-pending.md` |
+| N4 | Hộp thoại ký chỉ liệt kê tên thuốc, không có liều, số lần, số ngày | Hiện thêm, dữ liệu đã có sẵn |
+| N5 | Thiếu test: Q1 đến Q3; bệnh nhân và lễ tân gọi `prescribe_after_signing`; hàm này khi gọi đồng thời; kê đơn có cảnh báo `HIGH` sau ký trên giao diện. `declareAllergies` trong `encounter.spec.ts` cần có sẵn tài khoản quản trị, nên chạy riêng tệp này trên CSDL sạch thì hỏng | Bổ sung cùng lượt sửa |
+| N6 | Tài liệu: đoạn Phase 4 của `CLAUDE.md` còn ghi mục 24 đang mở; luồng 3 mục 6 thiếu giờ gợi ý cho 5 và 6 lần | Sửa chữ |
+
+**Ghi chú khi sửa sau rà soát**
+- `keepOnFailure` (`apps/web/src/lib/keep-on-failure.ts`) bọc mọi action của biểu mẫu trong trang khám, của `ConfirmDialog` (dùng chung cả web) và nút ở hàng đợi. Phiên đăng nhập hết hạn thì vẫn chuyển sang trang đăng nhập như cũ, chữ chưa lưu mất.
+- Mất kết nối thì không biết máy chủ đã ghi hay chưa. Bấm lại với dị ứng hoặc bệnh nền có thể tạo mục trùng; bác sĩ xóa được mục mình ghi.
+- Hỏi trước khi rời trang áp dụng cho liên kết, nút Đăng xuất, tải lại và đóng thẻ. Nút Quay lại của trình duyệt không hỏi; Tiến tới thì chữ còn, nhưng mở lại ca từ hàng đợi thì mất.
+- Trang của ca đã ký trong 24 giờ đọc thêm tóm tắt hồ sơ, nên mỗi lần mở ghi hai dòng `READ`.
+- Kiểm: pgTAP 1773 test; `test:concurrency` 3 kịch bản; `lint`, `typecheck`, `check:theme`, `check:functions`, build web, 40 test app di động đạt. Playwright 197 test từ CSDL sạch: lượt song song đạt 187, hỏng 3 và bỏ qua 7 ở bước đăng nhập của tài khoản quản trị dùng chung; chạy lại `admin-staff`, `admin-schedule`, `admin-doctors` với `--workers=1` đạt 11/11.
 
 ### Hai việc dữ liệu chạy lúc nào cũng được (sau A5)
 - **D1. Nạp ICD-10 thật khi có tệp**: làm Task 8 của kế hoạch Phase 2, nạp bằng migration ghi đè theo mã, rồi xóa phần mã tạm và tắt `db.seed`. Màn hình không phải sửa.
