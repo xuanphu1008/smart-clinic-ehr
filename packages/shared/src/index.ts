@@ -82,20 +82,29 @@ export type {
 } from './appointments';
 export {
   bodyMassIndex,
+  cancelLabOrder,
   deleteDoctorHealthEntry,
   diagnosisSchema,
   doctorConditionSchema,
   fetchEncounter,
+  fetchLabTests,
   fetchPatientSummary,
   isEncounterOpen,
+  LAB_FILE_TYPES,
+  labFileError,
+  labMetricSchema,
+  orderLabTests,
   recordDoctorAllergy,
   recordDoctorCondition,
+  recordLabResult,
   saveDiagnosis,
   saveVitalSigns,
   searchIcd10Codes,
+  signLabFileUrl,
+  uploadLabFile,
   vitalSignsSchema,
 } from './encounters';
-export type { Encounter, HealthEntryKind, Icd10Code, Icd10Match, PatientSummary } from './encounters';
+export type { Encounter, HealthEntryKind, Icd10Code, Icd10Match, LabOrder, LabTest, PatientSummary } from './encounters';
 export { errorMessage } from './errors';
 export {
   allergySchema,
@@ -118,6 +127,7 @@ export {
   APPOINTMENT_STATUS_LABELS,
   BLOOD_TYPE_LABELS,
   DAY_OF_WEEK_LABELS,
+  LAB_STATUS_LABELS,
   GENDER_LABELS,
   RELATIONSHIP_LABELS,
   SEVERITY_LABELS,

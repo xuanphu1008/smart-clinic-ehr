@@ -254,3 +254,145 @@ test('bac si khac go thang duong dan thi khong thay, ca da dong thi khong con bi
   await expect(page.getByText('Không tìm thấy trang')).toBeVisible();
   expect(readsOf(profileId)).toBe(reads + 1);
 });
+
+const labOrdersOf = (profileId: string) =>
+  readDatabase(
+    `select id, test_name, status, metrics, attachment_path, cancelled_reason
+     from public.lab_orders_and_results where profile_id = '${profileId}' order by test_name`,
+  );
+
+async function orderTests(page: Page, names: string[]) {
+  const labs = region(page, 'Xét nghiệm');
+  await labs.getByRole('button', { name: 'Thêm chỉ định' }).click();
+  for (const name of names) await labs.getByRole('checkbox', { name: new RegExp(name) }).check();
+  await labs.getByRole('button', { name: 'Gửi chỉ định' }).click();
+  await expect(labs.getByRole('button', { name: 'Gửi chỉ định' })).toHaveCount(0);
+  return labs;
+}
+
+const pdf = (size: number) => ({
+  name: 'Ket qua Nguyen Van A.pdf',
+  mimeType: 'application/pdf',
+  buffer: Buffer.alloc(size, '%PDF-1.4\n'),
+});
+const TEN_MB = 10 * 1024 * 1024;
+
+test('chi dinh xet nghiem mot lan bam la chuyen xet nghiem, nhap ket qua co co cao thap', async ({ page }) => {
+  const { account, profileId, bookingCode } = await setUp();
+  await openVisit(page, account);
+  await field(page, 'Lời dặn').fill('Chua luu');
+
+  const labs = region(page, 'Xét nghiệm');
+  await labs.getByRole('button', { name: 'Thêm chỉ định' }).click();
+  await labs.getByRole('button', { name: 'Gửi chỉ định' }).click();
+  await expect(labs).toContainText('Chọn ít nhất một dịch vụ.');
+  await labs.getByRole('button', { name: 'Hủy', exact: true }).click();
+
+  await orderTests(page, ['Glucose máu', 'Điện giải đồ']);
+  await expect(labs.getByText('Chờ kết quả')).toHaveCount(2);
+  await expect(page.getByText('Đang xét nghiệm').filter({ visible: true })).toBeVisible();
+  expect(readDatabase(`select status from public.appointments where booking_code = '${bookingCode}'`)[0].status).toBe('TESTING');
+  expect(labOrdersOf(profileId).map(({ status }: { status: string }) => status)).toEqual(['ORDERED', 'ORDERED']);
+
+  await labs.getByRole('button', { name: 'Thêm chỉ định' }).click();
+  await expect(labs.getByRole('checkbox', { name: /Glucose máu/ })).toBeDisabled();
+  await labs.getByRole('button', { name: 'Hủy', exact: true }).click();
+
+  await labs.getByRole('button', { name: 'Nhập kết quả Glucose máu lúc đói' }).click();
+  await labs.getByRole('button', { name: 'Lưu kết quả' }).click();
+  await expect(labs).toContainText('Nhập ít nhất một chỉ số hoặc chọn tệp kết quả.');
+  await field(page, 'Glucose (mmol/L)').fill('7,2');
+  await field(page, 'Cận trên của Glucose').fill('abc');
+  await labs.getByRole('button', { name: 'Lưu kết quả' }).click();
+  await expect(labs).toContainText('Phải là số.');
+  await expect(field(page, 'Glucose (mmol/L)')).toHaveValue('7,2');
+  await field(page, 'Cận trên của Glucose').fill('6,1');
+  await labs.getByRole('button', { name: 'Lưu kết quả' }).click();
+  await expect(labs.getByRole('button', { name: 'Lưu kết quả' })).toHaveCount(0);
+  await expect(labs.getByText('Cao', { exact: true })).toBeVisible();
+  expect(labOrdersOf(profileId)[1].metrics).toMatchObject([{ code: 'GLU', value: 7.2, ref_low: 3.9, ref_high: 6.1, flag: 'HIGH' }]);
+
+  await labs.getByRole('button', { name: 'Sửa kết quả Glucose máu lúc đói' }).click();
+  await expect(field(page, 'Glucose (mmol/L)')).toHaveValue('7,2');
+  await field(page, 'Cận trên của Glucose').fill('8');
+  await labs.getByRole('button', { name: 'Lưu kết quả' }).click();
+  await expect(labs.getByText('Cao', { exact: true })).toHaveCount(0);
+  expect(labOrdersOf(profileId)[1].metrics).toMatchObject([{ ref_high: 8, flag: 'NORMAL' }]);
+  await expect(field(page, 'Lời dặn')).toHaveValue('Chua luu');
+});
+
+test('tep ket qua: dung 10 MB van tai len tron ven, qua co va sai loai bi chan, bac si khac khong mo duoc', async ({ page }) => {
+  test.slow();
+  const { account, profileId } = await setUp();
+  await openVisit(page, account);
+  const encounterUrl = page.url();
+  const labs = await orderTests(page, ['X-quang ngực']);
+  await labs.getByRole('button', { name: 'Nhập kết quả X-quang ngực thẳng' }).click();
+  await field(page, 'Kết luận').fill('Khong thay ton thuong');
+
+  const file = field(page, 'Tệp kết quả');
+  await file.setInputFiles(pdf(TEN_MB + 1));
+  await labs.getByRole('button', { name: 'Lưu kết quả' }).click();
+  await expect(labs).toContainText('Tệp tối đa 10 MB.');
+  await file.setInputFiles({ name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('abc') });
+  await labs.getByRole('button', { name: 'Lưu kết quả' }).click();
+  await expect(labs).toContainText('Chỉ nhận tệp PDF, JPG hoặc PNG.');
+  await expect(field(page, 'Kết luận')).toHaveValue('Khong thay ton thuong');
+
+  await file.setInputFiles(pdf(TEN_MB));
+  await labs.getByRole('button', { name: 'Lưu kết quả' }).click();
+  const link = labs.getByRole('link', { name: 'Mở tệp kết quả X-quang ngực thẳng' });
+  await expect(link).toBeVisible({ timeout: 20_000 });
+  const [order] = labOrdersOf(profileId);
+  expect(order.attachment_path).toMatch(new RegExp(`^${profileId}/labs/${order.id}/[0-9a-f-]{36}\\.pdf$`));
+
+  const fileUrl = new URL((await link.getAttribute('href'))!, encounterUrl).href;
+  const reads = readsOf(profileId);
+  const opened = await page.request.get(fileUrl, { maxRedirects: 0 });
+  expect(opened.status()).toBe(307);
+  const signed = await page.request.get(opened.headers().location!);
+  expect(signed.status()).toBe(200);
+  expect(signed.headers()['content-type']).toContain('application/pdf');
+  expect((await signed.body()).length).toBe(TEN_MB);
+  expect(readsOf(profileId)).toBe(reads + 1);
+
+  await labs.getByRole('button', { name: /Sửa kết quả/ }).click();
+  await field(page, 'Kết luận').fill('Tim phoi binh thuong');
+  await labs.getByRole('button', { name: 'Lưu kết quả' }).click();
+  await expect(labs).toContainText('Tim phoi binh thuong');
+  expect(labOrdersOf(profileId)[0].attachment_path).toBe(order.attachment_path);
+
+  await labs.getByRole('button', { name: /Sửa kết quả/ }).click();
+  await labs.getByRole('checkbox', { name: 'Gỡ tệp đang có' }).check();
+  await labs.getByRole('button', { name: 'Lưu kết quả' }).click();
+  await expect(link).toHaveCount(0);
+  expect(labOrdersOf(profileId)[0].attachment_path).toBeNull();
+  expect((await page.request.get(fileUrl, { maxRedirects: 0 })).status()).toBe(404);
+
+  writeDatabase(`update public.lab_orders_and_results set attachment_path = '${order.attachment_path}' where id = '${order.id}'`);
+  const other = await createDoctorAccount(`Bac Si Khac ${randomCode()}`);
+  createDoctorProfile(other.email);
+  await page.context().clearCookies();
+  await login(page, other, '/doctor');
+  expect((await page.request.get(fileUrl, { maxRedirects: 0 })).status()).toBe(404);
+});
+
+test('huy chi dinh bat buoc co ly do, huy roi thi chi dinh lai duoc', async ({ page }) => {
+  const { account, profileId } = await setUp();
+  await openVisit(page, account);
+  const labs = await orderTests(page, ['HbA1c']);
+
+  await labs.getByRole('button', { name: 'Hủy chỉ định HbA1c' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await dialog.getByRole('button', { name: 'Hủy chỉ định' }).click();
+  await expect(dialog).toContainText('Vui lòng nhập lý do hủy.');
+  await dialog.getByLabel('Lý do hủy').fill('Nguoi benh lam noi khac');
+  await dialog.getByRole('button', { name: 'Hủy chỉ định' }).click();
+  await expect(dialog).toHaveCount(0);
+  await expect(labs).toContainText('Nguoi benh lam noi khac');
+  await expect(labs.getByRole('button', { name: /Nhập kết quả/ })).toHaveCount(0);
+  expect(labOrdersOf(profileId)).toMatchObject([{ status: 'CANCELLED', cancelled_reason: 'Nguoi benh lam noi khac' }]);
+
+  await orderTests(page, ['HbA1c']);
+  await expect(labs.getByText('Chờ kết quả')).toHaveCount(1);
+});

@@ -2,6 +2,7 @@ import {
   type Encounter,
   fetchEncounter,
   fetchIngredients,
+  fetchLabTests,
   fetchPatientSummary,
   formatDecimal,
   GENDER_LABELS,
@@ -18,6 +19,7 @@ import { requireRole } from "@/lib/auth";
 import { ageLabel, formatDate, formatTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { DiagnosisForm } from "./diagnosis-form";
+import { LabPanel } from "./lab-panel";
 import { AllergyPanel, ConditionPanel, HistoryPanel, MeasurePanel, MedicationPanel, Panel } from "./summary";
 import { VitalsForm } from "./vitals-form";
 
@@ -79,9 +81,10 @@ async function EncounterPage({ params }: Pick<Props, "params">) {
   }
 
   const { appointment, profile, record } = encounter;
-  const [summary, ingredients] = await Promise.all([
+  const [summary, ingredients, labTests] = await Promise.all([
     fetchPatientSummary(supabase, profile.id),
     fetchIngredients(supabase),
+    fetchLabTests(supabase),
   ]);
   const { vital_signs: vitals } = record;
 
@@ -135,6 +138,12 @@ async function EncounterPage({ params }: Pick<Props, "params">) {
           initialSecondary={record.secondary_icd10}
         />
       </Panel>
+      <LabPanel
+        orders={encounter.lab_orders}
+        tests={labTests}
+        appointmentId={appointment.id}
+        profileId={profile.id}
+      />
     </div>
   );
 }

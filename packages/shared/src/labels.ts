@@ -45,6 +45,12 @@ export const APPOINTMENT_STATUS_LABELS: Record<Enums['appointment_status'], stri
   NO_SHOW: 'Không đến',
 };
 
+export const LAB_STATUS_LABELS: Record<Enums['lab_status'], string> = {
+  ORDERED: 'Chờ kết quả',
+  COMPLETED: 'Đã có kết quả',
+  CANCELLED: 'Đã hủy',
+};
+
 export const DAY_OF_WEEK_LABELS: Record<number, string> = {
   0: 'Chủ nhật',
   1: 'Thứ Hai',

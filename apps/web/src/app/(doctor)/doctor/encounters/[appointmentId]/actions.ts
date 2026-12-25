@@ -2,17 +2,23 @@
 
 import {
   allergySchema,
+  cancelLabOrder,
   deleteDoctorHealthEntry,
   diagnosisSchema,
   doctorConditionSchema,
   errorMessage,
   type HealthEntryKind,
   type Icd10Match,
+  labFileError,
+  labMetricSchema,
+  orderLabTests,
   recordDoctorAllergy,
   recordDoctorCondition,
+  recordLabResult,
   saveDiagnosis,
   saveVitalSigns,
   searchIcd10Codes,
+  uploadLabFile,
   vitalSignsSchema,
 } from "@smart-clinic/shared";
 import { revalidatePath } from "next/cache";
@@ -20,6 +26,7 @@ import type { AllergyValues } from "@/components/allergy-inputs";
 import { requireRole } from "@/lib/auth";
 import { badInputErrors, fieldErrors, type FormState, INVALID } from "@/lib/form";
 import { createClient } from "@/lib/supabase/server";
+import { type LabValues, labValues } from "./lab-values";
 
 export type SaveState<V> = FormState<V> & { saved: boolean };
 
@@ -180,6 +187,84 @@ export async function deleteHealthEntryAction(
 
   try {
     await deleteDoctorHealthEntry(supabase, text(formData, "kind") as HealthEntryKind, text(formData, "entryId"));
+  } catch (error) {
+    return { message: errorMessage(error) };
+  }
+  revalidatePath(`/doctor/encounters/${appointmentId}`);
+  return { message: "" };
+}
+
+export async function orderLabTestsAction(
+  _previous: SaveState<{ labTestIds: string[] }>,
+  formData: FormData,
+): Promise<SaveState<{ labTestIds: string[] }>> {
+  const { supabase, appointmentId } = await context(formData);
+  const values = { labTestIds: formData.getAll("labTestIds").map(String) };
+
+  try {
+    await orderLabTests(supabase, appointmentId, values.labTestIds);
+  } catch (error) {
+    return { message: errorMessage(error), errors: {}, values, saved: false };
+  }
+  revalidatePath(`/doctor/encounters/${appointmentId}`);
+  return { message: "", errors: {}, values, saved: true };
+}
+
+export async function recordLabResultAction(
+  _previous: SaveState<LabValues>,
+  formData: FormData,
+): Promise<SaveState<LabValues>> {
+  const { supabase, appointmentId } = await context(formData);
+  const values = labValues(formData);
+  const errors: LabValues = {};
+
+  const metrics = formData
+    .getAll("code")
+    .map(String)
+    .filter((code) => values[`value:${code}`].trim() !== "")
+    .flatMap((code) => {
+      const metric = labMetricSchema.safeParse({
+        code,
+        name: text(formData, `name:${code}`),
+        unit: text(formData, `unit:${code}`) || null,
+        value: values[`value:${code}`],
+        refLow: values[`refLow:${code}`],
+        refHigh: values[`refHigh:${code}`],
+      });
+      if (metric.success) return [metric.data];
+      for (const { path, message } of metric.error.issues) errors[`${String(path[0])}:${code}`] ??= message;
+      return [];
+    });
+
+  const upload = formData.get("file");
+  const file = upload instanceof File ? upload : null;
+  const fileError = file && labFileError(file);
+  if (fileError) errors.file = fileError;
+  if (Object.keys(errors).length > 0) return { message: INVALID, errors, values, saved: false };
+
+  const orderId = text(formData, "orderId");
+  try {
+    const kept = values.removeFile === "on" ? null : text(formData, "attachmentPath") || null;
+    await recordLabResult(supabase, orderId, {
+      metrics,
+      attachmentPath: file ? await uploadLabFile(supabase, text(formData, "profileId"), orderId, file) : kept,
+      performedAt: text(formData, "performedAt") || null,
+    });
+  } catch (error) {
+    return { message: errorMessage(error), errors: {}, values, saved: false };
+  }
+  revalidatePath(`/doctor/encounters/${appointmentId}`);
+  return { message: "", errors: {}, values, saved: true };
+}
+
+export async function cancelLabOrderAction(
+  _previous: { message: string },
+  formData: FormData,
+): Promise<{ message: string }> {
+  const { supabase, appointmentId } = await context(formData);
+
+  try {
+    await cancelLabOrder(supabase, text(formData, "orderId"), text(formData, "reason"));
   } catch (error) {
     return { message: errorMessage(error) };
   }

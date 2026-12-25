@@ -1,7 +1,7 @@
 # Kế hoạch: Phase 6 – Khám bệnh, chỉ định, kê đơn, ký bệnh án (6A tầng dữ liệu, 6B màn hình bác sĩ)
 
 - **Ngày**: 2026-12-24
-- **Trạng thái**: đã duyệt (2026-12-24). Duyệt 1 đạt (2026-12-24). **6A xong, Duyệt 2 đạt, đã gộp vào `main`, đã push (2026-12-25)**. 6B: xong Bước B2 trên nhánh `feat/phase-6b-kham-benh-giao-dien` (2026-12-25), **đang chờ Duyệt 3**
+- **Trạng thái**: đã duyệt (2026-12-24). Duyệt 1 đạt (2026-12-24). **6A xong, Duyệt 2 đạt, đã gộp vào `main`, đã push (2026-12-25)**. 6B trên nhánh `feat/phase-6b-kham-benh-giao-dien`: xong Bước B2, B3 (2026-12-25); Duyệt 3 đạt khi người dùng cho làm B3 (2026-12-25). Kế tiếp B4
 - **Liên quan**: SRS 2.4 (FR-03.1 đến FR-03.4, AI-04 phần A), `docs/01-requirements/flows/03-kham-benh-ke-don.md`, luồng 2 mục 4, luồng 4 mục 3, `docs/02-architecture/database-design.md` mục 3.8 đến 3.16, 4.8, 4.9, 4.11, 5; ADR-0002; `docs/90-decisions-pending.md` mục 14, 24
 - **Nhánh khi làm**: `feat/phase-6a-kham-benh-du-lieu`, rồi `feat/phase-6b-kham-benh-giao-dien`, cắt từ `main`
 
@@ -149,7 +149,7 @@ Hàm bọc RPC, schema zod, câu lỗi tiếng Việt cho mọi mã lỗi mới,
 
 **Khác kế hoạch (2026-12-25)**: mới làm phần Bước B2 dùng tới (`encounters.ts`, mã lỗi của sinh hiệu, chẩn đoán, dị ứng, bệnh nền). Hàm bọc và mã lỗi của xét nghiệm làm cùng B3, của đơn thuốc cùng B4, của ký và thay đơn cùng B5, để không có mã chưa ai gọi.
 
-### Bước B2. Trang khám: tóm tắt, sinh hiệu, chẩn đoán (xong 2026-12-25, chờ Duyệt 3)
+### Bước B2. Trang khám: tóm tắt, sinh hiệu, chẩn đoán (xong 2026-12-25)
 **Tệp**: `apps/web/src/app/(doctor)/doctor/encounters/[appointmentId]/` (trang, action, biểu mẫu); `apps/web/src/components/search-picker.tsx`; `doctor/page.tsx`.
 - Một trang cuộn dọc, tóm tắt sức khỏe ở đầu, **dị ứng nổi nhất**. Mỗi phần lưu riêng.
 - "Gọi vào khám" xong thì mở trang khám. `/doctor` có thêm mục "Ca chưa ký của ngày trước", vì hàng đợi chỉ hiện hôm nay nên ca quên ký sẽ mất dấu.
@@ -165,9 +165,16 @@ Hàm bọc RPC, schema zod, câu lỗi tiếng Việt cho mọi mã lỗi mới,
 
 > **DỪNG – Duyệt 3**: người dùng xem bố cục trang khám trên máy trước khi làm xét nghiệm và kê đơn.
 
-### Bước B3. Chỉ định và kết quả
+### Bước B3. Chỉ định và kết quả (xong 2026-12-25)
 **Tệp**: `encounters/[appointmentId]/lab-*.tsx`, action tương ứng; `apps/web/next.config.ts` (giới hạn dung lượng tải lên).
 Chọn dịch vụ, bấm một lần là gửi chỉ định và chuyển xét nghiệm; điền kết quả theo mẫu; tải tệp; hủy có lý do; mở tệp qua liên kết 15 phút.
+
+**Ghi chú khi làm B3**
+- Mở tệp đi qua `encounters/[appointmentId]/labs/[orderId]/route.ts`: kiểm quyền bằng `get_encounter` (nên mỗi lần mở ghi một dòng `READ`), rồi mới ký liên kết 15 phút. Liên kết không nằm sẵn trong trang.
+- Giới hạn thân yêu cầu ở `next.config.ts` đặt 11 MB (tệp 10 MB cộng phần bao), cho cả Server Action lẫn proxy; proxy vượt giới hạn thì cắt cụt tệp chứ không báo lỗi. Giới hạn này áp dụng cho mọi Server Action.
+- Khoảng tham chiếu điền sẵn theo mẫu, sửa được theo từng kết quả. Sửa kết quả giữ nguyên thời điểm có kết quả và tệp đang có, trừ khi bác sĩ gỡ hoặc thay tệp.
+- Giá trị là chữ ở chỉ số có khoảng tham chiếu (ví dụ ">400") vẫn lưu được, trang ghi rõ là chưa so được.
+- Gỡ hay thay tệp chỉ bỏ đường dẫn trong kết quả; tệp cũ còn trong kho, vì chưa có quyền xóa.
 
 ### Bước B4. Kê đơn
 **Tệp**: `encounters/[appointmentId]/prescription-*.tsx`, action tương ứng.

@@ -25,7 +25,7 @@
 | Mobile: cài đặt, chế độ tối, hoàn thiện UI/UX | Xong, đã duyệt cuối, đã gộp vào `main` (2026-12-24), đã push (2026-12-24) | `../03-plans/2026-12-24-cai-dat-va-che-do-toi.md` | Nghiên cứu ở `../02-architecture/ui-ux-research.md` |
 | Làm lại giao diện app theo nguyên tắc thiết kế | Xong, đã duyệt cuối (2026-12-24) | `../03-plans/2026-12-24-lam-lai-giao-dien-app.md` | Nghiên cứu: `../02-architecture/ui-ux-research.md` |
 | Web: đưa ngôn ngữ thiết kế của app sang bốn cổng và trang công khai | Xong, đã duyệt cuối, đã gộp vào `main`, đã push (2026-12-25) | `../03-plans/2026-12-24-dua-ngon-ngu-thiet-ke-sang-web.md` | ADR-0006. Nên xong Bước 1 đến 3 trước khi viết giao diện khám bệnh |
-| Phase 6: khám bệnh, chỉ định, kê đơn, ký bệnh án (6A dữ liệu, 6B màn hình bác sĩ) | 6A xong, đã duyệt, đã gộp vào `main`, đã push (2026-12-25) | `../03-plans/2026-12-24-phase-6-kham-benh-ke-don.md` | 6B: xong Bước B2 trên nhánh `feat/phase-6b-kham-benh-giao-dien` (2026-12-25), chờ Duyệt 3 (bố cục trang khám). Kế tiếp B3. 6C có kế hoạch riêng |
+| Phase 6: khám bệnh, chỉ định, kê đơn, ký bệnh án (6A dữ liệu, 6B màn hình bác sĩ) | 6A xong, đã duyệt, đã gộp vào `main`, đã push (2026-12-25) | `../03-plans/2026-12-24-phase-6-kham-benh-ke-don.md` | 6B: xong Bước B2, B3 trên nhánh `feat/phase-6b-kham-benh-giao-dien` (2026-12-25). Kế tiếp B4 (kê đơn). 6C có kế hoạch riêng |
 
 ## Nhật ký
 - **2026-12-12**: soạn skill cấp dự án (đặt tạm ở `_skills-staging/` vì không ghi được vào `.claude`), dựng khung `docs/` và `CLAUDE.md`.
@@ -136,9 +136,10 @@
 - **2026-12-25**: sửa mục 34: bác sĩ vừa báo nghỉ, vừa đổi ca hoặc giờ vừa qua thì biểu mẫu đặt lịch làm mới danh sách giờ, không chỉ khi hết chỗ. Hai ca Playwright mới (bệnh nhân, lễ tân) hỏng trên mã cũ, đạt trên mã mới; `portal`, `appointments`, `reception` 32/32.
 - **2026-12-25**: chạy tay toàn bộ luồng hiện có của bốn vai trò (web, app trên máy ảo Android), không gặp lỗi trang hay lỗi máy chủ. Bản ghi kèm ảnh: https://claude.ai/artifact/FqNUYJpNFk6pEVC8ci1Da2. Phần chưa hoạt động đã thấy: cổng bác sĩ chưa hiện dị ứng và chưa có khám bệnh, kê đơn (chờ 6B); chưa có mã gửi `notification_outbox` dù màn hình ngày nghỉ nói bệnh nhân sẽ nhận thông báo; `mark_no_shows` chưa được đặt lịch chạy; phiếu khám trên web không tự tải lại. Chưa thử: điện thoại thật, iOS, khóa ứng dụng.
 - **2026-12-25**: Phase 6B, Bước B2 xong trên nhánh `feat/phase-6b-kham-benh-giao-dien` (cắt từ `main`), chưa gộp. Bấm "Gọi vào khám" mở trang khám: dị ứng ở đầu, tóm tắt hồ sơ, sinh hiệu, chẩn đoán theo mã bệnh; bác sĩ ghi thêm dị ứng, bệnh nền. `/doctor` có mục "Ca chưa ký của ngày trước". Đã chạy: `typecheck`, `lint`, `check:theme`, test app di động, và Playwright các tệp `encounter`, `doctor-queue`, `health`, `reception`, `portal`, `admin-account-requests`. Chưa chạy: các tệp Playwright còn lại và pgTAP (không đổi migration); để cuối 6B. Chờ người dùng duyệt bố cục (Duyệt 3) rồi mới làm B3.
+- **2026-12-25**: người dùng cho làm tiếp (Duyệt 3 đạt). Phase 6B, Bước B3 xong trên cùng nhánh, chưa gộp: trang khám có mục "Xét nghiệm" (chỉ định nhiều dịch vụ một lần và tự chuyển xét nghiệm, nhập và sửa kết quả có cờ cao thấp, tải tệp tối đa 10 MB, hủy có lý do, mở tệp qua liên kết 15 phút). Đã chạy: `typecheck`, `lint`, `check:theme`, test app di động, Playwright `encounter` (10 test) và `doctor-queue` (5 test). Chưa chạy: các tệp Playwright còn lại và pgTAP (không đổi migration). Ghi thêm điểm 18.10 của `../90-decisions-pending.md`.
 
 ## Việc kế tiếp
-1. Đưa ngôn ngữ thiết kế sang web (`../03-plans/2026-12-24-dua-ngon-ngu-thiet-ke-sang-web.md`), rồi Phase 6B. Chốt mục 31, 32 của `../90-decisions-pending.md` trước Bước B5.
+1. Phase 6B, từ Bước B4. Chốt mục 31, 32 của `../90-decisions-pending.md` trước Bước B5.
 2. Còn chờ ở `../90-decisions-pending.md`: mục 14 cần tệp ICD-10; mục 13, 16, 18, 21, 22, 23, 25, 26, 27, 28, 31, 32, 33 (mục 25: xác nhận lại Realtime khi làm phase di động).
 3. Việc phụ: ponytail, context-mode, GitHub (xem `../90-decisions-pending.md`).
 

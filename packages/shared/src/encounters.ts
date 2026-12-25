@@ -11,6 +11,32 @@ const number = z.number().nullable();
 const date = z.iso.date();
 const icd10 = z.object({ code: z.string(), name_vi: z.string() });
 
+const metricTemplate = z.object({
+  code: z.string(),
+  name: z.string(),
+  unit: text,
+  ref_low: number,
+  ref_high: number,
+});
+
+const labOrder = z.object({
+  id: z.guid(),
+  lab_test_id: z.guid(),
+  test_name: z.string(),
+  specimen: text,
+  metrics_template: z.array(metricTemplate),
+  status: z.enum(enums.lab_status),
+  metrics: z.array(
+    metricTemplate.extend({
+      value: z.union([z.number(), z.string()]),
+      flag: z.enum(['LOW', 'HIGH', 'NORMAL']).nullable(),
+    }),
+  ),
+  attachment_path: text,
+  performed_at: text,
+  cancelled_reason: text,
+});
+
 const encounterShape = z.object({
   appointment: z.object({
     id: z.guid(),
@@ -43,6 +69,7 @@ const encounterShape = z.object({
     re_exam_date: date.nullable(),
     signed_at: text,
   }),
+  lab_orders: z.array(labOrder),
 });
 
 const summaryShape = z.object({
@@ -117,6 +144,8 @@ export type Encounter = z.output<typeof encounterShape>;
 export type PatientSummary = z.output<typeof summaryShape>;
 export type Icd10Code = z.output<typeof icd10>;
 export type Icd10Match = Icd10Code & { allow_primary_diagnosis: boolean };
+export type LabOrder = z.output<typeof labOrder>;
+export type LabTest = { id: string; name: string; specimen: string | null };
 export type HealthEntryKind = 'ALLERGY' | 'CONDITION';
 
 const NO_ACCESS = ['APPOINTMENT_NOT_FOUND', 'NOT_TREATING_DOCTOR', 'ENCOUNTER_NOT_FOUND'];
@@ -269,4 +298,93 @@ export async function recordDoctorCondition(
 export async function deleteDoctorHealthEntry(client: Client, kind: HealthEntryKind, entryId: string): Promise<void> {
   const { error } = await client.rpc('delete_doctor_health_entry', { p_kind: kind, p_id: entryId });
   if (error) throw error;
+}
+
+export async function fetchLabTests(client: Client): Promise<LabTest[]> {
+  const { data, error } = await client
+    .from('lab_test_catalog')
+    .select('id, name, specimen')
+    .eq('is_active', true)
+    .order('name');
+  if (error) throw error;
+  return data;
+}
+
+const reference = z
+  .string()
+  .trim()
+  .transform((value, ctx) => {
+    if (value === '') return null;
+    if (!/^-?\d{1,9}([.,]\d{1,6})?$/.test(value)) {
+      ctx.addIssue({ code: 'custom', message: 'Phải là số.' });
+      return z.NEVER;
+    }
+    return Number(value.replace(',', '.'));
+  });
+
+export const labMetricSchema = z
+  .object({
+    code: z.string(),
+    name: z.string(),
+    unit: text,
+    value: z
+      .string()
+      .trim()
+      .max(200, 'Tối đa 200 ký tự.')
+      .transform((value) => (/^-?\d+,\d+$/.test(value) ? value.replace(',', '.') : value)),
+    refLow: reference,
+    refHigh: reference,
+  })
+  .refine(({ refLow, refHigh }) => refLow === null || refHigh === null || refLow <= refHigh, {
+    path: ['refLow'],
+    message: 'Cận dưới không được lớn hơn cận trên.',
+  });
+
+const LAB_FILE_EXTENSIONS: Record<string, string> = {
+  'application/pdf': 'pdf',
+  'image/jpeg': 'jpg',
+  'image/png': 'png',
+};
+export const LAB_FILE_TYPES = Object.keys(LAB_FILE_EXTENSIONS);
+
+export function labFileError({ size, type }: { size: number; type: string }): string | undefined {
+  if (!LAB_FILE_TYPES.includes(type)) return 'Chỉ nhận tệp PDF, JPG hoặc PNG.';
+  if (size === 0) return 'Tệp này rỗng.';
+  if (size > 10 * 1024 * 1024) return 'Tệp tối đa 10 MB.';
+}
+
+export async function orderLabTests(client: Client, appointmentId: string, labTestIds: string[]): Promise<void> {
+  const { error } = await client.rpc('order_lab_tests', { p_appointment_id: appointmentId, p_lab_test_ids: labTestIds });
+  if (error) throw error;
+}
+
+export async function uploadLabFile(client: Client, profileId: string, orderId: string, file: Blob): Promise<string> {
+  const path = `${profileId}/labs/${orderId}/${crypto.randomUUID()}.${LAB_FILE_EXTENSIONS[file.type]}`;
+  const { error } = await client.storage.from('medical-files').upload(path, file, { contentType: file.type });
+  if (error) throw error;
+  return path;
+}
+
+export async function recordLabResult(
+  client: Client,
+  orderId: string,
+  input: { metrics: z.output<typeof labMetricSchema>[]; attachmentPath: string | null; performedAt: string | null },
+): Promise<void> {
+  const { error } = await client.rpc('record_lab_result', {
+    p_order_id: orderId,
+    p_metrics: input.metrics.map(({ refLow, refHigh, ...metric }) => ({ ...metric, ref_low: refLow, ref_high: refHigh })),
+    p_attachment_path: input.attachmentPath ?? undefined,
+    p_performed_at: input.performedAt ?? undefined,
+  });
+  if (error) throw error;
+}
+
+export async function cancelLabOrder(client: Client, orderId: string, reason: string): Promise<void> {
+  const { error } = await client.rpc('cancel_lab_order', { p_order_id: orderId, p_reason: reason });
+  if (error) throw error;
+}
+
+export async function signLabFileUrl(client: Client, path: string): Promise<string | null> {
+  const { data } = await client.storage.from('medical-files').createSignedUrl(path, 15 * 60);
+  return data?.signedUrl ?? null;
 }

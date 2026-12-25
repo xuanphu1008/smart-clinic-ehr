@@ -23,9 +23,9 @@ import {
 } from "./actions";
 import { describeCode, PickedCode } from "./picked-code";
 
-type FormProps = { appointmentId: string; onClose: () => void };
+export type FormProps = { appointmentId: string; onClose: () => void };
 
-function useEntryForm<V>(
+export function useEntryForm<V>(
   action: (previous: SaveState<V>, formData: FormData) => Promise<SaveState<V>>,
   empty: V,
   onClose: () => void,
@@ -40,7 +40,7 @@ function useEntryForm<V>(
   );
 }
 
-function EntryShell({
+export function EntryShell({
   appointmentId,
   state,
   formAction,
@@ -56,7 +56,7 @@ function EntryShell({
   const form = useRef<HTMLFormElement>(null);
 
   useEffect(() => {
-    form.current?.querySelector<HTMLElement>("select, input:not([type=hidden])")?.focus();
+    form.current?.querySelector<HTMLElement>("select, input:not([type=hidden], :disabled)")?.focus();
   }, []);
 
   return (
@@ -153,7 +153,15 @@ function ConditionEntryForm(props: FormProps) {
   );
 }
 
-function AddEntry({ label, children }: { label: string; children: (onClose: () => void) => React.ReactNode }) {
+export function AddEntry({
+  label,
+  name,
+  children,
+}: {
+  label: string;
+  name?: string;
+  children: (onClose: () => void) => React.ReactNode;
+}) {
   const [open, setOpen] = useState(false);
   const [returning, setReturning] = useState(false);
 
@@ -164,7 +172,15 @@ function AddEntry({ label, children }: { label: string; children: (onClose: () =
     });
   }
   return (
-    <Button type="button" variant="outline" size="sm" className="w-fit" autoFocus={returning} onClick={() => setOpen(true)}>
+    <Button
+      type="button"
+      variant="outline"
+      size="sm"
+      className="w-fit"
+      autoFocus={returning}
+      aria-label={name && `${label} ${name}`}
+      onClick={() => setOpen(true)}
+    >
       {label}
     </Button>
   );
