@@ -1,21 +1,20 @@
 import Link from "next/link";
-import { buttonVariants } from "@/components/ui/button";
+import { Button } from "@/components/ui/button";
+import { PublicShell } from "@/components/public-shell";
 
 export default function Page() {
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-6 py-16">
-      <h1 className="text-2xl font-semibold">Smart Clinic</h1>
+    <PublicShell>
+      <p className="text-xl font-semibold lg:hidden">Smart Clinic</p>
+      <h1 className="text-title">Đặt khám và hồ sơ sức khỏe cho cả nhà</h1>
       <nav className="flex gap-4">
-        <Link href="/login" className={buttonVariants({ size: "lg" })}>
-          Đăng nhập
-        </Link>
-        <Link
-          href="/register"
-          className={buttonVariants({ variant: "outline", size: "lg" })}
-        >
-          Đăng ký
-        </Link>
+        <Button asChild>
+          <Link href="/login">Đăng nhập</Link>
+        </Button>
+        <Button asChild variant="outline">
+          <Link href="/register">Đăng ký</Link>
+        </Button>
       </nav>
-    </main>
+    </PublicShell>
   );
 }

@@ -24,7 +24,7 @@ export function RevokeMemberButton({
   return (
     <ConfirmDialog
       trigger={
-        <Button variant="outline" size="sm" aria-label={`Thu hồi ${label}`}>
+        <Button variant="outline" aria-label={`Thu hồi ${label}`}>
           Thu hồi
         </Button>
       }

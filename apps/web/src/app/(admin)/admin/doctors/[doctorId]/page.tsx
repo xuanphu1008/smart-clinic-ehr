@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import Link from "next/link";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
@@ -14,7 +15,7 @@ export const metadata: Metadata = {
 
 export default function Page({ params }: PageProps<"/admin/doctors/[doctorId]">) {
   return (
-    <Suspense fallback={<p>Đang tải…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <EditDoctorPage params={params} />
     </Suspense>
   );
@@ -30,9 +31,12 @@ async function EditDoctorPage({ params }: { params: PageProps<"/admin/doctors/[d
   if (!doctor) notFound();
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-6">
+    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+      <Link href="/admin/doctors" className="w-fit underline">
+        ← Bác sĩ
+      </Link>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-2xl font-semibold">Sửa thông tin bác sĩ</h1>
+        <h1 className="text-title">Sửa thông tin bác sĩ</h1>
         <Button asChild variant="outline" size="sm">
           <Link href={`/admin/doctors/${doctor.id}/schedule`}>Ca làm việc</Link>
         </Button>

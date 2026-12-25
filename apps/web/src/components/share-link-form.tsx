@@ -63,21 +63,21 @@ function ShareLinkFields({ profileId, liveLinkIds }: Props) {
               ["30", "30 phút"],
               ["1440", "24 giờ"],
             ].map(([value, text]) => (
-              <div key={value} className="flex items-center gap-2">
+              <Label key={value} htmlFor={fieldId(`minutes-${value}`)} className="min-h-11">
                 <input
                   id={fieldId(`minutes-${value}`)}
                   type="radio"
                   name="minutes"
                   value={value}
                   defaultChecked={value === "30"}
-                  className="size-4 accent-primary"
+                  className="size-5 accent-primary"
                 />
-                <Label htmlFor={fieldId(`minutes-${value}`)}>{text}</Label>
-              </div>
+                {text}
+              </Label>
             ))}
           </fieldset>
           <div>
-            <SubmitButton size="lg">Tạo liên kết</SubmitButton>
+            <SubmitButton size="lg" variant="secondary">Tạo liên kết</SubmitButton>
           </div>
         </FormFieldset>
       </form>
@@ -129,7 +129,7 @@ function CreatedLink({
   if (expired) return null;
 
   return (
-    <section className="flex flex-col gap-3 rounded-lg border bg-card p-4">
+    <section className="flex flex-col gap-3 rounded-xl border bg-card p-4 sm:p-6">
       <h3 ref={heading} tabIndex={-1} className="font-semibold">
         Liên kết đã tạo
       </h3>
@@ -157,7 +157,7 @@ function CreatedLink({
           {copy}
         </div>
       </Field>
-      <div className="w-fit max-w-full">
+      <div className="w-fit max-w-full rounded-xl bg-white">
         <QRCodeSVG
           value={address}
           title={QR_TITLE}

@@ -50,4 +50,4 @@ Nhấn: lớp phủ 10% và thu nhỏ nhẹ; dòng trong danh sách chỉ có l�
 ## Hệ quả
 - `apps/mobile/src/theme.ts` là nơi duy nhất khai báo màu, chữ, khoảng cách, bo góc; `theme.test.ts` đo tương phản cả hai bảng màu.
 - Các màn được làm lại dần theo kế hoạch `../../03-plans/2026-12-24-lam-lai-giao-dien-app.md`. Từ Bước 4 mọi màn dùng chung năm kiểu chữ; riêng chữ cái trong ảnh đại diện co theo cỡ ảnh.
-- Web chưa theo hệ thống này, cần kế hoạch riêng.
+- Web theo cùng màu và năm kiểu chữ từ 2026-12-25, các điểm khác app ghi ở ADR-0006.

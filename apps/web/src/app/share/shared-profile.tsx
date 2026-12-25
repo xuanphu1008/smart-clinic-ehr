@@ -13,6 +13,7 @@ import {
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { flushSync } from "react-dom";
 import { Row } from "@/components/detail-row";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -26,7 +27,7 @@ const MESSAGES = {
   UNAVAILABLE: "Chưa tải được lúc này. Vui lòng thử lại.",
 };
 
-const WRAP = "h-auto whitespace-normal text-left [overflow-wrap:anywhere]";
+const WRAP = "whitespace-normal text-left [overflow-wrap:anywhere]";
 
 const subscribe = (onChange: () => void) => {
   window.addEventListener("hashchange", onChange);
@@ -38,7 +39,7 @@ const beforeHydration = () => null;
 export function SharedProfileView() {
   const hash = useSyncExternalStore(subscribe, readHash, beforeHydration);
 
-  if (hash === null) return <p>Đang tải…</p>;
+  if (hash === null) return <PageSkeleton />;
   return <Viewer key={hash} token={hash} />;
 }
 
@@ -155,7 +156,7 @@ function Summary({
             <h2
               ref={heading}
               tabIndex={-1}
-              className="text-lg [overflow-wrap:anywhere]"
+              className="[overflow-wrap:anywhere]"
             >
               {profile.fullName}
             </h2>
@@ -180,18 +181,18 @@ function Summary({
                 </span>
                 <div className="flex flex-wrap gap-1">
                   {allergy.severity && (
-                    <Badge variant="secondary">
+                    <Badge variant="neutral">
                       {SEVERITY_LABELS[allergy.severity]}
                     </Badge>
                   )}
                   {allergy.ingredientName !== null &&
                     !sameName(allergy.ingredientName, allergy.allergenText) && (
-                      <Badge variant="outline" className={WRAP}>
+                      <Badge variant="neutral" className={WRAP}>
                         Hoạt chất: {allergy.ingredientName}
                       </Badge>
                     )}
                   {allergy.source === "DOCTOR" && (
-                    <Badge variant="outline">Bác sĩ ghi</Badge>
+                    <Badge variant="neutral">Bác sĩ ghi</Badge>
                   )}
                 </div>
                 {allergy.reaction && (
@@ -216,10 +217,10 @@ function Summary({
                 </span>
                 <div className="flex flex-wrap gap-1">
                   {condition.icd10Code && (
-                    <Badge variant="secondary">{condition.icd10Code}</Badge>
+                    <Badge variant="neutral">{condition.icd10Code}</Badge>
                   )}
                   {condition.source === "DOCTOR" && (
-                    <Badge variant="outline">Bác sĩ ghi</Badge>
+                    <Badge variant="neutral">Bác sĩ ghi</Badge>
                   )}
                 </div>
               </li>

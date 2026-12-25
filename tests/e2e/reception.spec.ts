@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
+import { chooseSlot } from './support/actions';
 import { type Account, createPatient, readDatabase, staff, writeDatabase } from './support/local-stack';
 
 const field = (page: Page, label: string, exact = false) => page.getByLabel(label, { exact }).filter({ visible: true });
@@ -165,7 +166,8 @@ test('dat ho cho ho so san co', async ({ page }) => {
   await page.getByRole('link', { name: specialtyName, exact: true }).click();
   await page.getByRole('link', { name: fullName, exact: false }).click();
   await field(page, 'Hồ sơ đặt khám').selectOption({ index: 1 });
-  await page.locator('button[name="slot"]:not([disabled])').last().click();
+  await chooseSlot(page);
+  await page.getByRole('button', { name: 'Đặt lịch', exact: true }).click();
 
   await expect(page).toHaveURL(/\/reception\?code=[A-Z0-9]{8}$/);
   const [row] = readDatabase(`select doctor_id, status from public.appointments where profile_id = '${profileId}'`);
@@ -195,7 +197,8 @@ test('tao ho so vang lai roi dat lich', async ({ page }) => {
   await page.getByRole('link', { name: specialtyName, exact: true }).click();
   await page.getByRole('link', { name: fullName, exact: false }).click();
   await field(page, 'Hồ sơ đặt khám').selectOption({ index: 1 });
-  await page.locator('button[name="slot"]:not([disabled])').last().click();
+  await chooseSlot(page);
+  await page.getByRole('button', { name: 'Đặt lịch', exact: true }).click();
 
   await expect(page).toHaveURL(/\/reception\?code=[A-Z0-9]{8}$/);
   const [appointment] = readDatabase(`select profile_id from public.appointments where profile_id = '${profileId}'`);

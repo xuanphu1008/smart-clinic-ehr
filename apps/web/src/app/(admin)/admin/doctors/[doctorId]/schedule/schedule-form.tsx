@@ -1,8 +1,10 @@
 "use client";
 
-import { useActionState, useEffect, useState } from "react";
+import { useActionState, useEffect, useRef, useState } from "react";
+import { flushSync } from "react-dom";
 import { DAY_OF_WEEK_LABELS, type DoctorSchedule } from "@smart-clinic/shared";
 import { FormFieldset } from "@/components/form-fieldset";
+import { RowItem, RowList } from "@/components/row-list";
 import { SubmitButton } from "@/components/submit-button";
 import { useFieldIds } from "@/components/use-field-ids";
 import { Button } from "@/components/ui/button";
@@ -10,6 +12,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
+import { formatTime } from "@/lib/format";
 import { saveScheduleAction, type ScheduleValues } from "./actions";
 
 const EMPTY_VALUES: ScheduleValues = {
@@ -35,37 +38,54 @@ function toValues(schedule: DoctorSchedule): ScheduleValues {
 export function ScheduleManager({ doctorId, schedules }: { doctorId: string; schedules: DoctorSchedule[] }) {
   const [editing, setEditing] = useState<DoctorSchedule | null>(null);
 
+  const sectionRef = useRef<HTMLElement>(null);
+
+  function edit(schedule: DoctorSchedule) {
+    flushSync(() => setEditing(schedule));
+    sectionRef.current?.querySelector<HTMLSelectElement>('select[name="dayOfWeek"]')?.focus();
+  }
+
   return (
-    <section className="flex flex-col gap-4">
-      <h2 className="text-lg font-semibold">Ca làm việc</h2>
-      {schedules.length === 0 ? (
-        <p className="text-sm text-muted-foreground">Chưa có ca làm việc nào.</p>
-      ) : (
-        <ul className="flex flex-col gap-2">
-          {schedules.map((schedule) => (
-            <li
-              key={schedule.id}
-              className="flex flex-wrap items-center justify-between gap-3 rounded-lg border bg-card p-4"
-            >
-              <span className="min-w-0 [overflow-wrap:anywhere]">
-                {DAY_OF_WEEK_LABELS[schedule.dayOfWeek]}: {schedule.startTime.slice(0, 5)}–{schedule.endTime.slice(0, 5)},
-                mỗi khung {schedule.slotDurationMinutes} phút, tối đa {schedule.maxPatientsPerSlot} bệnh nhân
-              </span>
-              <Button variant="outline" size="sm" onClick={() => setEditing(schedule)}>
-                Sửa
-              </Button>
-            </li>
-          ))}
-        </ul>
-      )}
-      <ScheduleFormFields
-        key={editing?.id ?? "new"}
-        doctorId={doctorId}
-        scheduleId={editing?.id}
-        initial={editing ? toValues(editing) : EMPTY_VALUES}
-        onSaved={() => setEditing(null)}
-        onCancel={() => setEditing(null)}
-      />
+    <section ref={sectionRef} className="flex flex-col gap-4">
+      <h2 className="text-xl font-semibold">Ca làm việc</h2>
+      <div className="grid grid-cols-1 items-start gap-8 lg:grid-cols-[minmax(0,1fr)_24rem]">
+        {schedules.length === 0 ? (
+          <p className="text-sm text-muted-foreground">Chưa có ca làm việc nào.</p>
+        ) : (
+          <RowList>
+            {schedules.map((schedule) => {
+              const current = editing?.id === schedule.id;
+              return (
+                <RowItem
+                  key={schedule.id}
+                  aria-current={current ? "true" : undefined}
+                  className={`first:rounded-t-xl last:rounded-b-xl ${current ? "bg-secondary text-secondary-foreground" : ""}`}
+                >
+                  <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
+                    <span className="block font-medium">
+                      {`${DAY_OF_WEEK_LABELS[schedule.dayOfWeek]}: ${formatTime(schedule.startTime)}–${formatTime(schedule.endTime)}`}
+                    </span>
+                    <span className={`block text-sm ${current ? "" : "text-muted-foreground"}`}>
+                      Mỗi khung {schedule.slotDurationMinutes} phút, tối đa {schedule.maxPatientsPerSlot} bệnh nhân
+                    </span>
+                  </span>
+                  <Button variant="outline" size="sm" className="text-foreground" onClick={() => edit(schedule)}>
+                    Sửa
+                  </Button>
+                </RowItem>
+              );
+            })}
+          </RowList>
+        )}
+        <ScheduleFormFields
+          key={editing?.id ?? "new"}
+          doctorId={doctorId}
+          scheduleId={editing?.id}
+          initial={editing ? toValues(editing) : EMPTY_VALUES}
+          onSaved={() => setEditing(null)}
+          onCancel={() => setEditing(null)}
+        />
+      </div>
     </section>
   );
 }
@@ -97,7 +117,7 @@ function ScheduleFormFields({
   }, [state.savedAt, onSaved]);
 
   return (
-    <form action={formAction} noValidate className="flex flex-col gap-4 rounded-lg border p-4">
+    <form action={formAction} noValidate className="flex flex-col gap-4 rounded-xl border bg-card p-4 sm:p-6">
       <FormFieldset state={state}>
         <input type="hidden" name="doctorId" value={doctorId} />
         {scheduleId && <input type="hidden" name="scheduleId" value={scheduleId} />}
@@ -125,30 +145,32 @@ function ScheduleFormFields({
           </NativeSelect>
           {errorText("dayOfWeek")}
         </Field>
-        <Field>
-          <Label htmlFor={fieldId("startTime")}>Giờ bắt đầu</Label>
-          <Input
-            id={fieldId("startTime")}
-            name="startTime"
-            type="time"
-            required
-            defaultValue={values.startTime}
-            {...errorProps("startTime")}
-          />
-          {errorText("startTime")}
-        </Field>
-        <Field>
-          <Label htmlFor={fieldId("endTime")}>Giờ kết thúc</Label>
-          <Input
-            id={fieldId("endTime")}
-            name="endTime"
-            type="time"
-            required
-            defaultValue={values.endTime}
-            {...errorProps("endTime")}
-          />
-          {errorText("endTime")}
-        </Field>
+        <div className="grid grid-cols-2 gap-x-4">
+          <Field className="row-span-3 grid grid-rows-subgrid">
+            <Label htmlFor={fieldId("startTime")}>Giờ bắt đầu</Label>
+            <Input
+              id={fieldId("startTime")}
+              name="startTime"
+              type="time"
+              required
+              defaultValue={values.startTime}
+              {...errorProps("startTime")}
+            />
+            {errorText("startTime")}
+          </Field>
+          <Field className="row-span-3 grid grid-rows-subgrid">
+            <Label htmlFor={fieldId("endTime")}>Giờ kết thúc</Label>
+            <Input
+              id={fieldId("endTime")}
+              name="endTime"
+              type="time"
+              required
+              defaultValue={values.endTime}
+              {...errorProps("endTime")}
+            />
+            {errorText("endTime")}
+          </Field>
+        </div>
         <Field>
           <Label htmlFor={fieldId("slotDurationMinutes")}>Độ dài mỗi khung giờ</Label>
           <NativeSelect

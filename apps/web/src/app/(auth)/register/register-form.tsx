@@ -4,6 +4,7 @@ import Link from "next/link";
 import { useActionState } from "react";
 import { FormFieldset } from "@/components/form-fieldset";
 import { FreshOnVisit } from "@/components/fresh-on-visit";
+import { PublicShell } from "@/components/public-shell";
 import { SubmitButton } from "@/components/submit-button";
 import { useFieldIds } from "@/components/use-field-ids";
 import { Field } from "@/components/ui/field";
@@ -43,8 +44,8 @@ function RegisterFormFields() {
     useFieldIds<RegisterValues>(errors);
 
   return (
-    <main className="mx-auto flex w-full max-w-sm flex-col gap-6 px-6 py-16">
-      <h1 className="text-2xl font-semibold">Đăng ký</h1>
+    <PublicShell>
+      <h1 className="text-title">Đăng ký</h1>
       <div role="status">{state.sent && state.message}</div>
       {!state.sent && (
         <form action={formAction} noValidate className="flex flex-col gap-4">
@@ -129,12 +130,12 @@ function RegisterFormFields() {
                   type="checkbox"
                   required
                   defaultChecked={values.consent}
-                  className="mt-1 size-4 accent-primary"
+                  className="mt-0.5 size-5 shrink-0 accent-primary"
                   {...errorProps("consent")}
                 />
                 <span>
                   Tôi đã đọc và đồng ý với{" "}
-                  <Link href="/privacy" target="_blank" className="underline">
+                  <Link href="/privacy" target="_blank" className="text-primary underline">
                     chính sách xử lý dữ liệu
                   </Link>
                   , gồm cả dữ liệu sức khỏe.
@@ -149,7 +150,7 @@ function RegisterFormFields() {
       {state.sent && (
         <p>
           Đã có tài khoản?{" "}
-          <Link href="/forgot-password" className="underline">
+          <Link href="/forgot-password" className="text-primary underline">
             Dùng Quên mật khẩu
           </Link>
           .
@@ -157,10 +158,10 @@ function RegisterFormFields() {
       )}
       <p>
         Đã có tài khoản?{" "}
-        <Link href="/login" className="underline">
+        <Link href="/login" className="text-primary underline">
           Đăng nhập
         </Link>
       </p>
-    </main>
+    </PublicShell>
   );
 }

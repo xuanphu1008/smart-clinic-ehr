@@ -2,6 +2,7 @@ import { fetchProfile, fetchProfileHealth, isProfileId } from "@smart-clinic/sha
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { DeleteRecordButton } from "../../../delete-record-button";
@@ -17,7 +18,7 @@ export default function Page({
   params,
 }: PageProps<"/patient/profiles/[profileId]/conditions/[recordId]">) {
   return (
-    <Suspense fallback={<p>Đang tải…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <EditCondition params={params} />
     </Suspense>
   );
@@ -35,8 +36,8 @@ async function EditCondition({ params }: { params: Params }) {
   if (!condition || condition.source === "DOCTOR") notFound();
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Sửa bệnh nền</h1>
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
+      <h1 className="text-title">Sửa bệnh nền</h1>
       <ConditionForm
         profileId={profile.id}
         recordId={condition.id}

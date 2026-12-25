@@ -90,32 +90,34 @@ function HealthInfoFields({
           </NativeSelect>
           {errorText("bloodType")}
         </Field>
-        <Field>
-          <Label htmlFor={fieldId("heightCm")}>Chiều cao (cm)</Label>
-          <Input
-            id={fieldId("heightCm")}
-            name="heightCm"
-            type="text"
-            inputMode="decimal"
-            autoComplete="off"
-            defaultValue={values.heightCm}
-            {...errorProps("heightCm")}
-          />
-          {errorText("heightCm")}
-        </Field>
-        <Field>
-          <Label htmlFor={fieldId("weightKg")}>Cân nặng (kg)</Label>
-          <Input
-            id={fieldId("weightKg")}
-            name="weightKg"
-            type="text"
-            inputMode="decimal"
-            autoComplete="off"
-            defaultValue={values.weightKg}
-            {...errorProps("weightKg")}
-          />
-          {errorText("weightKg")}
-        </Field>
+        <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2">
+          <Field>
+            <Label htmlFor={fieldId("heightCm")}>Chiều cao (cm)</Label>
+            <Input
+              id={fieldId("heightCm")}
+              name="heightCm"
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              defaultValue={values.heightCm}
+              {...errorProps("heightCm")}
+            />
+            {errorText("heightCm")}
+          </Field>
+          <Field>
+            <Label htmlFor={fieldId("weightKg")}>Cân nặng (kg)</Label>
+            <Input
+              id={fieldId("weightKg")}
+              name="weightKg"
+              type="text"
+              inputMode="decimal"
+              autoComplete="off"
+              defaultValue={values.weightKg}
+              {...errorProps("weightKg")}
+            />
+            {errorText("weightKg")}
+          </Field>
+        </div>
         <Actions cancelHref={cancelHref} />
       </FormFieldset>
     </form>

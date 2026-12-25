@@ -1,16 +1,17 @@
 # Kiểm thử
 
-Cập nhật 2026-12-25 (Phase 6A). Trang này chỉ ghi những gì đã có trong kho.
+Cập nhật 2026-12-25 (Phase 6A, giao diện web mới). Trang này chỉ ghi những gì đã có trong kho.
 
 ## Có gì
 | Loại | Nơi | Số lượng | Lệnh |
 |---|---|---|---|
 | pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 26 tệp, 1738 test | `npm run db:test` |
 | Đồng thời (Postgres thật): đặt lịch, ký đơn xung đột | `scripts/concurrent-booking.mjs`, `scripts/concurrent-signing.mjs` | 2 kịch bản | `npm run test:concurrency` |
-| Đầu-cuối (Playwright) | `tests/e2e/` | 13 tệp, 160 test | `npm run test:e2e` |
+| Đầu-cuối (Playwright) | `tests/e2e/` | 14 tệp, 174 test | `npm run test:e2e` |
 | Hàm thuần của app di động | `apps/mobile/src/**/*.test.ts` | 11 tệp, 40 test | `npm test -w @smart-clinic/mobile` |
 | Kiểm kiểu Edge Function (Deno) | `supabase/functions/` | 1 function | `npm run check:functions` |
 | Kiểm kiểu TypeScript | toàn kho | | `npm run typecheck` |
+| Màu web khớp màu app | `scripts/check-theme.mjs` | 38 biến, hai nền | `npm run check:theme` |
 | Lint | chỉ `apps/web`; app di động chưa có cấu hình lint | | `npm run lint` |
 
 Đếm lại: `grep "select plan(" supabase/tests/*.sql` và `npm run test:e2e -- --list`.
@@ -81,6 +82,11 @@ npm run test:e2e -- share.spec.ts
 | `appointments.spec.ts` | 8 | Bệnh nhân xem danh sách và phiếu khám, hủy khi còn hơn/trong vòng 2 giờ, gõ thẳng đường dẫn phiếu của hồ sơ người khác; đặt lịch đầu-cuối, đặt trùng bác sĩ trong ngày, slot vừa hết chỗ, ghi chú quá dài |
 | `reception.spec.ts` | 8 | Check-in bằng mã: đúng có số thứ tự, mã sai, mã của ngày khác, check-in hai lần; hủy tại quầy kèm lý do; đặt hộ cho hồ sơ sẵn có; tạo hồ sơ vãng lai rồi đặt (kiểm `owner_user_id` rỗng); bệnh nhân gõ thẳng `/reception` bị đẩy về cổng của mình |
 | `doctor-queue.spec.ts` | 5 | Bác sĩ chỉ thấy bệnh nhân của mình; đi hết máy trạng thái gọi vào khám → xét nghiệm → gọi lại → hoàn tất; chưa có hồ sơ bác sĩ thì thấy câu nhắc; màn hình phòng chờ hiện số đang gọi, không hiện tên bệnh nhân |
+| `portal.spec.ts` | 14 | Đi lại trong các cổng; nền sáng, tối theo máy; không cuộn ngang ở 375; tải lại định kỳ không đóng hộp hủy, không mất chữ đang gõ; hai bác sĩ trùng tên; trang gia đình hiện lịch gần nhất và không ghi nhật ký đọc; phiếu khám ở 375×812; đặt lịch: thiếu giờ, giờ hoặc ngày vừa hết chỗ, chỉ dùng bàn phím |
+
+Đặt lịch trong kịch bản dùng `chooseSlot` (`support/actions.ts`) để chọn ngày và giờ, rồi mới bấm "Đặt lịch".
+
+Máy tải nặng thì bước đăng nhập dễ quá giờ khi chạy song song: `npm run test:e2e -- --workers=1`.
 
 `admin-account-requests.spec.ts`, `admin-staff.spec.ts`, `admin-doctors.spec.ts` và `admin-schedule.spec.ts` dùng chung tài khoản nhân viên (`staff('admin')`, đặt lại mật khẩu mỗi lần gọi) nên có thể chập chờn khi hai tệp này chạy trên worker khác nhau cùng lúc (giống vướng mắc đã biết với `staff('receptionist')`); mỗi tệp tự chạy serial nội bộ (`test.describe.configure({mode:'serial'})`) nhưng đụng độ giữa tệp vẫn còn, chạy lại là qua. `reception.spec.ts` (dùng `staff('receptionist')`) và `doctor-queue.spec.ts` (dùng `createDoctorAccount` riêng cho từng test, không đụng tài khoản cố định) dính cùng loại chập chờn khi `reception.spec.ts` chạy cùng lúc với một tệp khác cũng gọi `staff('receptionist')` trên worker khác; `npx playwright test -c tests/e2e reception.spec.ts doctor-queue.spec.ts --workers=1` chạy đủ 12/12.
 
@@ -110,4 +116,4 @@ Giao diện chưa có test tự động, kiểm tay trên máy ảo hoặc đi�
 `npm run check:functions` kiểm kiểu bằng Deno 2.1.4 (tải qua `npx`, lần đầu cần mạng). `npm run typecheck` không xét mã Deno. Hành vi của function được kiểm trong `share.spec.ts`. Trước khi triển khai còn một phép kiểm tay từ hai mạng khác nhau, ghi ở `../../supabase/README.md`.
 
 ## Trước khi báo xong một phase
-`npm ci`, `npm run lint`, `npm run typecheck`, `npm run check:functions`, `npm run build -w @smart-clinic/web`, `npm run db:reset`, `npm run db:test`, `npm run test:concurrency`, `npm run db:reset`, `npm run test:e2e`, `npm test -w @smart-clinic/mobile`, `cd apps/mobile && npx expo-doctor`. Kết quả ghi ở `../04-progress/PROGRESS.md`.
+`npm ci`, `npm run lint`, `npm run typecheck`, `npm run check:theme`, `npm run check:functions`, `npm run build -w @smart-clinic/web`, `npm run db:reset`, `npm run db:test`, `npm run test:concurrency`, `npm run db:reset`, `npm run test:e2e`, `npm test -w @smart-clinic/mobile`, `cd apps/mobile && npx expo-doctor`. Kết quả ghi ở `../04-progress/PROGRESS.md`.

@@ -1,9 +1,11 @@
-import { APPOINTMENT_STATUS_LABELS, fetchDoctorQueue, fetchMyDoctor, todayInVietnam, type DoctorQueueEntry } from "@smart-clinic/shared";
+import { fetchDoctorQueue, fetchMyDoctor, todayInVietnam, type DoctorQueueEntry } from "@smart-clinic/shared";
 import type { Metadata } from "next";
 import { Suspense } from "react";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { RefreshEvery } from "@/components/refresh-every";
-import { Badge } from "@/components/ui/badge";
+import { RowItem, RowList } from "@/components/row-list";
 import { requireRole } from "@/lib/auth";
+import { formatTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { CallBackButton, CallPatientButton, CompleteAppointmentButton, SendToTestingButton } from "./queue-actions";
 
@@ -13,42 +15,62 @@ export const metadata: Metadata = {
 
 export default function Page() {
   return (
-    <Suspense fallback={<p>Đang tải…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <DoctorPage />
     </Suspense>
   );
 }
 
-function QueueRow({ entry }: { entry: DoctorQueueEntry }) {
+function ConsultationBlock({ entry }: { entry: DoctorQueueEntry }) {
   return (
-    <li className="flex flex-col gap-2 rounded-lg border bg-card p-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <span className="min-w-0 [overflow-wrap:anywhere]">
-          <span className="font-medium">
-            {entry.queueNumber !== null ? `Số ${entry.queueNumber} — ` : ""}
-            {entry.profileFullName ?? "Bệnh nhân"}
-          </span>
-          <br />
-          <span className="text-sm text-muted-foreground">
-            {entry.slotStartTime.slice(0, 5)} · {entry.bookingCode}
-          </span>
-        </span>
-        <Badge variant={entry.status === "CANCELLED" || entry.status === "NO_SHOW" ? "secondary" : "default"}>
-          {APPOINTMENT_STATUS_LABELS[entry.status]}
-        </Badge>
+    <div className="flex flex-col gap-4 rounded-2xl bg-deep p-6 text-deep-foreground [overflow-wrap:anywhere]">
+      <div className="flex flex-col gap-1">
+        <p className="text-sm text-deep-muted">Đang khám</p>
+        {entry.queueNumber !== null && <p className="text-number text-mint">Số {entry.queueNumber}</p>}
+        <p className="text-title">{entry.profileFullName ?? entry.bookingCode}</p>
+        <p className="text-deep-muted">
+          {formatTime(entry.slotStartTime)}
+          {entry.profileFullName !== null && ` · ${entry.bookingCode}`}
+        </p>
       </div>
-      {entry.symptomsNote && <p className="text-sm text-muted-foreground">{entry.symptomsNote}</p>}
-      <div className="flex flex-wrap gap-2">
-        {entry.status === "CHECKED_IN" && <CallPatientButton appointmentId={entry.id} />}
-        {entry.status === "TESTING" && <CallBackButton appointmentId={entry.id} />}
-        {entry.status === "IN_CONSULTATION" && (
+      {entry.symptomsNote && (
+        <div>
+          <p className="text-sm text-deep-muted">Triệu chứng</p>
+          <p className="text-base">{entry.symptomsNote}</p>
+        </div>
+      )}
+      <div className="flex flex-wrap gap-3">
+        <CompleteAppointmentButton appointmentId={entry.id} />
+        <SendToTestingButton appointmentId={entry.id} />
+      </div>
+    </div>
+  );
+}
+
+function QueueRow({ entry, callVariant }: { entry: DoctorQueueEntry; callVariant?: "default" | "outline" }) {
+  return (
+    <RowItem className="justify-start">
+      <span className="w-8 shrink-0 font-semibold tabular-nums">
+        {entry.queueNumber !== null ? (
           <>
-            <SendToTestingButton appointmentId={entry.id} />
-            <CompleteAppointmentButton appointmentId={entry.id} />
+            <span className="sr-only">Số </span>
+            {entry.queueNumber}
           </>
+        ) : (
+          <span aria-hidden>–</span>
         )}
-      </div>
-    </li>
+      </span>
+      <span className="w-12 shrink-0 tabular-nums">{formatTime(entry.slotStartTime)}</span>
+      <span className="min-w-0 flex-1 basis-40 [overflow-wrap:anywhere]">
+        <span className="block font-medium">{entry.profileFullName ?? entry.bookingCode}</span>
+        {entry.profileFullName !== null && (
+          <span className="block text-sm text-muted-foreground">{entry.bookingCode}</span>
+        )}
+        {entry.symptomsNote && <span className="block text-sm text-muted-foreground">{entry.symptomsNote}</span>}
+      </span>
+      {entry.status === "CHECKED_IN" && <CallPatientButton appointmentId={entry.id} variant={callVariant} />}
+      {entry.status === "TESTING" && <CallBackButton appointmentId={entry.id} />}
+    </RowItem>
   );
 }
 
@@ -59,8 +81,8 @@ async function DoctorPage() {
 
   if (!doctor) {
     return (
-      <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
-        <h1 className="text-2xl font-semibold">Cổng bác sĩ</h1>
+      <div className="flex flex-col gap-6">
+        <h1 className="text-title">Cổng bác sĩ</h1>
         <p className="text-sm text-muted-foreground">
           Tài khoản này chưa có hồ sơ bác sĩ. Vui lòng liên hệ quản trị viên để được lập hồ sơ và ca làm việc.
         </p>
@@ -69,20 +91,61 @@ async function DoctorPage() {
   }
 
   const queue = await fetchDoctorQueue(supabase, doctor.id, todayInVietnam());
+  const consulting = queue.filter((entry) => entry.status === "IN_CONSULTATION");
+  const waiting = queue.filter((entry) => entry.status === "CHECKED_IN");
+  const testing = queue.filter((entry) => entry.status === "TESTING");
+  const done = queue.filter((entry) => entry.status === "COMPLETED");
 
   return (
-    <div className="mx-auto flex w-full max-w-2xl flex-col gap-6">
+    <div className="flex flex-col gap-6">
       <RefreshEvery seconds={5} />
-      <h1 className="text-2xl font-semibold">Hàng đợi hôm nay — {doctor.fullName}</h1>
+      <h1 className="text-title [overflow-wrap:anywhere]">Hàng đợi hôm nay — {doctor.fullName}</h1>
       {queue.length === 0 ? (
         <p className="text-sm text-muted-foreground">Hôm nay chưa có lịch hẹn nào.</p>
       ) : (
-        <ul className="flex flex-col gap-2">
-          {queue.map((entry) => (
-            <QueueRow key={entry.id} entry={entry} />
+        <>
+          {consulting.map((entry) => (
+            <ConsultationBlock key={entry.id} entry={entry} />
           ))}
-        </ul>
+          <div className="grid grid-cols-1 gap-8 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:items-start">
+            <section className="flex flex-col gap-2">
+              <div className="flex items-baseline gap-3">
+                <h2 className="text-xl font-semibold">Chờ khám</h2>
+                <span className="text-sm text-muted-foreground">{waiting.length} người</span>
+              </div>
+              {waiting.length === 0 && <p className="text-sm text-muted-foreground">Không có người chờ.</p>}
+              <RowList>
+                {waiting.map((entry, index) => (
+                  <QueueRow
+                    key={entry.id}
+                    entry={entry}
+                    callVariant={index === 0 && consulting.length === 0 ? "default" : "outline"}
+                  />
+                ))}
+              </RowList>
+            </section>
+            <div className="flex flex-col gap-8">
+              <QueueSection title="Xét nghiệm" entries={testing} />
+              <QueueSection title="Đã xong" entries={done} />
+            </div>
+          </div>
+        </>
       )}
     </div>
+  );
+}
+
+function QueueSection({ title, entries }: { title: string; entries: DoctorQueueEntry[] }) {
+  if (entries.length === 0) return null;
+
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-xl font-semibold">{title}</h2>
+      <RowList>
+        {entries.map((entry) => (
+          <QueueRow key={entry.id} entry={entry} />
+        ))}
+      </RowList>
+    </section>
   );
 }

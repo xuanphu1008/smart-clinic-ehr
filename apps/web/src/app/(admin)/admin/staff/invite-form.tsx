@@ -89,9 +89,9 @@ function InviteStaffFields() {
           />
           {errorText("fullName")}
         </Field>
-        <div>
-          <SubmitButton size="lg">Gửi lời mời</SubmitButton>
-        </div>
+        <SubmitButton size="lg" className="w-full">
+          Gửi lời mời
+        </SubmitButton>
         <p className="text-sm text-muted-foreground">
           Hệ thống chưa gửi thư mời. Vui lòng tự báo người được mời vào trang đăng ký bằng đúng email này.
         </p>

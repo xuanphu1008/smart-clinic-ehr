@@ -2,6 +2,7 @@ import { fetchProfile, fetchProfileHealth, formatDecimal } from "@smart-clinic/s
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
+import { PageSkeleton } from "@/components/page-skeleton";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { HealthInfoForm } from "../../health-forms";
@@ -14,7 +15,7 @@ export default function Page({
   params,
 }: PageProps<"/patient/profiles/[profileId]/health">) {
   return (
-    <Suspense fallback={<p>Đang tải…</p>}>
+    <Suspense fallback={<PageSkeleton />}>
       <EditHealth params={params} />
     </Suspense>
   );
@@ -36,8 +37,8 @@ async function EditHealth({
   const health = await fetchProfileHealth(supabase, profile.id);
 
   return (
-    <div className="mx-auto flex w-full max-w-md flex-col gap-6">
-      <h1 className="text-2xl font-semibold">Sửa chỉ số</h1>
+    <div className="mx-auto flex w-full max-w-xl flex-col gap-6">
+      <h1 className="text-title">Sửa chỉ số</h1>
       <HealthInfoForm
         profileId={profile.id}
         cancelHref={`/patient/profiles/${profile.id}`}

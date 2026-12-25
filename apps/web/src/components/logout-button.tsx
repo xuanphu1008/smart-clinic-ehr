@@ -11,7 +11,7 @@ async function logoutAndReload() {
 export function LogoutButton() {
   return (
     <form action={logoutAndReload}>
-      <SubmitButton variant="outline">Đăng xuất</SubmitButton>
+      <SubmitButton variant="outline" size="sm">Đăng xuất</SubmitButton>
     </form>
   );
 }

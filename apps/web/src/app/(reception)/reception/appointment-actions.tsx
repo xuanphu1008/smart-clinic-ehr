@@ -9,13 +9,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { callPatientAction, cancelAtDeskAction } from "./actions";
 
-export function CallPatientButton({ appointmentId }: { appointmentId: string }) {
+export function CallPatientButton({ appointmentId, variant }: { appointmentId: string; variant: "default" | "outline" }) {
   const [state, formAction] = useActionState(callPatientAction, { message: "" });
 
   return (
-    <form action={formAction} className="flex items-center gap-2">
+    <form action={formAction} className="flex flex-wrap items-center gap-2">
       <input type="hidden" name="appointmentId" value={appointmentId} />
-      <SubmitButton size="sm">Gọi vào khám</SubmitButton>
+      <SubmitButton size="sm" variant={variant}>Gọi vào khám</SubmitButton>
       {state.message && <span className="text-sm text-destructive">{state.message}</span>}
     </form>
   );
@@ -27,7 +27,7 @@ export function CancelAtDeskButton({ appointmentId }: { appointmentId: string })
   return (
     <ConfirmDialog
       trigger={
-        <Button variant="destructive" size="sm">
+        <Button variant="ghost" size="sm" className="px-3 text-destructive">
           Hủy
         </Button>
       }

@@ -5,6 +5,7 @@ import type { Invitation } from "@smart-clinic/shared";
 import { useFocusOnRemoval } from "@/components/focus-on-removal";
 import { FormFieldset } from "@/components/form-fieldset";
 import { FreshOnVisit } from "@/components/fresh-on-visit";
+import { RowItem, RowList } from "@/components/row-list";
 import { Button } from "@/components/ui/button";
 import { respondInvitationAction } from "./member-actions";
 
@@ -31,16 +32,16 @@ function InvitationList({ invitations }: { invitations: Invitation[] }) {
 
   return (
     <section className="flex flex-col gap-2">
-      <h2 ref={heading} tabIndex={-1} className="text-lg font-semibold">
+      <h2 ref={heading} tabIndex={-1} className="text-xl font-semibold">
         Lời mời
       </h2>
       <div role="alert" className="text-sm text-destructive">
         {state.message}
       </div>
-      <ul className="flex flex-col gap-2">
+      <RowList>
         {invitations.map((invitation) => (
-          <li key={invitation.id} className="rounded-lg border bg-card p-4">
-            <form action={formAction} className="flex flex-col gap-3">
+          <RowItem key={invitation.id}>
+            <form action={formAction} className="flex w-full flex-col gap-3">
               <input type="hidden" name="invitationId" value={invitation.id} />
               <p className="[overflow-wrap:anywhere]">
                 <strong>{invitation.ownerFullName}</strong> mời bạn xem hồ sơ{" "}
@@ -72,9 +73,9 @@ function InvitationList({ invitations }: { invitations: Invitation[] }) {
                 </div>
               </FormFieldset>
             </form>
-          </li>
+          </RowItem>
         ))}
-      </ul>
+      </RowList>
     </section>
   );
 }

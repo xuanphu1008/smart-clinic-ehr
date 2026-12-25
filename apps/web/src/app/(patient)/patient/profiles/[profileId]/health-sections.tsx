@@ -13,6 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Row } from "@/components/detail-row";
+import { formatDate } from "@/lib/format";
 
 const UNDECLARED = "Chưa khai báo";
 
@@ -37,7 +38,7 @@ function Section({
           <h2 id={titleId}>{title}</h2>
         </CardTitle>
         {action && (
-          <Button asChild variant="outline" size="sm">
+          <Button asChild variant="outline">
             <Link href={action.href} aria-label={action.label}>
               {action.text}
             </Link>
@@ -61,10 +62,10 @@ function Item({
   children: React.ReactNode;
 }) {
   return (
-    <li className="flex items-start justify-between gap-3">
+    <li className="flex items-start justify-between gap-3 py-3 first:pt-0 last:pb-0">
       <div className="flex min-w-0 flex-col gap-1">{children}</div>
       {!isDoctor && editHref && (
-        <Button asChild variant="outline" size="sm">
+        <Button asChild variant="outline">
           <Link href={editHref} aria-label={editLabel}>
             Sửa
           </Link>
@@ -92,21 +93,23 @@ function AllergyItem({
       <span className="[overflow-wrap:anywhere]">{allergy.allergenText}</span>
       <div className="flex flex-wrap gap-1">
         {allergy.severity && (
-          <Badge variant="secondary">{SEVERITY_LABELS[allergy.severity]}</Badge>
+          <Badge variant={allergy.severity === "SEVERE" ? "warning" : "neutral"}>
+            {SEVERITY_LABELS[allergy.severity]}
+          </Badge>
         )}
         {ingredientName !== undefined &&
           !sameName(ingredientName, allergy.allergenText) && (
           <Badge
-            variant="outline"
-            className="h-auto whitespace-normal text-left [overflow-wrap:anywhere]"
+            variant="neutral"
+            className="whitespace-normal text-left [overflow-wrap:anywhere]"
           >
             Hoạt chất: {ingredientName}
           </Badge>
         )}
         {allergy.ingredientId === null && (
-          <Badge variant="outline">Chưa đối chiếu được</Badge>
+          <Badge variant="neutral">Chưa đối chiếu được</Badge>
         )}
-        {allergy.source === "DOCTOR" && <Badge variant="outline">Bác sĩ ghi</Badge>}
+        {allergy.source === "DOCTOR" && <Badge variant="neutral">Bác sĩ ghi</Badge>}
       </div>
       {allergy.reaction && (
         <span className="text-muted-foreground [overflow-wrap:anywhere]">
@@ -133,11 +136,11 @@ function ConditionItem({
       <span className="[overflow-wrap:anywhere]">{condition.conditionText}</span>
       <div className="flex flex-wrap gap-1">
         {condition.onsetDate && (
-          <Badge variant="secondary">
-            Khởi phát {condition.onsetDate.split("-").reverse().join("/")}
+          <Badge variant="neutral">
+            Khởi phát {formatDate(condition.onsetDate)}
           </Badge>
         )}
-        {condition.source === "DOCTOR" && <Badge variant="outline">Bác sĩ ghi</Badge>}
+        {condition.source === "DOCTOR" && <Badge variant="neutral">Bác sĩ ghi</Badge>}
       </div>
     </Item>
   );
@@ -148,79 +151,86 @@ export function HealthSections({
   ingredientNames,
   profileId,
   canEdit,
+  children,
 }: {
   health: ProfileHealth;
   ingredientNames: Record<string, string>;
   profileId: string;
   canEdit: boolean;
+  children: React.ReactNode;
 }) {
   const base = canEdit ? `/patient/profiles/${profileId}` : null;
 
   return (
-    <>
-      <Section
-        title="Chỉ số"
-        action={
-          base
-            ? { href: `${base}/health`, label: "Sửa chỉ số", text: "Sửa" }
-            : undefined
-        }
-      >
-        <dl className="flex flex-col gap-2">
-          <Row label="Nhóm máu" value={BLOOD_TYPE_LABELS[health.bloodType]} />
-          <Row
-            label="Chiều cao"
-            value={health.heightCm === null ? UNDECLARED : decimal(health.heightCm, "cm")}
-          />
-          <Row
-            label="Cân nặng"
-            value={health.weightKg === null ? UNDECLARED : decimal(health.weightKg, "kg")}
-          />
-        </dl>
-      </Section>
-      <Section
-        title="Dị ứng"
-        action={
-          base
-            ? { href: `${base}/allergies/new`, label: "Thêm dị ứng", text: "Thêm" }
-            : undefined
-        }
-      >
-        {health.allergies.length === 0 ? (
-          <p>Chưa khai báo. Không có nghĩa là không dị ứng.</p>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {health.allergies.map((allergy) => (
-              <AllergyItem
-                key={allergy.id}
-                allergy={allergy}
-                ingredientName={
-                  allergy.ingredientId ? ingredientNames[allergy.ingredientId] : undefined
-                }
-                base={base}
-              />
-            ))}
-          </ul>
-        )}
-      </Section>
-      <Section
-        title="Bệnh nền"
-        action={
-          base
-            ? { href: `${base}/conditions/new`, label: "Thêm bệnh nền", text: "Thêm" }
-            : undefined
-        }
-      >
-        {health.conditions.length === 0 ? (
-          <p>Chưa khai báo.</p>
-        ) : (
-          <ul className="flex flex-col gap-3">
-            {health.conditions.map((condition) => (
-              <ConditionItem key={condition.id} condition={condition} base={base} />
-            ))}
-          </ul>
-        )}
-      </Section>
-    </>
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] lg:items-start">
+      <div className="flex min-w-0 flex-col gap-6">
+        <Section
+          title="Dị ứng"
+          action={
+            base
+              ? { href: `${base}/allergies/new`, label: "Thêm dị ứng", text: "Thêm" }
+              : undefined
+          }
+        >
+          {health.allergies.length === 0 ? (
+            <p>Chưa khai báo. Không có nghĩa là không dị ứng.</p>
+          ) : (
+            <ul className="flex flex-col divide-y">
+              {health.allergies.map((allergy) => (
+                <AllergyItem
+                  key={allergy.id}
+                  allergy={allergy}
+                  ingredientName={
+                    allergy.ingredientId ? ingredientNames[allergy.ingredientId] : undefined
+                  }
+                  base={base}
+                />
+              ))}
+            </ul>
+          )}
+        </Section>
+        <Section
+          title="Bệnh nền"
+          action={
+            base
+              ? { href: `${base}/conditions/new`, label: "Thêm bệnh nền", text: "Thêm" }
+              : undefined
+          }
+        >
+          {health.conditions.length === 0 ? (
+            <p>Chưa khai báo.</p>
+          ) : (
+            <ul className="flex flex-col divide-y">
+              {health.conditions.map((condition) => (
+                <ConditionItem key={condition.id} condition={condition} base={base} />
+              ))}
+            </ul>
+          )}
+        </Section>
+      </div>
+      <div className="flex min-w-0 flex-col gap-6">
+        <Section
+          title="Chỉ số"
+          action={
+            base
+              ? { href: `${base}/health`, label: "Sửa chỉ số", text: "Sửa" }
+              : undefined
+          }
+        >
+          <dl className="flex flex-col divide-y *:py-2 *:first:pt-0 *:last:pb-0">
+            <Row label="Nhóm máu" value={BLOOD_TYPE_LABELS[health.bloodType]} />
+            <Row
+              label="Chiều cao"
+              value={health.heightCm === null ? UNDECLARED : decimal(health.heightCm, "cm")}
+            />
+            <Row
+              label="Cân nặng"
+              value={health.weightKg === null ? UNDECLARED : decimal(health.weightKg, "kg")}
+            />
+          </dl>
+        </Section>
+        {children}
+      </div>
+    </div>
   );
 }

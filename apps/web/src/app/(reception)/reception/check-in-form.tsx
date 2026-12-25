@@ -21,35 +21,35 @@ function CheckInFields() {
   const codeId = useId();
 
   return (
-    <form action={formAction} noValidate className="flex flex-col gap-3 rounded-lg border bg-card p-4">
-      <Field>
-        <Label htmlFor={codeId}>Mã phiếu khám</Label>
-        <Input
-          id={codeId}
-          name="code"
-          autoComplete="off"
-          autoFocus
-          required
-          maxLength={8}
-          disabled={pending}
-          className="text-lg uppercase"
-        />
-      </Field>
-      <div role="alert" className="text-sm text-destructive">
-        {state.message}
-      </div>
+    <div className="flex flex-col gap-4">
+      <form action={formAction} noValidate className="flex flex-col gap-3 rounded-xl border bg-card p-4">
+        <Field>
+          <Label htmlFor={codeId}>Mã phiếu khám</Label>
+          <Input
+            id={codeId}
+            name="code"
+            autoComplete="off"
+            autoFocus
+            required
+            maxLength={8}
+            readOnly={pending}
+            className="text-xl tracking-wider uppercase"
+          />
+        </Field>
+        <div role="alert" className="text-sm text-destructive">
+          {state.message}
+        </div>
+        <SubmitButton size="lg">Check-in</SubmitButton>
+      </form>
       {state.result && (
-        <div role="status" className="rounded-md bg-muted p-3 text-lg">
-          <p className="font-semibold">{state.result.profileFullName}</p>
-          <p>{state.result.doctorFullName}</p>
+        <div role="status" className="rounded-2xl bg-deep p-6 text-deep-foreground [overflow-wrap:anywhere]">
           {state.result.queueNumber !== null && (
-            <p className="text-3xl font-bold">Số {state.result.queueNumber}</p>
+            <p className="text-number text-mint">Số {state.result.queueNumber}</p>
           )}
+          <p className="font-semibold">{state.result.profileFullName}</p>
+          <p className="text-deep-muted">{state.result.doctorFullName}</p>
         </div>
       )}
-      <div>
-        <SubmitButton size="lg">Check-in</SubmitButton>
-      </div>
-    </form>
+    </div>
   );
 }
