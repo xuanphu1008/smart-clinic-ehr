@@ -7,7 +7,7 @@ Cập nhật 2026-12-25 (Phase 6A, giao diện web mới). Trang này chỉ ghi 
 |---|---|---|---|
 | pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 26 tệp, 1738 test | `npm run db:test` |
 | Đồng thời (Postgres thật): đặt lịch, ký đơn xung đột | `scripts/concurrent-booking.mjs`, `scripts/concurrent-signing.mjs` | 2 kịch bản | `npm run test:concurrency` |
-| Đầu-cuối (Playwright) | `tests/e2e/` | 14 tệp, 174 test | `npm run test:e2e` |
+| Đầu-cuối (Playwright) | `tests/e2e/` | 14 tệp, 176 test | `npm run test:e2e` |
 | Hàm thuần của app di động | `apps/mobile/src/**/*.test.ts` | 11 tệp, 40 test | `npm test -w @smart-clinic/mobile` |
 | Kiểm kiểu Edge Function (Deno) | `supabase/functions/` | 1 function | `npm run check:functions` |
 | Kiểm kiểu TypeScript | toàn kho | | `npm run typecheck` |
@@ -82,7 +82,7 @@ npm run test:e2e -- share.spec.ts
 | `appointments.spec.ts` | 8 | Bệnh nhân xem danh sách và phiếu khám, hủy khi còn hơn/trong vòng 2 giờ, gõ thẳng đường dẫn phiếu của hồ sơ người khác; đặt lịch đầu-cuối, đặt trùng bác sĩ trong ngày, slot vừa hết chỗ, ghi chú quá dài |
 | `reception.spec.ts` | 8 | Check-in bằng mã: đúng có số thứ tự, mã sai, mã của ngày khác, check-in hai lần; hủy tại quầy kèm lý do; đặt hộ cho hồ sơ sẵn có; tạo hồ sơ vãng lai rồi đặt (kiểm `owner_user_id` rỗng); bệnh nhân gõ thẳng `/reception` bị đẩy về cổng của mình |
 | `doctor-queue.spec.ts` | 5 | Bác sĩ chỉ thấy bệnh nhân của mình; đi hết máy trạng thái gọi vào khám → xét nghiệm → gọi lại → hoàn tất; chưa có hồ sơ bác sĩ thì thấy câu nhắc; màn hình phòng chờ hiện số đang gọi, không hiện tên bệnh nhân |
-| `portal.spec.ts` | 14 | Đi lại trong các cổng; nền sáng, tối theo máy; không cuộn ngang ở 375; tải lại định kỳ không đóng hộp hủy, không mất chữ đang gõ; hai bác sĩ trùng tên; trang gia đình hiện lịch gần nhất và không ghi nhật ký đọc; phiếu khám ở 375×812; đặt lịch: thiếu giờ, giờ hoặc ngày vừa hết chỗ, chỉ dùng bàn phím |
+| `portal.spec.ts` | 16 | Đi lại trong các cổng; nền sáng, tối theo máy; không cuộn ngang ở 375; tải lại định kỳ không đóng hộp hủy, không mất chữ đang gõ; hai bác sĩ trùng tên; trang gia đình hiện lịch gần nhất và không ghi nhật ký đọc; phiếu khám ở 375×812; đặt lịch: thiếu giờ, giờ hoặc ngày vừa hết chỗ, bác sĩ vừa báo nghỉ, chỉ dùng bàn phím |
 
 Đặt lịch trong kịch bản dùng `chooseSlot` (`support/actions.ts`) để chọn ngày và giờ, rồi mới bấm "Đặt lịch".
 

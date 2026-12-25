@@ -312,6 +312,33 @@ test('ngay vua het gio cuoi thi bao da chuyen sang ngay khac', async ({ page }) 
   expect(appointmentsOf(doctorId)).toHaveLength(1);
 });
 
+for (const role of ['benh nhan', 'le tan'] as const) {
+  test(`bac si vua bao nghi thi ngay do bien mat khoi bieu mau cua ${role}`, async ({ page }) => {
+    test.setTimeout(90_000);
+    const { patient, doctorId } = await openBooking(page, 5);
+    if (role === 'le tan') {
+      const [{ id: profileId }] = readDatabase(`select id from public.family_profiles where owner_user_id = '${patient.id}'`);
+      const { search } = new URL(page.url());
+      await page.getByRole('button', { name: 'Đăng xuất' }).click();
+      await expect(page).toHaveURL(/\/login/);
+      await login(page, await staff('receptionist'), '/reception');
+      await page.goto(`/reception/book${search}&profile=${profileId}`);
+      await page.waitForLoadState('networkidle');
+    }
+    await field(page, 'Hồ sơ đặt khám').selectOption({ index: 1 });
+    const [date] = (await chooseSlot(page)).split('|') as [string];
+    writeDatabase(
+      `insert into public.doctor_schedule_exceptions (doctor_id, exception_date, reason) values ('${doctorId}', '${date}', 'Hop dot xuat')`,
+    );
+
+    await bookButton(page).click();
+    await expect(page.getByRole('alert').filter({ hasText: 'Bác sĩ nghỉ vào ngày này.' })).toBeVisible();
+    await expect(page.locator(`input[name="day"][value="${date}"]`).filter({ visible: true })).toHaveCount(0);
+    await expect(page.locator('input[name="slot"]:checked').filter({ visible: true })).toHaveCount(0);
+    expect(appointmentsOf(doctorId)).toHaveLength(0);
+  });
+}
+
 async function tabTo(page: Page, target: ReturnType<Page['locator']>) {
   for (let step = 0; step < 60; step++) {
     if (await target.evaluate((element) => element === document.activeElement)) return;

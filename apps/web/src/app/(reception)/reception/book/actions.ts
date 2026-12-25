@@ -89,7 +89,7 @@ export async function bookForPatientAction(
     });
   } catch (error) {
     const message = (error as { message?: unknown } | null)?.message;
-    if (message === "SLOT_FULL") revalidatePath("/reception/book");
+    if (String(message).startsWith("SLOT_")) revalidatePath("/reception/book");
     return { message: errorMessage(error), errors: {}, values };
   }
 

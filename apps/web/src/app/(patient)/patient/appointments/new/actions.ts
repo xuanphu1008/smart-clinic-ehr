@@ -43,7 +43,7 @@ export async function bookAppointmentAction(
     appointmentId = await fetchAppointmentIdByBookingCode(supabase, bookingCode);
   } catch (error) {
     const message = (error as { message?: unknown } | null)?.message;
-    if (message === "SLOT_FULL") {
+    if (String(message).startsWith("SLOT_")) {
       revalidatePath("/patient/appointments/new");
     }
     return { message: errorMessage(error), errors: {}, values };
