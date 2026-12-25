@@ -1,7 +1,7 @@
 # Kế hoạch: Phase 6 – Khám bệnh, chỉ định, kê đơn, ký bệnh án (6A tầng dữ liệu, 6B màn hình bác sĩ)
 
 - **Ngày**: 2026-12-24
-- **Trạng thái**: đã duyệt (2026-12-24). Duyệt 1 đạt (2026-12-24). **6A xong, Duyệt 2 đạt, đã gộp vào `main`, đã push (2026-12-25)**. 6B trên nhánh `feat/phase-6b-kham-benh-giao-dien`: xong Bước B2, B3 (2026-12-25); Duyệt 3 đạt khi người dùng cho làm B3 (2026-12-25). Kế tiếp B4
+- **Trạng thái**: đã duyệt (2026-12-24). Duyệt 1 đạt (2026-12-24). **6A xong, Duyệt 2 đạt, đã gộp vào `main`, đã push (2026-12-25)**. 6B trên nhánh `feat/phase-6b-kham-benh-giao-dien`: xong Bước B2, B3, B4 (2026-12-25); Duyệt 3 đạt khi người dùng cho làm B3 (2026-12-25). Kế tiếp B5, sau khi chốt mục 31, 32
 - **Liên quan**: SRS 2.4 (FR-03.1 đến FR-03.4, AI-04 phần A), `docs/01-requirements/flows/03-kham-benh-ke-don.md`, luồng 2 mục 4, luồng 4 mục 3, `docs/02-architecture/database-design.md` mục 3.8 đến 3.16, 4.8, 4.9, 4.11, 5; ADR-0002; `docs/90-decisions-pending.md` mục 14, 24
 - **Nhánh khi làm**: `feat/phase-6a-kham-benh-du-lieu`, rồi `feat/phase-6b-kham-benh-giao-dien`, cắt từ `main`
 
@@ -176,9 +176,16 @@ Chọn dịch vụ, bấm một lần là gửi chỉ định và chuyển xét 
 - Giá trị là chữ ở chỉ số có khoảng tham chiếu (ví dụ ">400") vẫn lưu được, trang ghi rõ là chưa so được.
 - Gỡ hay thay tệp chỉ bỏ đường dẫn trong kết quả; tệp cũ còn trong kho, vì chưa có quyền xóa.
 
-### Bước B4. Kê đơn
+### Bước B4. Kê đơn (xong 2026-12-25)
 **Tệp**: `encounters/[appointmentId]/prescription-*.tsx`, action tương ứng.
 Thêm, sửa, xóa dòng thuốc; gợi ý giờ uống theo số lần; tổng số lượng tính sẵn, sửa được; cảnh báo hiện lại sau mỗi thay đổi, `HIGH` nổi bật bằng chữ và biểu tượng, không chỉ bằng màu.
+
+**Ghi chú khi làm B4**
+- Cảnh báo kiểm lại khi danh sách thuốc đổi, khi ghi hoặc xóa dị ứng, bệnh nền, và khi lưu chẩn đoán (chẩn đoán của ca cũng được đối chiếu với thuốc). Kiểm không được thì nói rõ "không có nghĩa là đơn an toàn" và có nút kiểm lại.
+- Liều, số lần, số ngày của thuốc mới để trống, bác sĩ phải nhập. Đặc tả chỉ có giờ gợi ý cho 1 đến 4 lần; 5 và 6 lần kế hoạch này tự chọn: 06, 10, 14, 18, 22 giờ, và thêm 02 giờ cho 6 lần. Người dùng có thể đổi ở `SUGGESTED_TIME_SLOTS`.
+- Tổng số lượng tự tính theo liều; sửa tay thì giữ số đã sửa và hiện "Tính sẵn" bên cạnh nếu hai số khác nhau.
+- Thuốc trong đơn nháp mà danh mục đã ngừng dùng: ghi rõ, không đem kiểm an toàn, phải bỏ mới lưu được.
+- `high_signature` chưa đọc ở giao diện; B5 dùng tới thì thêm. Lưu nháp không ghi thêm dòng `READ`.
 
 ### Bước B5. Ký, kết thúc giữa chừng, thay đơn, đóng đường cũ
 **Tệp**: `encounters/[appointmentId]/sign-*.tsx`; `doctor/queue-actions.tsx`, `doctor/actions.ts`; `packages/shared/src/appointments.ts`; migration `encounter_gate`; `16_appointments_rpc_test.sql`.

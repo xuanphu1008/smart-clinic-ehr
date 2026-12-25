@@ -2,6 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { Constants, type Database } from './database.types';
 import { type AllergyInput, conditionSchema, HEIGHT_MESSAGE, measureSchema, WEIGHT_MESSAGE } from './health';
+import { draftPrescriptionShape } from './prescriptions';
 
 type Client = SupabaseClient<Database>;
 
@@ -70,6 +71,7 @@ const encounterShape = z.object({
     signed_at: text,
   }),
   lab_orders: z.array(labOrder),
+  prescription: draftPrescriptionShape.nullable(),
 });
 
 const summaryShape = z.object({

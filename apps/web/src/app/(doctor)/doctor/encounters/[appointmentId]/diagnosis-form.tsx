@@ -11,8 +11,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useFieldIds } from "@/components/use-field-ids";
-import { type DiagnosisValues, saveDiagnosisAction, searchIcd10Action } from "./actions";
+import { type DiagnosisValues, saveDiagnosisAction, type SaveState, searchIcd10Action } from "./actions";
 import { describeCode, PickedCode } from "./picked-code";
+import { useSafetyRefresh } from "./safety-refresh";
 import { SaveBar, useUnsaved } from "./save-bar";
 
 type Props = {
@@ -34,12 +35,15 @@ export function DiagnosisForm(props: Props) {
 }
 
 function DiagnosisFields({ appointmentId, visitDate, initial, initialPrimary, initialSecondary }: Props) {
-  const [state, formAction] = useActionState(saveDiagnosisAction, {
-    message: "",
-    errors: {},
-    values: { ...initial, icd10Code: "", secondaryIcd10Codes: [] },
-    saved: false,
-  });
+  const { refreshSafety } = useSafetyRefresh();
+  const [state, formAction] = useActionState(
+    async (previous: SaveState<DiagnosisValues>, formData: FormData) => {
+      const next = await saveDiagnosisAction(previous, formData);
+      if (next.saved) refreshSafety();
+      return next;
+    },
+    { message: "", errors: {}, values: { ...initial, icd10Code: "", secondaryIcd10Codes: [] }, saved: false },
+  );
   const [primary, setPrimary] = useState(initialPrimary);
   const [secondary, setSecondary] = useState(initialSecondary);
   const { values } = state;

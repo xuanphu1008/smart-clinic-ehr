@@ -3,6 +3,7 @@
 import {
   allergySchema,
   cancelLabOrder,
+  checkPrescriptionSafety,
   deleteDoctorHealthEntry,
   diagnosisSchema,
   doctorConditionSchema,
@@ -12,11 +13,17 @@ import {
   labFileError,
   labMetricSchema,
   orderLabTests,
+  type PrescriptionItemInput,
+  prescriptionItemSchema,
+  type PrescriptionSafety,
   recordDoctorAllergy,
   recordDoctorCondition,
   recordLabResult,
   saveDiagnosis,
+  savePrescriptionDraft,
   saveVitalSigns,
+  type DrugMatch,
+  searchDrugs,
   searchIcd10Codes,
   uploadLabFile,
   vitalSignsSchema,
@@ -270,4 +277,37 @@ export async function cancelLabOrderAction(
   }
   revalidatePath(`/doctor/encounters/${appointmentId}`);
   return { message: "" };
+}
+
+export async function searchDrugsAction(query: string): Promise<DrugMatch[]> {
+  await requireRole("doctor");
+  return searchDrugs(await createClient(), String(query).slice(0, 100));
+}
+
+export async function checkPrescriptionAction(appointmentId: string, drugIds: string[]): Promise<PrescriptionSafety> {
+  await requireRole("doctor");
+  return checkPrescriptionSafety(await createClient(), appointmentId, drugIds);
+}
+
+export async function savePrescriptionAction(
+  _previous: SaveState<Record<string, string>>,
+  appointmentId: string,
+  items: PrescriptionItemInput[],
+): Promise<SaveState<Record<string, string>>> {
+  await requireRole("doctor");
+  const errors: Record<string, string> = {};
+  const valid = items.flatMap((item) => {
+    const parsed = prescriptionItemSchema.safeParse(item);
+    if (parsed.success) return [parsed.data];
+    for (const { path, message } of parsed.error.issues) errors[`${String(path[0])}:${item.drugId}`] ??= message;
+    return [];
+  });
+  if (valid.length < items.length) return { message: INVALID, errors, values: {}, saved: false };
+
+  try {
+    await savePrescriptionDraft(await createClient(), appointmentId, valid);
+  } catch (error) {
+    return { message: errorMessage(error), errors: {}, values: {}, saved: false };
+  }
+  return { message: "", errors: {}, values: {}, saved: true };
 }

@@ -121,6 +121,15 @@ export {
   saveHealthInfo,
 } from './health';
 export type { Allergy, AllergyInput, Condition, ConditionInput, HealthInfoInput, ProfileHealth } from './health';
+export {
+  checkPrescriptionSafety,
+  prescriptionItemSchema,
+  savePrescriptionDraft,
+  searchDrugs,
+  SUGGESTED_TIME_SLOTS,
+  suggestedTotal,
+} from './prescriptions';
+export type { DraftItem, DrugMatch, PrescriptionItemInput, PrescriptionSafety } from './prescriptions';
 export { fetchInvitations, fetchMembers, inviteMember, respondInvitation, revokeMember } from './members';
 export type { Invitation, Member } from './members';
 export {
@@ -128,6 +137,8 @@ export {
   BLOOD_TYPE_LABELS,
   DAY_OF_WEEK_LABELS,
   LAB_STATUS_LABELS,
+  MEAL_RELATION_LABELS,
+  WARNING_SEVERITY_LABELS,
   GENDER_LABELS,
   RELATIONSHIP_LABELS,
   SEVERITY_LABELS,

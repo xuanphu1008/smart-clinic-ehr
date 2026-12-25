@@ -396,3 +396,177 @@ test('huy chi dinh bat buoc co ly do, huy roi thi chi dinh lai duoc', async ({ p
   await orderTests(page, ['HbA1c']);
   await expect(labs.getByText('Chờ kết quả')).toHaveCount(1);
 });
+
+const draftOf = (profileId: string) =>
+  readDatabase(
+    `select i.drug_name_raw as drug, i.dose_quantity::float8 as dose, i.dose_unit as unit, i.time_slots::text as slots,
+       i.meal_relation as meal, i.duration_days as days, i.total_quantity::float8 as total, i.notes, p.status
+     from public.prescriptions p join public.prescription_items i on i.prescription_id = p.id
+     where p.profile_id = '${profileId}' order by i.position`,
+  );
+
+async function addDrug(page: Page, query: string, name: RegExp) {
+  const panel = region(page, 'Đơn thuốc');
+  await page.getByRole('combobox', { name: 'Thêm thuốc' }).fill(query);
+  await panel.getByRole('option', { name }).click();
+  return panel;
+}
+
+const drugRow = (page: Page, name: string) => page.getByRole('group', { name, exact: true }).filter({ visible: true });
+
+async function fillDrug(page: Page, name: string, dose: string, times: string, days: string) {
+  const row = drugRow(page, name);
+  await row.getByLabel('Liều mỗi lần').fill(dose);
+  await row.getByLabel('Số lần mỗi ngày').selectOption(times);
+  await row.getByLabel('Số ngày dùng').fill(days);
+  return row;
+}
+
+const warningsIn = (page: Page) => region(page, 'Cảnh báo an toàn thuốc').getByRole('listitem');
+
+test('ke don: goi y gio uong, tong so luong tinh san va sua duoc, sai thi giu chu, luu nhap roi mo lai van con', async ({ page }) => {
+  const { account, profileId } = await setUp();
+  await openVisit(page, account);
+
+  const panel = await addDrug(page, 'loratadine', /Clarityne 10 mg/);
+  const row = drugRow(page, 'Clarityne 10 mg');
+  await expect(row.getByLabel('Liều mỗi lần')).toBeFocused();
+  await expect(row.getByLabel('Đơn vị')).toHaveValue('viên');
+  await panel.getByRole('button', { name: 'Lưu đơn nháp' }).click();
+  await expect(row).toContainText('Liều là số lớn hơn 0');
+  await expect(row).toContainText('Chọn số lần mỗi ngày.');
+  await expect(row).toContainText('Số ngày từ 1 đến 180');
+  expect(draftOf(profileId)).toEqual([]);
+
+  await fillDrug(page, 'Clarityne 10 mg', '0,1', '3', '10');
+  await expect(row.getByLabel('Giờ dùng lần 1')).toHaveValue('08:00');
+  await expect(row.getByLabel('Giờ dùng lần 2')).toHaveValue('13:00');
+  await expect(row.getByLabel('Giờ dùng lần 3')).toHaveValue('20:00');
+  await expect(row.getByLabel('Tổng số lượng')).toHaveValue('3');
+  await row.getByLabel('Liều mỗi lần').fill('1,5');
+  await expect(row.getByLabel('Tổng số lượng')).toHaveValue('45');
+
+  await row.getByLabel('Giờ dùng lần 2').fill('08:00');
+  await panel.getByRole('button', { name: 'Lưu đơn nháp' }).click();
+  await expect(row).toContainText('Các giờ dùng phải khác nhau.');
+  await expect(row.getByLabel('Liều mỗi lần')).toHaveValue('1,5');
+  await expect(row.getByLabel('Số lần mỗi ngày')).toHaveValue('3');
+  await row.getByLabel('Giờ dùng lần 2').fill('14:30');
+  await row.getByLabel('Tổng số lượng').fill('50');
+  await expect(row).toContainText('Tính sẵn: 45');
+  await row.getByLabel('Bữa ăn').selectOption('AFTER_MEAL');
+  await row.getByLabel('Ghi chú').fill('Uong nhieu nuoc');
+  await expect(panel).toContainText('Có thay đổi chưa lưu.');
+  await panel.getByRole('button', { name: 'Lưu đơn nháp' }).click();
+  await expect(panel).toContainText('Đã lưu.');
+  expect(draftOf(profileId)).toEqual([
+    {
+      drug: 'Clarityne 10 mg', dose: 1.5, unit: 'viên', slots: '{08:00:00,14:30:00,20:00:00}', meal: 'AFTER_MEAL',
+      days: 10, total: 50, notes: 'Uong nhieu nuoc', status: 'DRAFT',
+    },
+  ]);
+
+  await page.reload();
+  await expect(row.getByLabel('Liều mỗi lần')).toHaveValue('1,5');
+  await expect(row.getByLabel('Giờ dùng lần 2')).toHaveValue('14:30');
+  await expect(row.getByLabel('Tổng số lượng')).toHaveValue('50');
+  await expect(row.getByLabel('Bữa ăn')).toHaveValue('AFTER_MEAL');
+  await row.getByRole('button', { name: 'Dùng số tính sẵn' }).click();
+  await expect(row.getByLabel('Tổng số lượng')).toHaveValue('45');
+
+  await page.getByRole('combobox', { name: 'Thêm thuốc' }).fill('Clarityne');
+  await expect(panel.getByRole('option', { name: /Clarityne/ })).toHaveAttribute('aria-disabled', 'true');
+  await page.getByRole('combobox', { name: 'Thêm thuốc' }).fill('');
+  await row.getByRole('button', { name: 'Bỏ Clarityne 10 mg' }).click();
+  await expect(row).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Lưu đơn nháp' }).click();
+  await expect(panel).toContainText('Đã lưu.');
+  expect(readDatabase(`select id from public.prescriptions where profile_id = '${profileId}'`)).toEqual([]);
+});
+
+test('canh bao hien lai sau moi thay doi: di ung, tuong tac, chan doan vua luu, va khong bao gio noi don la an toan', async ({ page }) => {
+  test.slow();
+  const { account, profileId } = await setUp();
+  declareAllergies(profileId);
+  await openVisit(page, account);
+  const safety = region(page, 'Cảnh báo an toàn thuốc');
+
+  await addDrug(page, 'loratadine', /Clarityne 10 mg/);
+  await expect(safety).toContainText('Không thấy cảnh báo nào trong dữ liệu hiện có');
+  await expect(safety).toContainText('Chưa đối chiếu được dị ứng "Tom cua"');
+
+  await addDrug(page, 'augmentin', /Augmentin/);
+  await expect(warningsIn(page).filter({ hasText: 'Dị ứng' }).filter({ hasText: 'Mức cao' })).toContainText('amoxicillin');
+  await expect(safety).not.toContainText('Không thấy cảnh báo nào');
+  await expect(safety).toContainText('Chưa có dữ liệu tương tác');
+
+  await drugRow(page, 'Augmentin 500 mg/125 mg').getByRole('button', { name: /^Bỏ/ }).click();
+  await expect(safety).toContainText('Không thấy cảnh báo nào trong dữ liệu hiện có');
+
+  await addDrug(page, 'aspirin', /Aspirin 81 mg/);
+  await addDrug(page, 'mobic', /Mobic/);
+  await expect(warningsIn(page).filter({ hasText: 'Tương tác' }).filter({ hasText: 'Mức vừa' })).toContainText('Mobic 7,5 mg');
+  await expect(warningsIn(page).filter({ hasText: 'Mức cao' })).toHaveCount(0);
+
+  const diagnosis = region(page, 'Khám và chẩn đoán');
+  await page.getByRole('combobox', { name: 'Chẩn đoán chính' }).fill('K25.9');
+  await diagnosis.getByRole('option', { name: /K25\.9/ }).click();
+  await diagnosis.getByRole('button', { name: 'Lưu chẩn đoán' }).click();
+  await expect(warningsIn(page).filter({ hasText: 'Loét dạ dày' }).filter({ hasText: 'Mức cao' })).toHaveCount(2);
+  await expect(drugRow(page, 'Mobic 7,5 mg')).toBeVisible();
+
+  await page.context().setOffline(true);
+  await drugRow(page, 'Mobic 7,5 mg').getByRole('button', { name: /^Bỏ/ }).click();
+  await expect(safety).toContainText('Chưa kiểm tra được');
+  await expect(safety).not.toContainText('Không thấy cảnh báo nào');
+  await page.context().setOffline(false);
+  await safety.getByRole('button', { name: 'Kiểm tra lại' }).click();
+  await expect(warningsIn(page).filter({ hasText: 'Loét dạ dày' })).toHaveCount(1);
+
+  const allergies = region(page, 'Dị ứng');
+  await allergies.getByRole('button', { name: 'Thêm dị ứng' }).click();
+  await allergies.getByRole('combobox', { name: 'Hoạt chất' }).selectOption({ label: 'acetylsalicylic acid' });
+  await allergies.getByRole('button', { name: 'Lưu dị ứng' }).click();
+  await expect(warningsIn(page).filter({ hasText: 'Người bệnh dị ứng "acetylsalicylic acid"' })).toContainText('Mức cao');
+  await expect(drugRow(page, 'Aspirin 81 mg')).toBeVisible();
+});
+
+test('thuoc cua don khac con hieu luc duoc doi chieu, thuoc da ngung dung phai bo moi luu duoc', async ({ page }) => {
+  const { account, profileId, bookingCode } = await setUp();
+  writeDatabase(
+    `with p as (
+       insert into public.prescriptions (profile_id, source_type, status, start_date, end_date)
+       select '${profileId}', 'OCR_EXTERNAL', 'ACTIVE', current_date - 1, current_date + 10 returning id
+     )
+     insert into public.prescription_items (prescription_id, position, drug_id, drug_name_raw, dose_quantity, dose_unit, frequency_per_day, time_slots, duration_days, total_quantity)
+     select p.id, 1, d.id, 'Panadol 500 mg', 1, 'viên', 1, '{08:00}', 11, 11 from p, public.drugs d where d.brand_name = 'Panadol'`,
+  );
+  await openVisit(page, account);
+  const panel = await addDrug(page, 'efferalgan', /Efferalgan/);
+  await expect(warningsIn(page).filter({ hasText: 'Trùng hoạt chất' })).toContainText('Panadol 500 mg (đang dùng theo đơn khác)');
+  await fillDrug(page, 'Efferalgan 500 mg', '1', '2', '3');
+  await panel.getByRole('button', { name: 'Lưu đơn nháp' }).click();
+  await expect(panel).toContainText('Đã lưu.');
+
+  const brand = `Thuoc Cu ${randomCode()}`;
+  writeDatabase(
+    `with d as (
+       insert into public.drugs (brand_name, strength, unit, dosage_form, route, is_active)
+       values ('${brand}', '1 mg', 'viên', 'viên nén', 'uống', false) returning id
+     )
+     insert into public.prescription_items (prescription_id, position, drug_id, drug_name_raw, dose_quantity, dose_unit, frequency_per_day, time_slots, duration_days, total_quantity)
+     select p.id, 2, d.id, '${brand} 1 mg', 1, 'viên', 1, '{08:00}', 3, 3
+     from d, public.prescriptions p join public.medical_records m on m.id = p.medical_record_id
+     where m.appointment_id = '${appointmentIdOf(bookingCode)}'`,
+  );
+  await page.reload();
+  const old = drugRow(page, `${brand} 1 mg`);
+  await expect(old).toContainText('Thuốc này đã ngừng dùng');
+  await expect(warningsIn(page).filter({ hasText: 'Trùng hoạt chất' })).toBeVisible();
+  await panel.getByRole('button', { name: 'Lưu đơn nháp' }).click();
+  await expect(panel).toContainText('Có thuốc không còn trong danh mục');
+  await old.getByRole('button', { name: /^Bỏ/ }).click();
+  await panel.getByRole('button', { name: 'Lưu đơn nháp' }).click();
+  await expect(panel).toContainText('Đã lưu.');
+  expect(draftOf(profileId).filter(({ status }: { status: string }) => status === 'DRAFT')).toHaveLength(1);
+});
