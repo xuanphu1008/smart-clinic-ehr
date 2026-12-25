@@ -43,20 +43,12 @@ import type { AllergyValues } from "@/components/allergy-inputs";
 import { requireRole } from "@/lib/auth";
 import { badInputErrors, fieldErrors, type FormState, INVALID } from "@/lib/form";
 import { createClient } from "@/lib/supabase/server";
+import type { VitalName } from "@/lib/vital-fields";
 import { type LabValues, labValues } from "./lab-values";
 
 export type SaveState<V> = FormState<V> & { saved: boolean };
 
-export type VitalValues = {
-  pulse: string;
-  systolic: string;
-  diastolic: string;
-  temperature: string;
-  respiratoryRate: string;
-  spo2: string;
-  weightKg: string;
-  heightCm: string;
-};
+export type VitalValues = Record<VitalName, string>;
 export type DiagnosisValues = {
   subjectiveSymptoms: string;
   objectiveFindings: string;

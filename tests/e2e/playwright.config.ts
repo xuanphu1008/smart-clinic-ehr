@@ -18,6 +18,7 @@ export default defineConfig({
     env: {
       NEXT_PUBLIC_SUPABASE_URL: apiUrl,
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishableKey,
+      SITE_URL: 'http://localhost:3000',
       NEXT_TELEMETRY_DISABLED: '1',
     },
   },

@@ -85,7 +85,7 @@ async function createUnconfirmedPatient(): Promise<string> {
       date_of_birth: '1990-01-01',
       gender: 'MALE',
       consent_health_data: true,
-      policy_version: '2026-12.3',
+      policy_version: '2026-12.4',
     },
   });
   return email;
@@ -519,7 +519,7 @@ test('tên và email dài không làm tràn hộp thoại ở màn hình điện
     email: longEmail,
     password: randomPassword(),
     email_confirm: true,
-    user_metadata: { full_name: 'Ai Đó', date_of_birth: '1990-01-01', gender: 'MALE', consent_health_data: true, policy_version: '2026-12.3' },
+    user_metadata: { full_name: 'Ai Đó', date_of_birth: '1990-01-01', gender: 'MALE', consent_health_data: true, policy_version: '2026-12.4' },
   });
   const linked = await createPatient();
   await setName(linked.id, longName);

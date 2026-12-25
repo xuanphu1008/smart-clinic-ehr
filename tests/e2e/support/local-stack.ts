@@ -86,7 +86,7 @@ export async function createPatient(): Promise<Account & { id: string }> {
       date_of_birth: '1990-01-01',
       gender: 'MALE',
       consent_health_data: true,
-      policy_version: '2026-12.3',
+      policy_version: '2026-12.4',
     },
   });
   return { email, password, id };
@@ -201,7 +201,7 @@ export async function signUpDirect({ email, password }: Account) {
       date_of_birth: '1990-01-01',
       gender: 'MALE',
       consent_health_data: true,
-      policy_version: '2026-12.3',
+      policy_version: '2026-12.4',
     },
   });
   if (!response.ok) {

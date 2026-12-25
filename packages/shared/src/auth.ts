@@ -15,7 +15,7 @@ export const loginSchema: z.ZodType<{ email: string; password: string }> = z.obj
   password: z.string().min(1),
 });
 
-export const POLICY_VERSION = '2026-12.3';
+export const POLICY_VERSION = '2026-12.4';
 
 export type RegisterInput = {
   fullName: string;

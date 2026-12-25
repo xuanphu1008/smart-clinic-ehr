@@ -2,6 +2,7 @@
 
 import { useActionState, useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
+import { PrescriptionItems } from "@/components/prescription-items";
 import { SubmitButton } from "@/components/submit-button";
 import {
   AlertDialog,
@@ -22,7 +23,6 @@ import { keepOnFailure } from "@/lib/keep-on-failure";
 import { QueueActionForm } from "../../queue-actions";
 import { callBackAction, endVisitAction, reviewSigningAction, signEncounterAction, type SigningReview } from "./actions";
 import { useEncounterState } from "./encounter-state";
-import { PrescriptionItems } from "./prescription-items";
 import { hasHighWarning, SafetyReport } from "./prescription-safety";
 
 export function ClosedNotice({ children }: { children: React.ReactNode }) {

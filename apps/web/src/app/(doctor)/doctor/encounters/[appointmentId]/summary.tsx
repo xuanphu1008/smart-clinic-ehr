@@ -8,8 +8,9 @@ import {
 import { TriangleAlertIcon } from "lucide-react";
 import { Row } from "@/components/detail-row";
 import { RemovalHeading } from "@/components/focus-on-removal";
+import { MedicationList } from "@/components/medication-list";
+import { Panel } from "@/components/panel";
 import { Badge } from "@/components/ui/badge";
-import { Card, CardContent } from "@/components/ui/card";
 import { formatDate } from "@/lib/format";
 import { AddAllergy, AddCondition, DeleteEntryButton } from "./entry-forms";
 
@@ -22,22 +23,6 @@ export const healthKeyOf = ({ allergies, conditions }: Health) =>
 const UNDECLARED = "Chưa khai báo";
 const SEVERITY_ORDER = ["SEVERE", "MODERATE", null, "MILD"];
 const SEVERITY_TONES = { SEVERE: "destructive", MODERATE: "warning", MILD: "neutral" } as const;
-
-export function Panel({
-  title,
-  className,
-  children,
-}: {
-  title: string;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <Card role="region" aria-label={title} className={className}>
-      <CardContent className="flex flex-col gap-4">{children}</CardContent>
-    </Card>
-  );
-}
 
 function AllergyItem({
   allergy,
@@ -161,25 +146,7 @@ export function MedicationPanel({ medications }: { medications: PatientSummary["
       {medications.length === 0 ? (
         <p>Không có đơn nào còn hiệu lực trong hệ thống.</p>
       ) : (
-        <ul className="flex flex-col divide-y">
-          {medications.map((item, index) => (
-            <li key={index} className="flex flex-col gap-1 py-3 first:pt-0 last:pb-0">
-              <span className="font-medium [overflow-wrap:anywhere]">{item.drug_name}</span>
-              <span className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
-                {[
-                  item.dose_quantity === null
-                    ? item.dosage_per_time
-                    : `${formatDecimal(item.dose_quantity)} ${item.dose_unit ?? ""}`.trim(),
-                  item.time_slots.join(", "),
-                  item.end_date && `đến ${formatDate(item.end_date)}`,
-                  item.doctor_name,
-                ]
-                  .filter(Boolean)
-                  .join(" · ")}
-              </span>
-            </li>
-          ))}
-        </ul>
+        <MedicationList medications={medications} />
       )}
     </Panel>
   );

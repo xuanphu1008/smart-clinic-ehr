@@ -14,6 +14,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { Panel } from "@/components/panel";
 import { StatusBadge } from "@/components/status-badge";
 import { requireRole } from "@/lib/auth";
 import { ageLabel, formatDate, formatTime } from "@/lib/format";
@@ -31,7 +32,6 @@ import {
   HistoryPanel,
   MeasurePanel,
   MedicationPanel,
-  Panel,
 } from "./summary";
 import { VitalsForm } from "./vitals-form";
 

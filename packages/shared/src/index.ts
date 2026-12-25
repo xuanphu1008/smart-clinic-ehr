@@ -149,6 +149,7 @@ export {
   RELATIONSHIP_LABELS,
   SEVERITY_LABELS,
 } from './labels';
+export { doseInstruction, medicationSummary, metricReference, VITAL_SIGN_LABELS, vitalSignRows } from './visit-text';
 export { exportPrescription, fetchMedicalTimeline, fetchVisitResult } from './results';
 export type { MedicalTimeline, PrescriptionDocument, VisitResult } from './results';
 export {
