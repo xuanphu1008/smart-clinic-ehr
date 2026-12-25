@@ -5,9 +5,10 @@
 **Tên đề tài:** Xây dựng hệ thống đặt khám thông minh và quản lý hồ sơ sức khỏe điện tử đa nền tảng tích hợp trí tuệ nhân tạo  
 **Đơn vị thực hiện:** Khoa Công nghệ Thông tin - Trường Đại học Tài nguyên và Môi trường Hà Nội (HUNRE)  
 **Thời gian thực hiện:** Tháng 11/2026 – Tháng 02/2027  
-**Phiên bản tài liệu:** 2.4 (2026-12-24, **đã chốt**; thay đổi sau này phải qua kế hoạch được duyệt và ghi lịch sử)
+**Phiên bản tài liệu:** 2.5 (2026-12-25, **đã chốt**; thay đổi sau này phải qua kế hoạch được duyệt và ghi lịch sử)
 
 > **Lịch sử thay đổi**
+> - 2.5 (2026-12-25): theo kế hoạch Phase 6 đã duyệt và quyết định mục 24, 31, 32: ký bệnh án là đường hoàn tất ca duy nhất; bệnh nhân bỏ về giữa chừng; bác sĩ ghi dị ứng, bệnh nền; kê đơn trong 24 giờ sau ký khi ca không còn đơn hiệu lực; quản trị viên hủy ca dở của bác sĩ bị khóa tài khoản. AI-04 phần A: cảnh báo `HIGH` thiếu lý do thì chặn **ký**, không chặn lưu nháp (sửa cho khớp luồng 3); thêm cảnh báo dị ứng cùng nhóm ATC và ghi rõ mức của trùng hoạt chất.
 > - 2.4 (2026-12-24): theo kế hoạch Cài đặt và chế độ tối đã duyệt (Bước 6): thêm FR-01.6 (yêu cầu xóa tài khoản) và bảng số 31 `account_deletion_requests`.
 > - 2.3 (2026-12-24): theo kế hoạch Cài đặt và chế độ tối đã duyệt: thêm FR-01.5 (cài đặt và bảo vệ ứng dụng di động) và FR-02.4 (nhắc lịch khám trên máy).
 > - 2.2 (2026-12-13): theo kế hoạch Phase 3 đã duyệt (quyết định M14): FR-01.1 ghi đăng ký bằng email (bỏ "số điện thoại").
@@ -53,7 +54,7 @@ Hệ thống tổ chức theo mô hình **Monorepo**, tách biệt rõ ràng gi�
    - **Row Level Security (RLS) & RBAC:** Phân quyền truy cập dữ liệu trực tiếp ở tầng cơ sở dữ liệu theo vai trò và quyền sở hữu hồ sơ.
    - **Supabase Realtime:** Đồng bộ trạng thái hàng đợi khám bệnh, số thứ tự phòng khám và thông báo kết quả xét nghiệm theo thời gian thực.
    - **Supabase Storage:** Lưu trữ có phân quyền hình ảnh đơn thuốc, phiếu xét nghiệm, kết quả chẩn đoán hình ảnh và file PDF xuất ra.
-   - **Hàm PostgreSQL gọi qua RPC (ADR-0002):** chứa nghiệp vụ lõi trên dữ liệu: đặt lịch chống trùng slot, chuyển trạng thái hàng đợi, lưu đơn thuốc và tự động sinh `medication_logs`, kiểm tra an toàn đơn thuốc (trùng hoạt chất, `drug_interactions`, dị ứng/bệnh nền). Web và app gọi chung các hàm này.
+   - **Hàm PostgreSQL gọi qua RPC (ADR-0002):** chứa nghiệp vụ lõi trên dữ liệu: đặt lịch chống trùng slot, chuyển trạng thái hàng đợi, ký đơn thuốc và tự động sinh `medication_logs`, kiểm tra an toàn đơn thuốc (trùng hoạt chất, `drug_interactions`, dị ứng/bệnh nền). Web và app gọi chung các hàm này.
    - **Supabase Edge Functions:** tác vụ gọi ra ngoài cần cron hoặc webhook (ví dụ gửi thông báo đẩy). Không xử lý HTTP trong PL/pgSQL.
 4. **Dịch vụ Trí tuệ nhân tạo (`services/ai/` - Python Microservice):**
    - Công nghệ: **Python 3.10+, FastAPI, Pydantic v2**, Uvicorn.
@@ -69,8 +70,8 @@ Hệ thống tổ chức theo mô hình **Monorepo**, tách biệt rõ ràng gi�
 | :--- | :--- | :--- |
 | **Bệnh nhân (`patient`)** | Mobile App (React Native/Expo) & Web (`apps/web`, route group `(patient)`) | Chỉ được xem, tạo và cập nhật dữ liệu của chính mình và các hồ sơ thành viên gia đình thuộc quyền quản lý (`owner_user_id = auth.uid()`). Không được sửa dữ liệu chuyên môn do bác sĩ đã ký duyệt. |
 | **Lễ tân (`receptionist`)** | Web (`apps/web`, route group `(reception)`) | Xem danh sách lịch hẹn trong ngày, check-in bệnh nhân, điều phối hàng đợi theo phòng khám, tạo hồ sơ bệnh nhân vãng lai. Không được xem chi tiết bệnh án nhạy cảm hoặc kê đơn. |
-| **Bác sĩ (`doctor`)** | Web (`apps/web`, route group `(doctor)`) | Xem danh sách bệnh nhân được phân công khám, xem lịch sử EHR của bệnh nhân đang trong phiên khám, nhập sinh hiệu, chẩn đoán ICD-10, chỉ định xét nghiệm và kê đơn thuốc. |
-| **Quản trị viên (`admin`)** | Web (`apps/web`, route group `(admin)`) | Quản lý danh mục chuyên khoa, tài khoản nhân viên, lịch trực bác sĩ, danh mục thuốc/hoạt chất/tương tác thuốc, danh mục dịch vụ xét nghiệm và xem báo cáo thống kê tổng hợp. |
+| **Bác sĩ (`doctor`)** | Web (`apps/web`, route group `(doctor)`) | Xem danh sách bệnh nhân được phân công khám, xem lịch sử EHR của bệnh nhân đang trong phiên khám, nhập sinh hiệu, chẩn đoán ICD-10, ghi dị ứng và bệnh nền, chỉ định xét nghiệm, kê đơn thuốc và ký bệnh án. |
+| **Quản trị viên (`admin`)** | Web (`apps/web`, route group `(admin)`) | Quản lý danh mục chuyên khoa, tài khoản nhân viên, lịch trực bác sĩ, danh mục thuốc/hoạt chất/tương tác thuốc, danh mục dịch vụ xét nghiệm và xem báo cáo thống kê tổng hợp. Hủy được ca đang khám dở khi tài khoản bác sĩ của ca đã bị khóa, bắt buộc có lý do. Không xem được bệnh án, kết quả xét nghiệm, đơn thuốc. |
 
 ---
 
@@ -90,17 +91,17 @@ Hệ thống tổ chức theo mô hình **Monorepo**, tách biệt rõ ràng gi�
 ### 4.2. Phân hệ Đặt lịch khám thông minh và Điều phối hàng đợi (`FR-02`)
 - **FR-02.1 Đặt lịch khám đa kênh:** Bệnh nhân chọn hồ sơ thành viên cần khám, chọn chuyên khoa (hoặc nhận gợi ý từ AI phân luồng triệu chứng), chọn bác sĩ, ngày khám và khung giờ còn trống.
 - **FR-02.2 Chống trùng lịch (Concurrency Control):** Ràng buộc ở tầng cơ sở dữ liệu đảm bảo một khung giờ của một bác sĩ không vượt quá số lượng tiếp nhận tối đa (hàm đặt lịch khóa theo slot trong giao dịch rồi đếm lại). Quy tắc đặt: đặt xong là `CONFIRMED`; đặt trước tối đa 30 ngày; một hồ sơ không có hai lịch hiệu lực cùng bác sĩ trong một ngày, cũng không có hai lịch hiệu lực trùng giờ; chỉ chủ hồ sơ hoặc lễ tân đặt; bệnh nhân tự hủy được đến 2 giờ trước giờ hẹn. Lịch không đến được chuyển `NO_SHOW` cuối ngày.
-- **FR-02.3 Check-in & Hàng đợi thời gian thực:** Sinh mã QR cho mỗi phiếu đặt khám. Khi bệnh nhân đến phòng khám, lễ tân quét mã check-in; hệ thống cấp số thứ tự theo thứ tự check-in (riêng từng bác sĩ, từng ngày) và đẩy cập nhật trạng thái (`CHECKED_IN` -> `IN_CONSULTATION` -> `TESTING` -> `COMPLETED`) lên màn hình phòng chờ và ứng dụng di động qua Supabase Realtime.
+- **FR-02.3 Check-in & Hàng đợi thời gian thực:** Sinh mã QR cho mỗi phiếu đặt khám. Khi bệnh nhân đến phòng khám, lễ tân quét mã check-in; hệ thống cấp số thứ tự theo thứ tự check-in (riêng từng bác sĩ, từng ngày) và đẩy cập nhật trạng thái (`CHECKED_IN` -> `IN_CONSULTATION` -> `TESTING` -> `COMPLETED`) lên màn hình phòng chờ và ứng dụng di động qua Supabase Realtime. Ca chỉ sang `TESTING` khi có chỉ định đang chờ và chỉ sang `COMPLETED` khi bác sĩ ký bệnh án. Bệnh nhân bỏ về khi đang khám hoặc chờ xét nghiệm thì bác sĩ của ca chuyển sang `CANCELLED`, bắt buộc có lý do.
 - **FR-02.4 Nhắc lịch khám:** Ứng dụng di động nhắc trước giờ hẹn 1 ngày và 2 giờ bằng thông báo cục bộ, cho lịch `CONFIRMED` của các hồ sơ mà người dùng làm chủ. Mặc định tắt; chỉ xin quyền thông báo khi người dùng bật. Nội dung thông báo không có tên người, chuyên khoa hay bác sĩ.
 - **Tiêu chí hoàn thành (`Done When`):**
   - Hai yêu cầu đặt cùng một slot cuối cùng đồng thời chỉ có 1 yêu cầu thành công, yêu cầu còn lại nhận thông báo chọn giờ khác.
   - Lễ tân bấm chuyển trạng thái khám trên Web, ứng dụng di động (React Native/Expo) của bệnh nhân nhận thông báo và cập nhật số thứ tự trong vòng dưới 2 giây.
 
 ### 4.3. Phân hệ Khám bệnh lâm sàng và Kê đơn điện tử (`FR-03`)
-- **FR-03.1 Tiếp nhận & Ghi nhận sinh hiệu:** Bác sĩ trực tiếp nhập chỉ số sinh hiệu trong phiên khám (mạch, huyết áp tâm thu/tâm trương, nhiệt độ, nhịp thở, SpO2, cân nặng) và tự động tính BMI.
-- **FR-03.2 Khám lâm sàng & Chẩn đoán ICD-10:** Ghi nhận triệu chứng cơ năng, thực thể, tìm kiếm và gắn mã bệnh chuẩn ICD-10 (chẩn đoán chính và bệnh kèm theo). Danh mục theo phụ lục Thông tư 06/2026/TT-BYT; chẩn đoán chính không được dùng mã mà danh mục cấm làm bệnh chính (cột 24).
-- **FR-03.3 Chỉ định & Cập nhật cận lâm sàng:** Bác sĩ tạo phiếu chỉ định xét nghiệm/chẩn đoán hình ảnh; nhập kết quả các chỉ số định lượng (kèm ngưỡng tham chiếu bình thường) hoặc tải lên file PDF/ảnh kết quả. Bác sĩ nhập kết quả (hệ thống không có vai trò kỹ thuật viên); chỉ định chưa thực hiện được hủy kèm lý do. Không ký được phiên khám khi còn chỉ định chưa có kết quả và chưa hủy. Bệnh nhân thấy kết quả sau khi bác sĩ ký.
-- **FR-03.4 Kê đơn thuốc điện tử chuẩn hóa:** Tìm kiếm thuốc từ danh mục (hiển thị tên thương mại, hoạt chất gốc, hàm lượng, đường dùng), nhập liều dùng, số lần/ngày, thời điểm uống (trước/sau ăn) và số ngày dùng. Tự động kích hoạt kiểm tra tương tác thuốc trước khi lưu đơn (gồm cả thuốc của các đơn còn hiệu lực). Chỉ kê được thuốc trong danh mục. Sau khi ký, đơn chỉ được hủy kèm lý do và kê đơn thay thế trong 24 giờ.
+- **FR-03.1 Tiếp nhận & Ghi nhận sinh hiệu:** Bác sĩ trực tiếp nhập chỉ số sinh hiệu trong phiên khám (mạch, huyết áp tâm thu/tâm trương, nhiệt độ, nhịp thở, SpO2, cân nặng, chiều cao) và tự động tính BMI.
+- **FR-03.2 Khám lâm sàng & Chẩn đoán ICD-10:** Ghi nhận triệu chứng cơ năng, thực thể, tìm kiếm và gắn mã bệnh chuẩn ICD-10 (chẩn đoán chính và bệnh kèm theo). Danh mục theo phụ lục Thông tư 06/2026/TT-BYT; chẩn đoán chính không được dùng mã mà danh mục cấm làm bệnh chính (cột 24). Trong phiên khám, bác sĩ của ca ghi thêm được dị ứng và bệnh nền vào hồ sơ; mục ghi nhầm do chính bác sĩ đó xóa; bác sĩ không sửa mục bệnh nhân tự khai.
+- **FR-03.3 Chỉ định & Cập nhật cận lâm sàng:** Bác sĩ tạo phiếu chỉ định xét nghiệm/chẩn đoán hình ảnh; nhập kết quả các chỉ số định lượng (kèm ngưỡng tham chiếu bình thường) hoặc tải lên file PDF/ảnh kết quả (PDF, JPG, PNG, tối đa 10 MB, mỗi chỉ định một tệp). Mỗi dịch vụ xét nghiệm có mẫu chỉ số sẵn, bác sĩ sửa được khoảng tham chiếu. Bác sĩ nhập kết quả (hệ thống không có vai trò kỹ thuật viên); chỉ định chưa thực hiện được hủy kèm lý do. Không ký được phiên khám khi còn chỉ định chưa có kết quả và chưa hủy. Bệnh nhân thấy kết quả sau khi bác sĩ ký.
+- **FR-03.4 Kê đơn thuốc điện tử chuẩn hóa:** Tìm kiếm thuốc từ danh mục (hiển thị tên thương mại, hoạt chất gốc, hàm lượng, đường dùng), nhập liều dùng, số lần/ngày, thời điểm uống (trước/sau ăn) và số ngày dùng. Kiểm tra an toàn thuốc chạy lại sau mỗi thay đổi của đơn và một lần nữa khi ký (gồm cả thuốc của các đơn còn hiệu lực). Chỉ kê được thuốc trong danh mục. Đơn thuốc không bắt buộc với mọi ca. Trong 24 giờ sau khi ký bệnh án, bác sĩ của ca hủy hoặc thay được đơn (kèm lý do), và kê được đơn mới khi ca không còn đơn hiệu lực; sau 24 giờ thì không đổi được nữa.
 - **FR-03.5 Xuất phiếu khám & Đơn thuốc:** Xuất file PDF chuẩn mẫu y tế có kèm mã QR tra cứu đơn thuốc. Trang tra cứu công khai chỉ hiện tình trạng đơn, ngày kê, bác sĩ, danh sách thuốc, chữ cái đầu họ tên và năm sinh.
 - **Tiêu chí hoàn thành (`Done When`):**
   - Bác sĩ hoàn tất một ca khám từ lúc gọi số đến khi ký duyệt đơn thuốc; toàn bộ dữ liệu bệnh án, kết quả xét nghiệm và đơn thuốc tự động đồng bộ vào Hồ sơ sức khỏe điện tử của bệnh nhân.
@@ -151,10 +152,11 @@ Phân tách theo ADR-0002: phần **kiểm tra cứng** nằm trong CSDL và kh�
 - **Đầu vào:** Danh sách thuốc trong đơn đang kê + thuốc bệnh nhân đang dùng từ các đơn còn hiệu lực + tiền sử dị ứng và bệnh nền của `profile_id`.
 - **Quy trình xử lý:**
   1. Ánh xạ từng `drug_id` về **Hoạt chất gốc** qua bảng `drug_ingredients`.
-  2. Kiểm tra **Trùng lặp hoạt chất** (hai thuốc khác tên thương mại nhưng chứa cùng một hoạt chất).
+  2. Kiểm tra **Trùng lặp hoạt chất** (hai thuốc khác tên thương mại nhưng chứa cùng một hoạt chất, hoặc kê lại thuốc của đơn còn hiệu lực): mức `MODERATE`.
   3. Tra bảng **Tương tác thuốc – thuốc (`drug_interactions`)** theo từng cặp hoạt chất, phân loại 3 mức độ: `HIGH` (Chống chỉ định / Nguy hiểm), `MODERATE` (Thận trọng / Theo dõi), `LOW` (Nhẹ).
-  4. Kiểm tra xung đột **Thuốc – Tiền sử dị ứng / Bệnh nền** (ví dụ: kê nhóm NSAID cho bệnh nhân có tiền sử loét dạ dày hoặc dị ứng Aspirin).
-- **Đầu ra:** Danh sách cảnh báo có cấu trúc (loại, mức độ, cặp thuốc/hoạt chất, cơ chế và xử trí lấy từ danh mục). Hàm lưu đơn thuốc chạy lại bước kiểm tra này trong cùng transaction và **từ chối lưu** nếu có cảnh báo `HIGH` mà chưa có lý do ghi đè (`override_warning_reason`).
+  4. Kiểm tra xung đột **Thuốc – Tiền sử dị ứng / Bệnh nền** (ví dụ: kê nhóm NSAID cho bệnh nhân có tiền sử loét dạ dày hoặc dị ứng Aspirin). Dị ứng đúng hoạt chất: mức `HIGH`; dị ứng với hoạt chất cùng nhóm ATC (4 ký tự đầu): mức `MODERATE`; bệnh nền và chẩn đoán của ca đang khám: theo mức của quy tắc.
+  5. Dị ứng hoặc bệnh nền chỉ ghi bằng chữ, cặp thuốc chưa có dữ liệu tương tác: báo là chưa đối chiếu được, không chặn. Chỉ cảnh báo khi có ít nhất một thuốc của đơn đang kê.
+- **Đầu ra:** Danh sách cảnh báo có cấu trúc (loại, mức độ, cặp thuốc/hoạt chất, cơ chế và xử trí lấy từ danh mục). Đơn nháp luôn lưu được. Hàm ký bệnh án, thay đơn và kê đơn sau ký chạy lại bước kiểm tra này trong cùng transaction và **từ chối ký** nếu có cảnh báo `HIGH` mà chưa có lý do ghi đè (`override_warning_reason`), hoặc khi cảnh báo `HIGH` đã khác với lần bác sĩ xem gần nhất.
 
 **B. Bổ trợ bằng AI (dịch vụ FastAPI, API 6.3):**
 1. **Chuẩn hóa tên thuốc tự do** từ OCR (`drug_name_raw`) về `drug_id` trong danh mục, kèm điểm tin cậy. Người dùng xác nhận trước khi ghi (human-in-the-loop); thuốc chưa khớp danh mục vẫn được lưu với `drug_id` rỗng và được đánh dấu là chưa kiểm tra được.
@@ -440,7 +442,7 @@ Kiểm tra cứng (trùng hoạt chất, tương tác, dị ứng/bệnh nền) 
 
 ### Quy chuẩn mã nguồn và Khả năng bảo trì
 - Phân tách trách nhiệm theo ADR-0002:
-  - **Nghiệp vụ lõi trên dữ liệu** (đặt lịch chống trùng slot, chuyển trạng thái hàng đợi, lưu đơn thuốc và tự động sinh `medication_logs`, kiểm tra tương tác thuốc theo danh mục) nằm trong **hàm PostgreSQL gọi qua RPC**, kèm ràng buộc toàn vẹn và RLS. Web và app gọi chung các hàm này, không tự cài đặt lại quy tắc.
+  - **Nghiệp vụ lõi trên dữ liệu** (đặt lịch chống trùng slot, chuyển trạng thái hàng đợi, ký đơn thuốc và tự động sinh `medication_logs`, kiểm tra tương tác thuốc theo danh mục) nằm trong **hàm PostgreSQL gọi qua RPC**, kèm ràng buộc toàn vẹn và RLS. Web và app gọi chung các hàm này, không tự cài đặt lại quy tắc.
   - **Tác vụ gọi ra ngoài** (gửi thông báo đẩy, xuất PDF, gọi dịch vụ AI FastAPI) nằm ở tầng ứng dụng, hoặc ở Supabase Edge Functions khi cần cron hoặc webhook. Không xử lý HTTP trong PL/pgSQL.
   - **Phía web và app**: không viết truy vấn CSDL trực tiếp trong component giao diện; mọi truy cập dữ liệu đi qua lớp truy cập dữ liệu dùng chung.
 - Kiểm thử bắt buộc: kiểm thử pgTAP cho các hàm CSDL (chống trùng lịch, kiểm tra tương tác thuốc, sinh lịch uống thuốc, chuyển trạng thái) và cho chính sách RLS; unit test cho logic TypeScript dùng chung.

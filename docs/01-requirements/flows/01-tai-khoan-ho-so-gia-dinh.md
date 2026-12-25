@@ -34,7 +34,7 @@
 | Xem nhóm máu, chiều cao, cân nặng, dị ứng, bệnh nền, bệnh án, xét nghiệm, đơn thuốc | có | có | có | không |
 | Ghi nhóm máu, chiều cao, cân nặng **tự khai** | có | không | không | không |
 | Thêm, sửa dị ứng và bệnh nền **tự khai** | có | không | không | không |
-| Tạo mục dị ứng, bệnh nền nguồn **`DOCTOR`** | không | không | chưa có hàm, để ở phase khám bệnh | không |
+| Tạo mục dị ứng, bệnh nền nguồn **`DOCTOR`**; xóa mục do chính mình ghi | không | không | có, trong phiên khám đang mở; xóa được khi còn đang điều trị | không |
 | Sửa dữ liệu bác sĩ đã ký | không | không | không | không |
 | Xác nhận "Đã uống" / "Bỏ qua" | có | có | không | không |
 | Nhận thông báo | có | có | không | không |
@@ -42,7 +42,7 @@
 
 "Bác sĩ đang điều trị": có lịch hẹn của hồ sơ với chính bác sĩ đó ở trạng thái `CONFIRMED`, `CHECKED_IN`, `IN_CONSULTATION`, `TESTING`, hoặc đã `COMPLETED` chưa quá 24 giờ. Ngoài khoảng đó bác sĩ chỉ xem các ca khám do chính mình thực hiện.
 
-Chốt theo ma trận RLS ở `../../02-architecture/database-design.md` mục 5 (`../../90-decisions-pending.md` mục 20, phương án b): bác sĩ đang điều trị chỉ **đọc** dị ứng và bệnh nền, không sửa hay xóa mục bệnh nhân tự khai; bác sĩ chỉ **tạo** mục nguồn `DOCTOR` của riêng mình. Phase 4 mới mở quyền đọc (`get_profile_health` nhận thêm `is_treating_doctor`); hàm tạo mục nguồn `DOCTOR` chưa có, để ở phase khám bệnh (luồng 3) vì cần bảng `medical_records`.
+Chốt theo ma trận RLS ở `../../02-architecture/database-design.md` mục 5 (`../../90-decisions-pending.md` mục 20, phương án b): bác sĩ đang điều trị chỉ **đọc** dị ứng và bệnh nền, không sửa hay xóa mục bệnh nhân tự khai; bác sĩ chỉ **tạo** mục nguồn `DOCTOR` của riêng mình. Phase 4 mới mở quyền đọc (`get_profile_health` nhận thêm `is_treating_doctor`); Phase 6 thêm `record_doctor_allergy`, `record_doctor_condition` và `delete_doctor_health_entry` (xóa mềm, chỉ mục do chính bác sĩ đó ghi).
 
 ## 4. Các ca sử dụng
 

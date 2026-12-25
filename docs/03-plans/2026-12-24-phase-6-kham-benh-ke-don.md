@@ -1,8 +1,8 @@
 # Kế hoạch: Phase 6 – Khám bệnh, chỉ định, kê đơn, ký bệnh án (6A tầng dữ liệu, 6B màn hình bác sĩ)
 
 - **Ngày**: 2026-12-24
-- **Trạng thái**: đã duyệt (2026-12-24). Duyệt 1 đạt (2026-12-24). **6A xong, Duyệt 2 đạt, đã gộp vào `main`, đã push (2026-12-25)**. 6B trên nhánh `feat/phase-6b-kham-benh-giao-dien`: xong Bước B2, B3, B4, B5 (2026-12-25); Duyệt 3 đạt khi người dùng cho làm B3 (2026-12-25). Mục 31, 32 đã chốt (2026-12-25). Kế tiếp B6
-- **Liên quan**: SRS 2.4 (FR-03.1 đến FR-03.4, AI-04 phần A), `docs/01-requirements/flows/03-kham-benh-ke-don.md`, luồng 2 mục 4, luồng 4 mục 3, `docs/02-architecture/database-design.md` mục 3.8 đến 3.16, 4.8, 4.9, 4.11, 5; ADR-0002; `docs/90-decisions-pending.md` mục 14, 24
+- **Trạng thái**: đã duyệt (2026-12-24). Duyệt 1 đạt (2026-12-24). **6A xong, Duyệt 2 đạt, đã gộp vào `main`, đã push (2026-12-25)**. 6B trên nhánh `feat/phase-6b-kham-benh-giao-dien`: xong Bước B2 đến B6 (2026-12-25); Duyệt 3 đạt khi người dùng cho làm B3 (2026-12-25). Mục 31, 32 đã chốt (2026-12-25). Kế tiếp Duyệt 4
+- **Liên quan**: SRS 2.5 (FR-03.1 đến FR-03.4, AI-04 phần A), `docs/01-requirements/flows/03-kham-benh-ke-don.md`, luồng 2 mục 4, luồng 4 mục 3, `docs/02-architecture/database-design.md` mục 3.8 đến 3.16, 4.8, 4.9, 4.11, 5; ADR-0002; `docs/90-decisions-pending.md` mục 14, 24
 - **Nhánh khi làm**: `feat/phase-6a-kham-benh-du-lieu`, rồi `feat/phase-6b-kham-benh-giao-dien`, cắt từ `main`
 
 ## Context
@@ -202,10 +202,12 @@ Thêm, sửa, xóa dòng thuốc; gợi ý giờ uống theo số lần; tổng 
 - Kê lại sau khi hủy bắt đầu từ đơn trống, không điền sẵn đơn đã hủy.
 - Hệ thống mới ghi thông báo vào `notification_outbox`, chưa có phần gửi. Màn hình hủy và thay đơn nhắc bác sĩ báo trực tiếp cho người bệnh; làm xong phần gửi thì sửa câu này.
 
-### Bước B6. Kiểm thử đầu-cuối và tài liệu
+### Bước B6. Kiểm thử đầu-cuối và tài liệu (xong 2026-12-25)
 **Tệp**: `tests/e2e/encounter.spec.ts` (mới), `doctor-queue.spec.ts`; tài liệu dưới đây.
 - Kịch bản: ca đủ bước từ gọi số tới ký; cặp `HIGH` thiếu lý do rồi có lý do; xét nghiệm và quay lại; bỏ về giữa chừng; thay đơn; bác sĩ khác gõ thẳng đường dẫn.
 - Tài liệu: SRS 2.5, luồng 1 mục 3, luồng 2 mục 4, luồng 3, `database-design.md`, `repository-structure.md`, `05-testing/README.md`, `90-decisions-pending.md` (đóng mục 24, cập nhật 14), `PROGRESS.md`, `CLAUDE.md`.
+
+**Kết quả kiểm từ CSDL sạch (2026-12-25)**: pgTAP 26 tệp, 1771 test; `test:concurrency`; `lint`, `typecheck`, `check:theme`, `check:functions`, build web, test app di động (40), `expo-doctor` (20/20) đều đạt. Playwright 193 test: lượt chạy song song đạt 186, hỏng 3 và bỏ qua 4 vì các tệp cùng đặt lại mật khẩu của tài khoản nhân viên dùng chung; chạy lại ba tệp đó với `--workers=1` trên CSDL sạch thì đạt cả 28.
 
 > **DỪNG – Duyệt 4, hết 6B**: rà soát toàn nhánh bằng Opus, người dùng đi thử một ca trên máy, duyệt gộp. Sau đó lập kế hoạch 6C.
 

@@ -1,6 +1,6 @@
 # Kiểm thử
 
-Cập nhật 2026-12-25 (Phase 6A, giao diện web mới). Trang này chỉ ghi những gì đã có trong kho.
+Cập nhật 2026-12-25 (Phase 6B). Trang này chỉ ghi những gì đã có trong kho.
 
 ## Có gì
 | Loại | Nơi | Số lượng | Lệnh |
@@ -56,6 +56,9 @@ npm run db:test
 | `21` | `medical_records`: tạo nháp khi gọi vào khám, ngưỡng sinh hiệu ở hai biên, chẩn đoán, dị ứng và bệnh nền do bác sĩ ghi, bác sĩ kết thúc ca giữa chừng, khóa sau ký, từ chối mọi vai trò khác |
 | `22` | `lab_test_catalog`, `lab_orders_and_results`: chỉ định, nhập và nhập lại kết quả, cờ thấp hoặc cao do CSDL tính, hủy chỉ định, chính sách tệp của bucket `medical-files` |
 | `23` | Danh mục thuốc, tương tác, quy tắc bệnh nền: số dòng đã nạp, nguồn của từng cặp, ràng buộc, `search_drugs`, chỉ quản trị viên ghi được |
+| `24` | Đơn thuốc nháp và kiểm tra an toàn: trùng hoạt chất, tương tác ba mức, dị ứng, dị ứng cùng nhóm, bệnh nền, đơn còn hiệu lực, giới hạn của từng dòng thuốc, khóa sau ký, thời gian kiểm dưới 800 ms |
+| `25` | `sign_encounter`, `cancel_prescription`, `replace_prescription`, `prescribe_after_signing`, `get_patient_ehr`: điều kiện ký, lý do và dấu vết cảnh báo mức cao, `medication_logs`, hạn 24 giờ, nhật ký |
+| `26` | Nhân viên bị khóa hoặc bị đổi vai trò mất quyền ngay dù phiên còn hạn; quản trị viên hủy ca của bác sĩ bị khóa |
 
 ## Playwright
 ```
@@ -89,7 +92,7 @@ npm run test:e2e -- share.spec.ts
 
 Máy tải nặng thì bước đăng nhập dễ quá giờ khi chạy song song: `npm run test:e2e -- --workers=1`.
 
-`admin-account-requests.spec.ts`, `admin-staff.spec.ts`, `admin-doctors.spec.ts` và `admin-schedule.spec.ts` dùng chung tài khoản nhân viên (`staff('admin')`, đặt lại mật khẩu mỗi lần gọi) nên có thể chập chờn khi hai tệp này chạy trên worker khác nhau cùng lúc (giống vướng mắc đã biết với `staff('receptionist')`); mỗi tệp tự chạy serial nội bộ (`test.describe.configure({mode:'serial'})`) nhưng đụng độ giữa tệp vẫn còn, chạy lại là qua. `reception.spec.ts` (dùng `staff('receptionist')`) và `doctor-queue.spec.ts` (dùng `createDoctorAccount` riêng cho từng test, không đụng tài khoản cố định) dính cùng loại chập chờn khi `reception.spec.ts` chạy cùng lúc với một tệp khác cũng gọi `staff('receptionist')` trên worker khác; `npx playwright test -c tests/e2e reception.spec.ts doctor-queue.spec.ts --workers=1` chạy đủ 12/12.
+`admin-account-requests.spec.ts`, `admin-staff.spec.ts`, `admin-doctors.spec.ts` và `admin-schedule.spec.ts` dùng chung tài khoản nhân viên (`staff('admin')`, đặt lại mật khẩu mỗi lần gọi) nên có thể chập chờn khi hai tệp này chạy trên worker khác nhau cùng lúc (giống vướng mắc đã biết với `staff('receptionist')`); mỗi tệp tự chạy serial nội bộ (`test.describe.configure({mode:'serial'})`) nhưng đụng độ giữa tệp vẫn còn, chạy lại là qua. `register.spec.ts` (đặt lại mật khẩu lễ tân) dính cùng lỗi. Tệp nào hỏng ở bước đăng nhập nhân viên thì `db:reset` rồi chạy lại riêng tệp đó với `--workers=1`. `reception.spec.ts` (dùng `staff('receptionist')`) và `doctor-queue.spec.ts` (dùng `createDoctorAccount` riêng cho từng test, không đụng tài khoản cố định) dính cùng loại chập chờn khi `reception.spec.ts` chạy cùng lúc với một tệp khác cũng gọi `staff('receptionist')` trên worker khác; `npx playwright test -c tests/e2e reception.spec.ts doctor-queue.spec.ts --workers=1` chạy đủ 12/12.
 
 Trang đã mở không đóng khi quyền bị thu hồi: trang liên kết chia sẻ chỉ mất nội dung khi hết hạn (đếm từ thời gian còn lại do máy chủ gửi), khi rời trang, hoặc ở lần tải kế tiếp; trang hồ sơ của thành viên bị thu hồi đổi ở lần tải kế tiếp. Trang chứa dữ liệu cá nhân bị làm trống khi rời trang (`pagehide`) và tự tải lại khi Back khôi phục. Các test kiểm phần hết hạn, rời trang và Back. Việc trang đã mở vẫn còn sau khi bị thu hồi được ghi lại từ mã, không có test riêng.
 
