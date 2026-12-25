@@ -1,7 +1,7 @@
 # Kế hoạch: Phase 6C, đầu ra cho bệnh nhân
 
 - **Ngày**: 2026-12-26
-- **Trạng thái**: đã duyệt (2026-12-26), xong Bước C1
+- **Trạng thái**: đã duyệt (2026-12-26), xong Bước C1, C2
 - **Liên quan**: FR-01.3, FR-03.5; luồng 1 (UC-07, UC-08), luồng 3 mục 8 đến 10; `database-design.md` mục 3.8, 3.9, 3.14; ADR-0002, 0005, 0006; mục 28, 35, 36 của `docs/90-decisions-pending.md`
 
 ## Context
@@ -76,7 +76,7 @@ Làm trên nhánh `feat/phase-6c-dau-ra-cho-benh-nhan`. Mỗi bước viết ki�
 - Web: `closed-encounter.tsx` cho thêm và xóa dị ứng trong cửa sổ đó. Biểu mẫu thay đơn (`issue-prescription.tsx`) kiểm tra an toàn lại khi dị ứng đổi; hiện `healthKey` đang để trống.
 - Kiểm: `27_doctor_access_test.sql`; Playwright: ký, ghi dị ứng, thay đơn thì hiện cảnh báo.
 
-**C2. Tầng dữ liệu, `packages/shared`, Edge Function**
+**C2. Tầng dữ liệu, `packages/shared`, Edge Function** (xong 2026-12-26)
 - Migration cho các hàm và cột ở trên; `view_shared_profile` trả thêm thuốc đang dùng (tên, liều, giờ uống, ngày hết).
 - `packages/shared/src/results.ts` mới; `sharing.ts` thêm thuốc và tra cứu đơn; sinh lại kiểu dữ liệu. `supabase/config.jsonc` và `check:functions` thêm function mới.
 - Kiểm: `28_patient_results_test.sql`, `29_prescription_lookup_test.sql`, mở rộng `11` và `22`. Bắt buộc có: chủ hồ sơ, thành viên, người đã bị thu hồi quyền, lễ tân, quản trị viên, bác sĩ khác, ca chưa ký; kết quả trả cho bệnh nhân không chứa lý do vẫn kê.

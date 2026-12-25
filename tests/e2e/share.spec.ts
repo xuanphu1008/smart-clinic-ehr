@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { expect, test, type APIRequestContext, type Browser, type BrowserContext, type Page, type Request } from '@playwright/test';
+import { createShareLink, fetchVisitResult, lookupPrescription, viewSharedProfile } from '@smart-clinic/shared';
 import {
   adminRequest,
   createPatient,
@@ -10,6 +11,7 @@ import {
   staff,
   writeDatabase,
 } from './support/local-stack';
+import { apiClient, signedVisit } from './support/visit';
 
 const INVALID = { error: 'SHARE_LINK_INVALID' };
 const RATE_LIMITED = { error: 'SHARE_RATE_LIMITED' };
@@ -112,6 +114,7 @@ test('mã đúng trả bản tóm tắt, thu hồi thì hết hiệu lực', asy
         },
       ],
       conditions: [],
+      medications: [],
     },
   });
   expect(Date.parse(body.expires_at)).toBe(Date.parse(link.expires_at));
@@ -216,6 +219,93 @@ test('quá 10 lần sai thì bị chặn dù đổi địa chỉ giả, hết 15
 
   expireShareDenials();
   expect((await view(request, { token: link.token })).status()).toBe(200);
+});
+
+const lookupUrl = () => `${localStack().apiUrl}/functions/v1/verify-prescription`;
+
+function lookup(prescription: { prescription_code: string; verify_token: string }) {
+  const { apiUrl, publishableKey } = localStack();
+  return lookupPrescription({
+    supabaseUrl: apiUrl,
+    publishableKey,
+    code: prescription.prescription_code,
+    token: prescription.verify_token,
+  });
+}
+
+async function postLookup(request: APIRequestContext, data: string | Buffer | object, apikey = localStack().publishableKey) {
+  const response = await request.post(lookupUrl(), {
+    headers: { apikey, 'content-type': 'application/json' },
+    data,
+  });
+  expect(response.headers()['cache-control']).toBe('no-store');
+  expect(response.headers()['access-control-allow-origin']).toBe('*');
+  return response;
+}
+
+test('nhà thuốc tra được đơn, hủy đơn thì tra ra đã hủy, liên kết chia sẻ có thuốc đang dùng', async () => {
+  const { doctor, patient, profileId, appointmentId } = await signedVisit();
+  const owner = await apiClient(patient);
+  const visit = await fetchVisitResult(owner, appointmentId);
+  const prescription = visit!.prescription!;
+  const [item] = prescription.items;
+  const { token } = await createShareLink(owner, profileId, 30);
+  const { apiUrl, publishableKey } = localStack();
+  const shared = await viewSharedProfile({ supabaseUrl: apiUrl, publishableKey, token });
+  expect(shared.status === 'OK' && shared.profile.medications.map(({ drug_name }) => drug_name)).toEqual([
+    item?.drug_name,
+  ]);
+
+  expect(await lookup(prescription)).toEqual({
+    status: 'OK',
+    prescription: {
+      status: 'VALID',
+      issued_on: prescription.start_date,
+      doctor_name: visit!.doctor.full_name,
+      patient_initials: 'N.T.N.',
+      birth_year: 1990,
+      items: [{ drug_name: item?.drug_name, total_quantity: 5, unit: item?.dose_unit }],
+    },
+  });
+  const { error } = await doctor.rpc('cancel_prescription', { p_prescription_id: prescription.id, p_reason: 'Thử hủy' });
+  expect(error).toBeNull();
+  expect(await lookup(prescription)).toMatchObject({ status: 'OK', prescription: { status: 'CANCELLED' } });
+  expect(await lookup({ ...prescription, verify_token: randomToken() })).toEqual({ status: 'INVALID' });
+});
+
+test('yêu cầu tra cứu sai dạng, sai khóa bị từ chối mà không chạm cơ sở dữ liệu', async ({ request }) => {
+  const code = 'RX0123456789';
+  const token = randomToken();
+  for (const body of [
+    '',
+    'null',
+    '[]',
+    JSON.stringify({ code }),
+    JSON.stringify({ token }),
+    JSON.stringify({ code: code.toLowerCase(), token }),
+    JSON.stringify({ code: `${code}\n`, token }),
+    JSON.stringify({ code, token: token.slice(1) }),
+    JSON.stringify({ code, token, padding: 'x'.repeat(2000) }),
+  ]) {
+    const response = await postLookup(request, Buffer.from(body));
+    expect(response.status(), body.slice(0, 60)).toBe(400);
+    expect(await response.json()).toEqual({ error: 'INVALID_REQUEST' });
+  }
+  expect((await postLookup(request, { code, token }, 'sb_publishable_sai')).status()).toBe(401);
+  expect((await request.get(lookupUrl())).status()).toBe(405);
+  expect(recentDenials()).toEqual([]);
+});
+
+test('sai 10 lần thì địa chỉ bị chặn', async ({ request }) => {
+  const wrong = () => ({ code: 'RX0123456789', token: randomToken() });
+  for (let attempt = 1; attempt <= 10; attempt++) {
+    const response = await postLookup(request, wrong());
+    expect(response.status(), `lần ${attempt}`).toBe(404);
+    expect(await response.json()).toEqual({ error: 'PRESCRIPTION_LOOKUP_INVALID' });
+  }
+  const blocked = await postLookup(request, wrong());
+  expect(blocked.status()).toBe(429);
+  expect(await blocked.json()).toEqual({ error: 'PRESCRIPTION_LOOKUP_RATE_LIMITED' });
 });
 
 const QR_TITLE = 'Mã QR của liên kết chia sẻ';
@@ -754,7 +844,7 @@ test('tên hoạt chất dài tự xuống dòng ở màn hình điện thoại'
 });
 
 test('ngày hết hạn hoặc thời gian còn lại sai dạng thì không tải được', async ({ browser }) => {
-  const profile = { full_name: 'Tên Thử', birth_year: 1990, blood_type: 'UNKNOWN', allergies: [], conditions: [] };
+  const profile = { full_name: 'Tên Thử', birth_year: 1990, blood_type: 'UNKNOWN', allergies: [], conditions: [], medications: [] };
   const valid = { expires_at: '2026-12-13T09:50:45.000166+00:00', expires_in_seconds: 100, profile };
   const bodies: object[] = [
     { ...valid, expires_at: 'không phải ngày' },

@@ -11,7 +11,7 @@ Thêm ở Phase 2: `catalog` (bảng `active_ingredients` với 34 hoạt chất
 | Thư mục/tệp | Nội dung |
 |---|---|
 | `migrations/` | Bảng, ràng buộc toàn vẹn, hàm nghiệp vụ gọi qua RPC, chính sách RLS. Mỗi tệp là một migration có dấu thời gian, không sửa migration đã áp dụng |
-| `functions/` | Edge Functions. Hiện có `view-shared-profile`; gửi thông báo đẩy, việc theo lịch (cron), webhook ở phase sau |
+| `functions/` | Edge Functions. Hiện có `view-shared-profile`, `verify-prescription`, phần chung ở `_shared/public-lookup.ts`; gửi thông báo đẩy, việc theo lịch (cron), webhook ở phase sau |
 | `templates/` | Mẫu thư của Supabase Auth: `confirmation.html` (xác nhận email), `recovery.html` (đặt lại mật khẩu) |
 | `tests/` | Kiểm thử pgTAP cho hàm CSDL và RLS, chạy bằng `supabase test db` |
 | `seed.sql` | Dữ liệu **giả lập**, chỉ nạp trên máy khi `db:reset` (hiện có 34 mã ICD-10 tạm). Tuyệt đối không dữ liệu bệnh nhân thật |
@@ -32,7 +32,7 @@ Người có liên kết chia sẻ xem bản tóm tắt hồ sơ (UC-08). `POST 
 | 429 | `{"error":"SHARE_RATE_LIMITED"}` |
 | 500 | `{"error":"INTERNAL_ERROR"}` |
 
-- CSDL chỉ nhận SHA-256 của mã và HMAC-SHA256 của địa chỉ IP, khóa HMAC là khóa `default` trong `SUPABASE_SECRET_KEYS` (Supabase tự cấp, cả trên máy). Thiếu khóa thì trả 500. Đổi khóa bí mật thì bộ đếm số lần sai bắt đầu lại.
+- CSDL chỉ nhận SHA-256 của mã chia sẻ và HMAC-SHA256 của địa chỉ IP, khóa HMAC là khóa `default` trong `SUPABASE_SECRET_KEYS` (Supabase tự cấp, cả trên máy). Thiếu khóa thì trả 500. Đổi khóa bí mật thì bộ đếm số lần sai bắt đầu lại.
 - Địa chỉ lấy ở vị trí **cuối** của `x-forwarded-for`, là phần cổng cục bộ tự thêm; các phần trước do người gọi gửi nên giả được.
 - **Trước khi triển khai**, gọi function từ hai mạng khác nhau, mỗi mạng một lần có và một lần không kèm `x-forwarded-for` giả, rồi so `ip_hash` trong `audit_logs`: thêm header giả thì `ip_hash` không được đổi, đổi mạng thì phải đổi. Nếu nền tảng tự thêm một chặng của nó vào cuối thì mọi người xem dùng chung một bộ đếm, 10 lần sai của một người sẽ chặn tất cả.
 - Mọi origin được gọi (`Access-Control-Allow-Origin: *`): function không dùng cookie, ai có mã thì xem được. Mọi phản hồi có `Cache-Control: no-store`.
@@ -43,8 +43,21 @@ Người có liên kết chia sẻ xem bản tóm tắt hồ sơ (UC-08). `POST 
 - Thêm function hoặc sửa mục `functions` trong `config.jsonc` thì chạy lại `npm run db:stop && npm run db:start`.
 - `npm run typecheck` không xét mã Deno. Kiểm kiểu riêng bằng `npm run check:functions` (Deno 2.1.4, đúng bản edge runtime cục bộ dùng).
 
+## Edge Function `verify-prescription`
+
+Nhà thuốc quét QR trên đơn để kiểm tra (luồng 3 mục 8). `POST /functions/v1/verify-prescription`, header `apikey` là khóa publishable, body `{"code":"RX…","token":"<43 ký tự>"}`. Đọc yêu cầu, kiểm khóa, băm địa chỉ, tiêu đề phản hồi và bộ đếm lần sai dùng chung với `view-shared-profile`, nên các ghi chú ở mục trên (địa chỉ, khóa HMAC, phép thử trước khi triển khai) áp cho cả hai.
+
+| HTTP | Body |
+|---|---|
+| 200 | `{"status":"VALID","issued_on":"…","doctor_name":"…","patient_initials":"T.T.A.","birth_year":N,"items":[{"drug_name":"…","total_quantity":N,"unit":"…"}]}`; `status` là `VALID`, `CANCELLED` hoặc `EXPIRED` |
+| 404 | `{"error":"PRESCRIPTION_LOOKUP_INVALID"}` |
+| 429 | `{"error":"PRESCRIPTION_LOOKUP_RATE_LIMITED"}` |
+| 400, 401, 405, 500 | như `view-shared-profile` |
+
+404 dùng chung cho mã sai, đơn nháp, hồ sơ đã xóa và tài khoản bị khóa: chỉ nghĩa là không tra được, không kết luận đơn giả.
+
 ## Ghi chú triển khai
-- Thứ tự triển khai: migration trước, rồi Edge Function `view-shared-profile`, rồi web. Web đòi `view_shared_profile` trả `ingredient_name` và function trả `expires_in_seconds`; web chạy trước thì trang `/share` lỗi.
+- Thứ tự triển khai: migration trước, rồi hai Edge Function, rồi web. Web đòi `view_shared_profile` trả `ingredient_name` và function trả `expires_in_seconds`; web chạy trước thì trang `/share` lỗi.
 - Liên kết `/auth/confirm?token_hash=…` mang mã dùng một lần trong chuỗi truy vấn: proxy ngược và máy chủ phải bỏ chuỗi truy vấn của đường dẫn này khỏi log. Next.js đã không ghi log yêu cầu này (`incomingRequests.ignore` trong `apps/web/next.config.ts`).
 - `config.jsonc` chỉ áp lên máy cục bộ: mẫu thư `confirmation` và `recovery` ở `templates/` phải đặt lại trong cấu hình Auth của dự án thật (`docs/90-decisions-pending.md` điểm 18.6).
 - Sửa Edge Function xong, runtime cục bộ không tự nạp lại: chạy `npm run db:reset` hoặc khởi động lại container `supabase_edge_runtime_*`.

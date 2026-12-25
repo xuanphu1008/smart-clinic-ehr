@@ -149,6 +149,8 @@ export {
   RELATIONSHIP_LABELS,
   SEVERITY_LABELS,
 } from './labels';
+export { exportPrescription, fetchMedicalTimeline, fetchVisitResult } from './results';
+export type { MedicalTimeline, PrescriptionDocument, VisitResult } from './results';
 export {
   createProfile,
   createWalkInProfile,
@@ -167,8 +169,10 @@ export {
   createShareLink,
   fetchShareLinks,
   formatVietnamTime,
+  isPrescriptionLookup,
   isShareToken,
+  lookupPrescription,
   revokeShareLink,
   viewSharedProfile,
 } from './sharing';
-export type { SharedProfile, SharedProfileResult, ShareLink } from './sharing';
+export type { PrescriptionLookup, PrescriptionLookupResult, SharedProfile, SharedProfileResult, ShareLink } from './sharing';

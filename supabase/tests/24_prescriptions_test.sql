@@ -220,7 +220,7 @@ select set_config('test.enc', public.get_encounter(current_setting('test.a1')::u
 select lives_ok(format('select public.save_prescription_draft(%L, jsonb_build_array(%L::jsonb))', current_setting('test.a1'), current_setting('test.item')),'draft: save again');
 reset role;
 select is((select array_agg(k order by k) from jsonb_object_keys(current_setting('test.enc')::jsonb->'prescription') k),
-  array['end_date','id','items','max_warning_severity','override_warning_reason','prescription_code','safety_check_result','start_date','status'],'encounter: prescription keys');
+  array['end_date','id','items','max_warning_severity','override_warning_reason','prescription_code','safety_check_result','signed_at','start_date','status'],'encounter: prescription keys');
 select is((select array_agg(k order by k) from jsonb_object_keys(current_setting('test.enc')::jsonb->'prescription'->'items'->0) k),
   array['dosage_form','dose_quantity','dose_unit','drug_id','drug_name','duration_days','frequency_per_day','id','ingredients','is_active','meal_relation','notes','route','time_slots','total_quantity'],'encounter: item keys');
 select is(current_setting('test.enc')::jsonb->'prescription'->'items'->0->'time_slots','["08:00","13:00","20:00"]'::jsonb,'encounter: HH:MM');

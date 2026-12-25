@@ -13,7 +13,7 @@ smart-clinic-ehr/
 │   └── config/           cấu hình TypeScript, lint dùng chung
 ├── supabase/             bố cục Supabase CLI
 │   ├── migrations/       bảng, ràng buộc, hàm nghiệp vụ (RPC), RLS
-│   ├── functions/        Edge Functions: view-shared-profile; push, cron, webhook ở phase sau
+│   ├── functions/        Edge Functions: view-shared-profile, verify-prescription, _shared/ (mã dùng chung); push, cron, webhook ở phase sau
 │   ├── templates/        mẫu thư của Supabase Auth
 │   ├── tests/            pgTAP cho hàm CSDL và RLS
 │   └── seed.sql          dữ liệu giả lập, chỉ nạp trên máy (hiện có 34 mã ICD-10 tạm)

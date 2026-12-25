@@ -84,7 +84,7 @@ Thay đơn và kê đơn sau ký kiểm tra an toàn như khi ký. Trong 24 gi�
 
 ## 8. Xuất phiếu khám và đơn thuốc (FR-03.5)
 - Tạo PDF ở tầng ứng dụng (route máy chủ của Next.js) từ dữ liệu đã ký, khi người có quyền yêu cầu; không lưu file PDF (tránh bản sao lệch dữ liệu). Mỗi lần xuất ghi `audit_logs` (`EXPORT`).
-- Nội dung: thông tin phòng khám, họ tên và năm sinh bệnh nhân, chẩn đoán, danh sách thuốc và cách dùng, lời dặn, ngày tái khám, bác sĩ, thời điểm ký, mã QR. QR chứa mã đơn và mã xác thực ngẫu nhiên (chỉ lưu bản băm); trang tra cứu công khai chỉ hiện tình trạng đơn (hợp lệ, đã hủy, hết hạn), ngày kê, tên bác sĩ, danh sách thuốc, chữ cái đầu họ tên và năm sinh; mỗi lần tra cứu ghi `audit_logs`.
+- Nội dung: thông tin phòng khám, họ tên và năm sinh bệnh nhân, chẩn đoán, danh sách thuốc và cách dùng, lời dặn, ngày tái khám, bác sĩ, thời điểm ký, mã QR. QR chứa mã đơn và mã xác thực ngẫu nhiên (lưu mã gốc, mỗi đơn một mã cố định, để in lại đơn vẫn ra cùng mã QR; quyết định 2026-12-26); trang tra cứu công khai chỉ hiện tình trạng đơn (hợp lệ, đã hủy, hết hạn), ngày kê, tên bác sĩ, danh sách thuốc, chữ cái đầu họ tên và năm sinh; mỗi lần tra cứu ghi `audit_logs`.
 - Ghi rõ trên phiếu: không có chữ ký số CA (SRS mục 9).
 
 ## 9. Bệnh nhân xem kết quả
@@ -107,7 +107,7 @@ Bệnh án, đơn thuốc và kết quả xét nghiệm hiện trên dòng thờ
 | 5 | Ký khi còn chỉ định chờ | Không; bác sĩ nhập kết quả hoặc hủy chỉ định (`CANCELLED`, lý do bắt buộc) khi bệnh nhân không thực hiện tại phòng khám |
 | 6 | Bệnh nhân thấy kết quả | Sau khi bác sĩ ký phiên khám |
 | 7 | Sửa sau khi ký | Bệnh án không sửa; đơn thuốc hủy và kê thay thế trong 24 giờ; ca không còn đơn hiệu lực thì kê được đơn mới cũng trong 24 giờ (bổ sung 2026-12-25) |
-| 8 | QR trên phiếu | Mã đơn + mã xác thực (lưu băm); trang tra cứu chỉ hiện thông tin tối thiểu, ghi nhật ký |
+| 8 | QR trên phiếu | Mã đơn + mã xác thực (lưu mã gốc, đổi 2026-12-26); trang tra cứu chỉ hiện thông tin tối thiểu, ghi nhật ký |
 | 9 | Liều dùng | `dose_quantity` + `dose_unit`; giữ `dosage_per_time` cho đơn OCR |
 | 10 | Khung giờ gợi ý | Theo số lần mỗi ngày (mục 6), sửa được |
 | 11 | Ngưỡng hợp lệ sinh hiệu | Như mục 3; không trường nào bắt buộc |

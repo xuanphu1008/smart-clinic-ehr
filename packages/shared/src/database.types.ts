@@ -1045,6 +1045,7 @@ export type Database = {
           start_date: string | null;
           status: Database["public"]["Enums"]["prescription_status"];
           updated_at: string;
+          verify_token: string;
         };
         ComputedFields: never;
         Insert: {
@@ -1068,6 +1069,7 @@ export type Database = {
           start_date?: string | null;
           status?: Database["public"]["Enums"]["prescription_status"];
           updated_at?: string;
+          verify_token?: string;
         };
         Update: {
           cancelled_reason?: string | null;
@@ -1090,6 +1092,7 @@ export type Database = {
           start_date?: string | null;
           status?: Database["public"]["Enums"]["prescription_status"];
           updated_at?: string;
+          verify_token?: string;
         };
         Relationships: [
           {
@@ -1851,6 +1854,7 @@ export type Database = {
       delete_profile_allergy: { Args: { p_id: string }; Returns: undefined };
       delete_profile_condition: { Args: { p_id: string }; Returns: undefined };
       delete_schedule_exception: { Args: { p_id: string }; Returns: undefined };
+      export_prescription: { Args: { p_prescription_id: string }; Returns: Json };
       get_available_slots: {
         Args: { p_doctor_id: string; p_from: string; p_to: string };
         Returns: {
@@ -1861,8 +1865,10 @@ export type Database = {
         }[];
       };
       get_encounter: { Args: { p_appointment_id: string }; Returns: Json };
+      get_medical_timeline: { Args: { p_profile_id: string }; Returns: Json };
       get_patient_ehr: { Args: { p_profile_id: string }; Returns: Json };
       get_profile_health: { Args: { p_profile_id: string }; Returns: Json };
+      get_visit_result: { Args: { p_appointment_id: string }; Returns: Json };
       invite_profile_member: { Args: { p_email: string; p_profile_id: string }; Returns: string };
       invite_staff: {
         Args: {
@@ -1891,6 +1897,10 @@ export type Database = {
           invited_at: string;
           status: Database["public"]["Enums"]["member_status"];
         }[];
+      };
+      lookup_prescription: {
+        Args: { p_code: string; p_ip_hash: string; p_token: string };
+        Returns: Json;
       };
       mark_no_shows: { Args: Record<PropertyKey, never>; Returns: undefined };
       order_lab_tests: {
