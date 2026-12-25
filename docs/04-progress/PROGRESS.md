@@ -25,7 +25,7 @@
 | Mobile: cài đặt, chế độ tối, hoàn thiện UI/UX | Xong, đã duyệt cuối, đã gộp vào `main` (2026-12-24), đã push (2026-12-24) | `../03-plans/2026-12-24-cai-dat-va-che-do-toi.md` | Nghiên cứu ở `../02-architecture/ui-ux-research.md` |
 | Làm lại giao diện app theo nguyên tắc thiết kế | Xong, đã duyệt cuối (2026-12-24) | `../03-plans/2026-12-24-lam-lai-giao-dien-app.md` | Nghiên cứu: `../02-architecture/ui-ux-research.md` |
 | Web: đưa ngôn ngữ thiết kế của app sang bốn cổng và trang công khai | Xong, đã duyệt cuối, đã gộp vào `main`, đã push (2026-12-25) | `../03-plans/2026-12-24-dua-ngon-ngu-thiet-ke-sang-web.md` | ADR-0006. Nên xong Bước 1 đến 3 trước khi viết giao diện khám bệnh |
-| Phase 6: khám bệnh, chỉ định, kê đơn, ký bệnh án (6A dữ liệu, 6B màn hình bác sĩ) | 6A xong, đã duyệt, đã gộp vào `main`, đã push (2026-12-25) | `../03-plans/2026-12-24-phase-6-kham-benh-ke-don.md` | 6B: xong Bước B2 đến B6 trên nhánh `feat/phase-6b-kham-benh-giao-dien` (2026-12-25), chưa gộp. Chờ Duyệt 4. 6C có kế hoạch riêng |
+| Phase 6: khám bệnh, chỉ định, kê đơn, ký bệnh án (6A dữ liệu, 6B màn hình bác sĩ) | 6A xong, đã duyệt, đã gộp vào `main`, đã push (2026-12-25) | `../03-plans/2026-12-24-phase-6-kham-benh-ke-don.md` | 6B: xong Bước B2 đến B6 trên nhánh `feat/phase-6b-kham-benh-giao-dien` (2026-12-25), chưa gộp. Duyệt 4: đã rà soát, chưa sửa. 6C có kế hoạch riêng |
 
 ## Nhật ký
 - **2026-12-12**: soạn skill cấp dự án (đặt tạm ở `_skills-staging/` vì không ghi được vào `.claude`), dựng khung `docs/` và `CLAUDE.md`.
@@ -140,10 +140,11 @@
 - **2026-12-25**: Phase 6B, Bước B4 xong trên cùng nhánh, chưa gộp: mục "Đơn thuốc" trong trang khám (tìm thuốc, liều, giờ dùng gợi ý, tổng số lượng tính sẵn, lưu nháp) và cảnh báo an toàn thuốc hiện lại sau mỗi thay đổi. Đã chạy: `typecheck`, `lint`, `check:theme`, test app di động, Playwright `encounter` (13 test) và `doctor-queue` (5 test). Chưa chạy: các tệp Playwright còn lại và pgTAP (không đổi migration).
 - **2026-12-25**: người dùng chốt mục 31, 32. Phase 6B, Bước B5 xong trên cùng nhánh, chưa gộp: ký bệnh án, "Bệnh nhân bỏ về", trang chỉ xem sau khi đóng ca, thay, hủy và kê đơn trong 24 giờ sau ký, quản trị viên hủy ca kẹt. Migration `encounter_gate`; `complete_appointment` đã xóa. Đã chạy: `typecheck`, `lint`, `check:theme`, `check:functions`, test app di động, `test:concurrency`; pgTAP trên một bản sao CSDL tạm, sạch: 26 tệp, 1771 test đạt; Playwright `encounter` (17), `doctor-queue`, `reception`, `appointments`, `portal`, `admin-account-requests` đạt. `admin-doctors` hỏng test tạo bác sĩ vì CSDL trên máy còn số chứng chỉ của lần chạy ngày 2026-12-23, cần `db:reset`. Chưa chạy: các tệp Playwright còn lại.
 - **2026-12-25**: Phase 6B, Bước B6 xong trên cùng nhánh, chưa gộp. SRS lên 2.5; cập nhật luồng 1, 3, thiết kế CSDL, cấu trúc kho mã, trang kiểm thử. Chạy đủ từ CSDL sạch: pgTAP 1771 test, `test:concurrency`, `lint`, `typecheck`, `check:theme`, `check:functions`, build web, test app di động, `expo-doctor` đều đạt. Playwright 193 test: lượt song song đạt 186, hỏng 3 và bỏ qua 4 do tài khoản nhân viên dùng chung; `admin-staff`, `admin-doctors`, `register` chạy lại với `--workers=1` đạt 28/28. Dữ liệu trên máy đã xóa bằng `db:reset`, người dùng đã đồng ý.
+- **2026-12-25**: Duyệt 4 của Phase 6B, phần rà soát toàn nhánh bằng Opus đã xong: không có lỗi nghiêm trọng, 3 điểm quan trọng (kê đơn sau ký không thấy dị ứng; mất kết nối lúc lưu và rời trang đều làm mất chữ chưa lưu), 6 điểm nhỏ. Ba điểm quan trọng đã tái hiện trên web thật. Chưa sửa mã. Bảng kết quả ở cuối phần 6B của kế hoạch Phase 6; thêm mục 36 ở `../90-decisions-pending.md`.
 
 ## Việc kế tiếp
-1. Duyệt 4 của Phase 6B: rà soát toàn nhánh bằng Opus, người dùng đi thử một ca trên máy, duyệt gộp. Sau đó lập kế hoạch 6C.
-2. Còn chờ ở `../90-decisions-pending.md`: mục 14 cần tệp ICD-10; mục 13, 16, 18, 21, 22, 23, 25, 26, 27, 28, 33, 35 (mục 25: xác nhận lại Realtime khi làm phase di động).
+1. Duyệt 4 của Phase 6B: người dùng chọn điểm cần sửa sau rà soát, sửa và chạy lại kiểm thử, người dùng đi thử một ca trên máy, duyệt gộp. Sau đó lập kế hoạch 6C.
+2. Còn chờ ở `../90-decisions-pending.md`: mục 14 cần tệp ICD-10; mục 13, 16, 18, 21, 22, 23, 25, 26, 27, 28, 33, 35, 36 (mục 25: xác nhận lại Realtime khi làm phase di động).
 3. Việc phụ: ponytail, context-mode, GitHub (xem `../90-decisions-pending.md`).
 
 ## Lưu ý cho phase sau

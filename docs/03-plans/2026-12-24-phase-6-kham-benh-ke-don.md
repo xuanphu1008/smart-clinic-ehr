@@ -1,7 +1,7 @@
 # Kế hoạch: Phase 6 – Khám bệnh, chỉ định, kê đơn, ký bệnh án (6A tầng dữ liệu, 6B màn hình bác sĩ)
 
 - **Ngày**: 2026-12-24
-- **Trạng thái**: đã duyệt (2026-12-24). Duyệt 1 đạt (2026-12-24). **6A xong, Duyệt 2 đạt, đã gộp vào `main`, đã push (2026-12-25)**. 6B trên nhánh `feat/phase-6b-kham-benh-giao-dien`: xong Bước B2 đến B6 (2026-12-25); Duyệt 3 đạt khi người dùng cho làm B3 (2026-12-25). Mục 31, 32 đã chốt (2026-12-25). Kế tiếp Duyệt 4
+- **Trạng thái**: đã duyệt (2026-12-24). Duyệt 1 đạt (2026-12-24). **6A xong, Duyệt 2 đạt, đã gộp vào `main`, đã push (2026-12-25)**. 6B trên nhánh `feat/phase-6b-kham-benh-giao-dien`: xong Bước B2 đến B6 (2026-12-25); Duyệt 3 đạt khi người dùng cho làm B3 (2026-12-25). Mục 31, 32 đã chốt (2026-12-25). Đang ở Duyệt 4: đã rà soát toàn nhánh (2026-12-25), 3 điểm quan trọng chưa sửa
 - **Liên quan**: SRS 2.5 (FR-03.1 đến FR-03.4, AI-04 phần A), `docs/01-requirements/flows/03-kham-benh-ke-don.md`, luồng 2 mục 4, luồng 4 mục 3, `docs/02-architecture/database-design.md` mục 3.8 đến 3.16, 4.8, 4.9, 4.11, 5; ADR-0002; `docs/90-decisions-pending.md` mục 14, 24
 - **Nhánh khi làm**: `feat/phase-6a-kham-benh-du-lieu`, rồi `feat/phase-6b-kham-benh-giao-dien`, cắt từ `main`
 
@@ -210,6 +210,20 @@ Thêm, sửa, xóa dòng thuốc; gợi ý giờ uống theo số lần; tổng 
 **Kết quả kiểm từ CSDL sạch (2026-12-25)**: pgTAP 26 tệp, 1771 test; `test:concurrency`; `lint`, `typecheck`, `check:theme`, `check:functions`, build web, test app di động (40), `expo-doctor` (20/20) đều đạt. Playwright 193 test: lượt chạy song song đạt 186, hỏng 3 và bỏ qua 4 vì các tệp cùng đặt lại mật khẩu của tài khoản nhân viên dùng chung; chạy lại ba tệp đó với `--workers=1` trên CSDL sạch thì đạt cả 28.
 
 > **DỪNG – Duyệt 4, hết 6B**: rà soát toàn nhánh bằng Opus, người dùng đi thử một ca trên máy, duyệt gộp. Sau đó lập kế hoạch 6C.
+
+**Kết quả rà soát toàn nhánh (Opus, 2026-12-25, `47de712..ab71ee3`)**: không có lỗi nghiêm trọng; phân quyền, migration và phần ký không thấy lỗi. Có 3 điểm quan trọng, đã tái hiện trên web thật bằng test tạm (đã xóa). **Chưa sửa điểm nào**, chờ người dùng.
+
+| # | Điểm | Cách sửa đề xuất |
+|---|---|---|
+| Q1 | Kê đơn, thay đơn sau khi ký làm trên trang không có dị ứng, bệnh nền, thuốc đang dùng. Người bệnh dị ứng nặng aspirin, kê Brufen: màn hình ghi "Không thấy cảnh báo nào" và không có chữ nào về dị ứng. Khác nhóm ATC là giới hạn đã biết, nhưng ở ca đang khám còn mục dị ứng ở đầu trang | Còn kê hoặc thay được đơn thì đọc `fetchPatientSummary` và hiện ba phần đó ở dạng chỉ xem; thêm một dòng `READ` mỗi lần mở |
+| Q2 | Mất kết nối đúng lúc bấm lưu một phần thì cả trang chuyển sang "Có lỗi xảy ra"; bấm "Thử lại" thì mất chữ chưa lưu ở mọi biểu mẫu | Một hàm bọc chung cho các action của trang khám: bắt lỗi gọi, giữ chữ đã gõ, hiện câu báo tại biểu mẫu |
+| Q3 | Đang gõ dở mà bấm "← Hàng đợi" rồi "Mở ca khám" thì mất chữ, không hỏi trước. Tải lại hay đóng thẻ cũng không hỏi (đọc mã) | Dùng danh sách chưa lưu sẵn có ở `EncounterStateProvider` để hỏi trước khi rời trang |
+| N1 | "Lý do vẫn kê" trong biểu mẫu thay đơn, kê đơn bị xóa khi gửi lỗi (đã tái hiện) hoặc khi đổi thuốc (đọc mã) | Giữ chữ trong state như hộp thoại ký |
+| N2 | Lý do "Bệnh nhân bỏ về" và lý do quản trị viên hủy ca hiện cho người bệnh và lễ tân, hai hộp thoại không nói điều đó | Thêm một câu nhắc trong hai hộp thoại |
+| N3 | Sau khi ký không ghi thêm được dị ứng | Người dùng chốt, mục 36 ở `../90-decisions-pending.md` |
+| N4 | Hộp thoại ký chỉ liệt kê tên thuốc, không có liều, số lần, số ngày | Hiện thêm, dữ liệu đã có sẵn |
+| N5 | Thiếu test: Q1 đến Q3; bệnh nhân và lễ tân gọi `prescribe_after_signing`; hàm này khi gọi đồng thời; kê đơn có cảnh báo `HIGH` sau ký trên giao diện. `declareAllergies` trong `encounter.spec.ts` cần có sẵn tài khoản quản trị, nên chạy riêng tệp này trên CSDL sạch thì hỏng | Bổ sung cùng lượt sửa |
+| N6 | Tài liệu: đoạn Phase 4 của `CLAUDE.md` còn ghi mục 24 đang mở; luồng 3 mục 6 thiếu giờ gợi ý cho 5 và 6 lần | Sửa chữ |
 
 ### Hai việc dữ liệu chạy lúc nào cũng được (sau A5)
 - **D1. Nạp ICD-10 thật khi có tệp**: làm Task 8 của kế hoạch Phase 2, nạp bằng migration ghi đè theo mã, rồi xóa phần mã tạm và tắt `db.seed`. Màn hình không phải sửa.
