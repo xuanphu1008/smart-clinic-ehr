@@ -1,7 +1,7 @@
 # Kế hoạch: Đưa ngôn ngữ thiết kế của app sang web
 
 - **Ngày**: 2026-12-24
-- **Trạng thái**: đã duyệt (2026-12-24), xong Bước 0 đến 7, đã qua Duyệt 4, đã gộp vào `main` (2026-12-25), chưa push
+- **Trạng thái**: đã duyệt (2026-12-24), xong Bước 0 đến 7, đã qua Duyệt 4, đã gộp vào `main`, đã push (2026-12-25)
 - **Nhánh khi làm**: `feat/web-giao-dien-teal`, tách từ `main`. Commit từng bước, không push, không gộp khi chưa được duyệt. Nhánh `feat/ui-polish` giữ nguyên, không gộp, không lấy mã từ đó.
 - **Liên quan**: ADR-0004, ADR-0005; `../02-architecture/ui-ux-research.md`; luồng 2 (đặt lịch, hàng đợi)
 - **Phân vai**: Sonnet viết mã; rà soát toàn nhánh ở Bước 7 dùng Opus
