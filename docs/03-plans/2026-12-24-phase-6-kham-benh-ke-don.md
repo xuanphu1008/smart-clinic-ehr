@@ -1,7 +1,7 @@
 # Kế hoạch: Phase 6 – Khám bệnh, chỉ định, kê đơn, ký bệnh án (6A tầng dữ liệu, 6B màn hình bác sĩ)
 
 - **Ngày**: 2026-12-24
-- **Trạng thái**: đã duyệt (2026-12-24). Duyệt 1 đạt (2026-12-24). **6A xong, Duyệt 2 đạt, đã gộp vào `main`, đã push (2026-12-25)**. 6B trên nhánh `feat/phase-6b-kham-benh-giao-dien`: xong Bước B2 đến B6 (2026-12-25); Duyệt 3 đạt khi người dùng cho làm B3 (2026-12-25). Mục 31, 32 đã chốt (2026-12-25). Duyệt 4: đã rà soát toàn nhánh và sửa xong (2026-12-25), người dùng duyệt gộp. **6B đã gộp vào `main` (2026-12-26), chưa push**
+- **Trạng thái**: đã duyệt (2026-12-24). Duyệt 1 đạt (2026-12-24). **6A xong, Duyệt 2 đạt, đã gộp vào `main`, đã push (2026-12-25)**. 6B trên nhánh `feat/phase-6b-kham-benh-giao-dien`: xong Bước B2 đến B6 (2026-12-25); Duyệt 3 đạt khi người dùng cho làm B3 (2026-12-25). Mục 31, 32 đã chốt (2026-12-25). Duyệt 4: đã rà soát toàn nhánh và sửa xong (2026-12-25), người dùng duyệt gộp. **6B đã gộp vào `main`, đã push (2026-12-26)**
 - **Liên quan**: SRS 2.5 (FR-03.1 đến FR-03.4, AI-04 phần A), `docs/01-requirements/flows/03-kham-benh-ke-don.md`, luồng 2 mục 4, luồng 4 mục 3, `docs/02-architecture/database-design.md` mục 3.8 đến 3.16, 4.8, 4.9, 4.11, 5; ADR-0002; `docs/90-decisions-pending.md` mục 14, 24
 - **Nhánh khi làm**: `feat/phase-6a-kham-benh-du-lieu`, rồi `feat/phase-6b-kham-benh-giao-dien`, cắt từ `main`
 
