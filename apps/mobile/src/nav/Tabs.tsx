@@ -13,6 +13,7 @@ import { ReviewScreen } from '../booking/ReviewScreen';
 import { SlotScreen } from '../booking/SlotScreen';
 import { SpecialtyScreen } from '../booking/SpecialtyScreen';
 import { HealthScreen } from '../health/HealthScreen';
+import { VisitResultScreen } from '../health/VisitResultScreen';
 import { HomeScreen } from '../home/HomeScreen';
 import { FamilyScreen } from '../profiles/FamilyScreen';
 import { AccessScreen } from '../settings/AccessScreen';
@@ -29,6 +30,7 @@ export type TabParams = { Home: undefined; Visits: { profileId?: string } | unde
 export type RootParams = {
   Main: NavigatorScreenParams<TabParams>;
   Ticket: { appointmentId: string; notice?: string };
+  VisitResult: { appointmentId: string };
   Specialties: undefined;
   Doctors: { specialty: Specialty };
   Slots: { doctor: DoctorDirectoryEntry; again?: boolean; date?: string; start?: string; changing?: boolean; message?: string };
@@ -131,6 +133,7 @@ export function Tabs() {
       <Stack.Navigator screenOptions={{ headerShown: false, animation: reduced ? 'fade' : 'ios_from_right' }}>
         <Stack.Screen name="Main" component={TabBar} />
         <Stack.Screen name="Ticket" component={TicketScreen} getId={({ params }) => params.appointmentId} />
+        <Stack.Screen name="VisitResult" component={VisitResultScreen} getId={({ params }) => params.appointmentId} />
         <Stack.Screen name="Specialties" component={SpecialtyScreen} />
         <Stack.Screen name="Doctors" component={DoctorScreen} />
         <Stack.Screen name="Slots" component={SlotScreen} />

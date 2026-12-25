@@ -82,6 +82,6 @@ const useStyles = themed((colors) => ({
   accent: { color: colors.onSoft },
   valueRow: { minHeight: 56, flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', alignContent: 'center', justifyContent: 'space-between', columnGap: space.md, paddingHorizontal: space.lg, paddingVertical: space.md },
   label: { ...text.caption, color: colors.muted },
-  value: { ...text.body, flexGrow: 1, flexShrink: 1, fontFamily: fonts.medium, color: colors.ink, textAlign: 'right' },
+  value: { ...text.body, flexGrow: 1, maxWidth: '100%', fontFamily: fonts.medium, color: colors.ink, textAlign: 'right' },
   quiet: { fontFamily: fonts.body, color: colors.muted },
 }));

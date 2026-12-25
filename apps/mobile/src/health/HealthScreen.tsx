@@ -1,11 +1,13 @@
-import { useIsFocused } from '@react-navigation/native';
+import { useIsFocused, useNavigation } from '@react-navigation/native';
 import {
   type Allergy,
   BLOOD_TYPE_LABELS,
   type Condition,
   fetchIngredients,
+  fetchMedicalTimeline,
   fetchProfileHealth,
   formatDecimal,
+  medicationSummary,
   type ProfileHealth,
   type ProfileSummary,
   sameName,
@@ -17,6 +19,7 @@ import { Text, View } from 'react-native';
 import { formatDate } from '../lib/format';
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/useLoad';
+import type { AppNavigation } from '../nav/Tabs';
 import { useProfiles } from '../profiles/ProfilesProvider';
 import { ProfileSwitcher } from '../profiles/ProfileSwitcher';
 import { fonts, radius, space, text } from '../theme';
@@ -86,6 +89,7 @@ function Health({ profile }: { profile: ProfileSummary }) {
           </View>
         </View>
       )}
+      <Timeline profile={profile} />
       <Section title="Bệnh nền">
         <List>
           {health.conditions.length ? (
@@ -103,10 +107,50 @@ function Health({ profile }: { profile: ProfileSummary }) {
           <WebLink label="Cập nhật trên trang web" path={`/patient/profiles/${profile.id}`} />
         </View>
       ) : null}
-      <Section title="Đơn thuốc và xét nghiệm">
+    </>
+  );
+}
+
+function Timeline({ profile }: { profile: ProfileSummary }) {
+  const colors = useColors();
+  const styles = useStyles();
+  const { navigate } = useNavigation<AppNavigation>();
+  const { data, failed, reload } = useLoad(useCallback(() => fetchMedicalTimeline(supabase, profile.id), [profile.id]));
+
+  if (failed) return <LoadError message="Không tải được đơn thuốc và kết quả khám." onRetry={reload} />;
+  if (!data) return <SkeletonList label="Đang tải đơn thuốc và kết quả khám" rows={2} />;
+
+  return (
+    <>
+      <Section title="Thuốc đang dùng">
         <List>
-          <ListRow title="Tính năng đang được xây dựng" />
+          {data.current_medications.length ? (
+            data.current_medications.map((item, index) => <ListRow key={index} title={item.drug_name} detail={medicationSummary(item)} />)
+          ) : (
+            <ListRow title="Không có đơn nào còn hiệu lực" />
+          )}
         </List>
+      </Section>
+      <Section title="Kết quả khám">
+        {data.visits.length ? (
+          <List>
+            {data.visits.map((visit) => (
+              <ListRow
+                key={visit.appointment_id}
+                title={visit.icd10_name ?? visit.diagnosis_text ?? 'Đã khám'}
+                detail={`${formatDate(visit.appointment_date)} · ${visit.doctor_name}`}
+                trailing={<Icon name="next" color={colors.muted} />}
+                onPress={() => navigate('VisitResult', { appointmentId: visit.appointment_id })}
+              >
+                {visit.lab_tests.length ? <Text style={styles.detail}>Xét nghiệm: {visit.lab_tests.join(', ')}</Text> : null}
+              </ListRow>
+            ))}
+          </List>
+        ) : (
+          <List>
+            <ListRow title="Chưa có kết quả nào" detail="Kết quả hiện ở đây sau khi bác sĩ ký bệnh án." />
+          </List>
+        )}
       </Section>
     </>
   );
