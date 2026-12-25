@@ -1,7 +1,7 @@
 # Kế hoạch: Phase 6C, đầu ra cho bệnh nhân
 
 - **Ngày**: 2026-12-26
-- **Trạng thái**: đã duyệt (2026-12-26), chưa bắt đầu viết mã
+- **Trạng thái**: đã duyệt (2026-12-26), xong Bước C1
 - **Liên quan**: FR-01.3, FR-03.5; luồng 1 (UC-07, UC-08), luồng 3 mục 8 đến 10; `database-design.md` mục 3.8, 3.9, 3.14; ADR-0002, 0005, 0006; mục 28, 35, 36 của `docs/90-decisions-pending.md`
 
 ## Context
@@ -71,7 +71,7 @@ Mọi hàm mới: `security definer`, `search_path = ''`, chỉ cấp quyền g�
 
 Làm trên nhánh `feat/phase-6c-dau-ra-cho-benh-nhan`. Mỗi bước viết kiểm thử trước, xem nó hỏng đúng lý do, rồi mới viết mã. Xong mỗi bước thì cập nhật `PROGRESS.md`.
 
-**C1. Mục 35 và 36**
+**C1. Mục 35 và 36** (xong 2026-12-26)
 - Migration: `private.current_doctor_id()` bỏ điều kiện `is_active` của `doctors`. Tài khoản bị khóa vẫn mất quyền qua `app_role()`; `book_appointment` vẫn tự chặn. `record_doctor_allergy` nhận thêm ca đã ký chưa quá 24 giờ.
 - Web: `closed-encounter.tsx` cho thêm và xóa dị ứng trong cửa sổ đó. Biểu mẫu thay đơn (`issue-prescription.tsx`) kiểm tra an toàn lại khi dị ứng đổi; hiện `healthKey` đang để trống.
 - Kiểm: `27_doctor_access_test.sql`; Playwright: ký, ghi dị ứng, thay đơn thì hiện cảnh báo.

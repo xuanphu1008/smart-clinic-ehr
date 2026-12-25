@@ -72,9 +72,10 @@ Ký là đường duy nhất để hoàn tất ca. Hàm `sign_encounter(appointm
 
 Sau khi ký, mọi dữ liệu của phiên bị khóa sửa. Bệnh án không sửa được (giới hạn phạm vi, SRS mục 9). Trong 24 giờ sau ký, bác sĩ của ca:
 - hủy đơn kèm lý do (`cancel_prescription`), hoặc thay bằng đơn mới trong một giao dịch (`replace_prescription`, `replaces_prescription_id`); các lượt nhắc uống chưa tới của đơn cũ chuyển hủy;
-- kê đơn mới khi ca không còn đơn hiệu lực, dù đơn cũ đã hủy hay do quên kê (`prescribe_after_signing`); có đơn đã hủy thì đơn mới trỏ về đơn hủy gần nhất.
+- kê đơn mới khi ca không còn đơn hiệu lực, dù đơn cũ đã hủy hay do quên kê (`prescribe_after_signing`); có đơn đã hủy thì đơn mới trỏ về đơn hủy gần nhất;
+- ghi thêm dị ứng vào hồ sơ (`record_doctor_allergy`, chốt 2026-12-26), để lần kiểm tra an toàn của đơn mới biết phản ứng vừa xảy ra. Bệnh nền thì không.
 
-Thay đơn và kê đơn sau ký kiểm tra an toàn như khi ký. Trong 24 giờ đó trang của ca vẫn hiện dị ứng, bệnh nền và thuốc đang dùng ở dạng chỉ xem, nên mỗi lần mở ghi thêm một dòng `READ`; quá hạn thì không đọc nữa.
+Thay đơn và kê đơn sau ký kiểm tra an toàn như khi ký. Trong 24 giờ đó trang của ca vẫn hiện dị ứng (thêm và xóa mục mình ghi được), bệnh nền và thuốc đang dùng (chỉ xem), nên mỗi lần mở ghi thêm một dòng `READ`; quá hạn thì không đọc nữa.
 
 ### Kết thúc ca khi chưa ký
 - Bệnh nhân bỏ về khi đang khám hoặc chờ xét nghiệm: bác sĩ của ca chuyển lịch sang `CANCELLED` bằng `cancel_appointment`, bắt buộc có lý do. Bệnh án giữ ở dạng nháp, không sửa được nữa; chỉ định đang chờ bị hủy theo.

@@ -18,7 +18,7 @@
 | Hàm | Đúng khi |
 |---|---|
 | `app_role()` | trả vai trò từ claim `user_role` khi claim khớp `users.role` và tài khoản `is_active`; ngược lại trả null (chốt 2026-12-12) |
-| `current_doctor_id()` | trả `doctors.id` của người đang đăng nhập hoặc null |
+| `current_doctor_id()` | trả `doctors.id` của người đang đăng nhập khi `app_role()` là `doctor`, ngược lại null. Không xét `doctors.is_active` (2026-12-26, mục 35): cờ đó chỉ chặn đặt lịch mới, muốn cắt quyền thì khóa tài khoản |
 | `is_profile_owner(p)` | người dùng là `owner_user_id` của hồ sơ chưa xóa mềm |
 | `is_profile_member(p)` | người dùng là `patient`, có dòng `profile_members` trạng thái `ACTIVE` với hồ sơ chưa xóa mềm, và chủ hồ sơ còn `is_active` và vẫn là `patient` (chốt 2026-12-12; điều kiện về chủ hồ sơ thêm 2026-12-13 theo Phase 3, mở khóa thì quyền tự trở lại) |
 | `can_view_profile(p)` | `is_profile_owner(p)` hoặc `is_profile_member(p)` |
@@ -55,7 +55,7 @@ Check: `owner_user_id` hoặc `phone` phải có. Chỉ mục duy nhất một p
 `id`, `code` (unique), `name` (not null), `description`, `is_active`.
 
 ### 3.5 `doctors`
-`id`, `user_id` (FK, unique), `specialty_id` (FK), `degree`, `license_number` (unique), `experience_years` (≥ 0), `room_number`, `consultation_fee` (≥ 0), `bio`, `is_active`.
+`id`, `user_id` (FK, unique), `specialty_id` (FK), `degree`, `license_number` (unique), `experience_years` (≥ 0), `room_number`, `consultation_fee` (≥ 0), `bio`, `is_active` (đang nhận lịch: false thì không đặt lịch mới được, bác sĩ vẫn làm nốt lịch đang có).
 
 View `doctors_directory` (thêm Phase 5A): ghép `doctors` với `users.full_name` và `specialties.code`/`name`, không có `license_number`. Tạo với `security_invoker = false` vì bệnh nhân không đọc được `users` của người khác qua RLS; hàng rào duy nhất là `where (select private.app_role()) is not null` (mọi vai trò đã đăng nhập). Dùng cho giao diện chọn bác sĩ khi đặt lịch và trang quản trị bác sĩ; trang quản trị sửa thông tin (cần `license_number`) đọc thẳng bảng `doctors` (đã có quyền `select` đầy đủ cho `authenticated` từ Phase 4) thay vì qua view.
 
@@ -103,7 +103,7 @@ Realtime: trigger phát Broadcast rút gọn lên kênh riêng tư `appointment:
 | `signed_at` | timestamptz | trống là nháp; có giá trị thì trigger chặn mọi UPDATE, DELETE |
 | `created_at`, `updated_at` | timestamptz | |
 
-BMI tính khi đọc (cân nặng / chiều cao²), không lưu. Hàm đã có (Phase 6A, bước A1): `get_encounter` (ghi `READ`), `save_vital_signs`, `save_diagnosis`, `record_doctor_allergy`, `record_doctor_condition`, `delete_doctor_health_entry`; mọi hàm ghi đi qua `private.lock_open_encounter`. `call_patient` tạo bệnh án nháp. Bác sĩ hủy được ca đang khám bằng `cancel_appointment`, kèm lý do. `sign_encounter(appointment_id, override_reason, high_signature)` khóa lịch hẹn, bệnh án, rồi khóa tư vấn theo hồ sơ trước khi kiểm an toàn. `get_patient_ehr(profile_id)` (một dòng `READ` mỗi lần gọi) trả dữ liệu sức khỏe, thuốc đang dùng, 5 lần khám đã ký gần nhất, chỉ số bất thường mới nhất; không có gì của bệnh án nháp.
+BMI tính khi đọc (cân nặng / chiều cao²), không lưu. Hàm đã có (Phase 6A, bước A1): `get_encounter` (ghi `READ`), `save_vital_signs`, `save_diagnosis`, `record_doctor_allergy`, `record_doctor_condition`, `delete_doctor_health_entry`; mọi hàm ghi đi qua `private.lock_open_encounter`, riêng `record_doctor_allergy` nhận thêm ca đã ký chưa quá 24 giờ (Phase 6C, mục 36). `call_patient` tạo bệnh án nháp. Bác sĩ hủy được ca đang khám bằng `cancel_appointment`, kèm lý do. `sign_encounter(appointment_id, override_reason, high_signature)` khóa lịch hẹn, bệnh án, rồi khóa tư vấn theo hồ sơ trước khi kiểm an toàn. `get_patient_ehr(profile_id)` (một dòng `READ` mỗi lần gọi) trả dữ liệu sức khỏe, thuốc đang dùng, 5 lần khám đã ký gần nhất, chỉ số bất thường mới nhất; không có gì của bệnh án nháp.
 
 ### 3.9 `lab_orders_and_results`
 SRS và: `medical_record_id` cho phép trống (kết quả bệnh nhân tự tải lên), `attachment_path` thay `attachment_url`, `ordered_by`, `performed_at`, `lab_test_id` (FK `lab_test_catalog`, trống với nguồn OCR), `cancelled_reason`, `source_files` (text[], đường dẫn ảnh gốc của phiếu OCR), `ocr_metadata` (jsonb: mô hình, độ tin cậy trung bình, số trường người dùng sửa, thời gian xử lý; không lưu văn bản thô của mô hình). Phiếu OCR tạo qua `confirm_ocr_lab_result`. `status` (`lab_status`): `ORDERED`, `COMPLETED`, `CANCELLED` (thêm `CANCELLED` so với SRS; lý do bắt buộc). `metrics`: mảng phần tử `{code, name, value, unit, ref_low, ref_high, ref_text, flag}`; `flag` tính tự động khi `value` là số và có khoảng tham chiếu. Hàm: `order_lab_tests` (chuyển ca sang `TESTING`), `record_lab_result` (nhập lại được tới khi ký, ghi đè trọn bộ), `cancel_lab_order`. Tệp nằm ở bucket riêng tư `medical-files` (PDF, JPG, PNG, tối đa 10 MB), đường dẫn `<profile_id>/labs/<mã chỉ định>/<tên tệp>`; hiện chỉ bác sĩ của ca đọc được, mở cho bệnh nhân ở Phase 6C kèm điều kiện đã ký. Bệnh nhân chỉ thấy kết quả gắn với bệnh án đã ký.
@@ -191,7 +191,7 @@ Duy nhất một phần (`profile_id`, `user_id`) khi `status` là `INVITED` ho�
 - `delete_profile_allergy`: xóa mềm; người không phải chủ hồ sơ nhận `RECORD_NOT_FOUND`, để mã mục không cho biết mục có tồn tại.
 - Sửa hoặc xóa mục nguồn `DOCTOR` bị từ chối với `RECORD_LOCKED`. Mọi lần ghi có dòng `CREATE`, `UPDATE` hoặc `DELETE` trong `audit_logs`. Mô tả hoặc phản ứng quá dài bị từ chối với `TEXT_TOO_LONG`; hàm kiểm trước khi ghi, vì ràng buộc của bảng sẽ ghi cả dòng dữ liệu vào log máy chủ khi từ chối.
 
-`get_profile_health` (hàm đọc dùng chung cho 4.2, 4.3, 4.13 ở trên) mở thêm cho bác sĩ đang điều trị (`is_treating_doctor`) từ Phase 4, vì cần bảng `appointments`. Bác sĩ ghi mục nguồn `DOCTOR` bằng `record_doctor_allergy`, `record_doctor_condition` trong ca đang khám, và xóa mềm mục do chính mình ghi bằng `delete_doctor_health_entry` khi còn đang điều trị (Phase 6A).
+`get_profile_health` (hàm đọc dùng chung cho 4.2, 4.3, 4.13 ở trên) mở thêm cho bác sĩ đang điều trị (`is_treating_doctor`) từ Phase 4, vì cần bảng `appointments`. Bác sĩ ghi mục nguồn `DOCTOR` bằng `record_doctor_allergy`, `record_doctor_condition` trong ca đang khám (dị ứng thì cả trong 24 giờ sau ký), và xóa mềm mục do chính mình ghi bằng `delete_doctor_health_entry` khi còn đang điều trị (Phase 6A).
 
 ### 4.3 `profile_conditions`
 `id`, `profile_id`, `icd10_code` (FK `icd10_codes`, có thể trống), `condition_text` (not null, không để trắng), `onset_date`, `source`, `recorded_by`, `created_at`, `deleted_at`.

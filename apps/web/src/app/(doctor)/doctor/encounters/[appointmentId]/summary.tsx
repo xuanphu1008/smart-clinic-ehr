@@ -16,6 +16,9 @@ import { AddAllergy, AddCondition, DeleteEntryButton } from "./entry-forms";
 type Health = PatientSummary["health"];
 type AllergyEntry = Health["allergies"][number];
 
+export const healthKeyOf = ({ allergies, conditions }: Health) =>
+  [...allergies, ...conditions].map(({ id }) => id).join(",");
+
 const UNDECLARED = "Chưa khai báo";
 const SEVERITY_ORDER = ["SEVERE", "MODERATE", null, "MILD"];
 const SEVERITY_TONES = { SEVERE: "destructive", MODERATE: "warning", MILD: "neutral" } as const;

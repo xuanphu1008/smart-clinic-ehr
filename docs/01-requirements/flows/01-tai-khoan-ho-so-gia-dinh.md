@@ -34,7 +34,7 @@
 | Xem nhóm máu, chiều cao, cân nặng, dị ứng, bệnh nền, bệnh án, xét nghiệm, đơn thuốc | có | có | có | không |
 | Ghi nhóm máu, chiều cao, cân nặng **tự khai** | có | không | không | không |
 | Thêm, sửa dị ứng và bệnh nền **tự khai** | có | không | không | không |
-| Tạo mục dị ứng, bệnh nền nguồn **`DOCTOR`**; xóa mục do chính mình ghi | không | không | có, trong phiên khám đang mở; xóa được khi còn đang điều trị | không |
+| Tạo mục dị ứng, bệnh nền nguồn **`DOCTOR`**; xóa mục do chính mình ghi | không | không | có, trong phiên khám đang mở, riêng dị ứng thì cả trong 24 giờ sau ký; xóa được khi còn đang điều trị | không |
 | Sửa dữ liệu bác sĩ đã ký | không | không | không | không |
 | Xác nhận "Đã uống" / "Bỏ qua" | có | có | không | không |
 | Nhận thông báo | có | có | không | không |

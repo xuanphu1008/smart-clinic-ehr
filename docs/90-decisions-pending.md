@@ -17,6 +17,7 @@ Cập nhật lần cuối: 2026-12-26.
 | 26 | Hồ sơ của tài khoản đã khóa (gồm cả khóa theo yêu cầu xóa) vẫn được lễ tân đặt lịch hộ, vì `book_appointment` chỉ xét bác sĩ còn hoạt động, không xét chủ hồ sơ. Nếu lễ tân đặt đúng lúc quản trị viên hoàn tất yêu cầu xóa thì một lịch có thể còn lại sau khi khóa. | Chưa quyết | Phương án: (a) giữ như hiện nay, vì người bệnh vẫn có thể đến khám trực tiếp; (b) chặn đặt lịch cho hồ sơ có chủ bị khóa; (c) chỉ chặn khi có yêu cầu xóa đã hoàn tất. |
 | 27 | Web chưa có trang Cài đặt cho bệnh nhân: đổi mật khẩu khi đang đăng nhập, đăng xuất thiết bị khác, yêu cầu xóa tài khoản. Google Play đòi có lối yêu cầu xóa tài khoản trên web (mục 13). | Chốt một phần (2026-12-24): làm bằng kế hoạch riêng, không gộp vào kế hoạch giao diện web | Viết kế hoạch riêng, làm trước khi đưa app lên cửa hàng. Cần chốt lối xóa trên web có dùng được khi chưa đăng nhập hay không. |
 | 33 | Lịch nhắc uống bỏ các mốc đã qua của ngày ký (đúng luồng 4 mục 3) nhưng số thuốc cấp tính đủ ngày. Đơn 3 ngày, uống 08:00, ký buổi chiều: cấp 3 viên, chỉ có 2 lượt nhắc. Đơn 1 ngày ký buổi chiều thì không có lượt nào, và hôm sau đơn đã hết hiệu lực nên không còn được tính khi kiểm tra tương tác. | Chưa quyết, cần chốt trước phase nhắc thuốc | Phương án: (a) dời các mốc bị bỏ sang cuối đợt, kéo ngày kết thúc theo (đề xuất); (b) giữ nguyên. |
+| 37 | Web chưa có chỗ khóa hoặc mở khóa tài khoản nhân viên. Trước Bước C1 của Phase 6C, tắt "Đang nhận lịch" cũng cắt quyền bác sĩ; nay thì không (mục 35), nên bác sĩ nghỉ việc vẫn vào được các ca của mình tới khi tài khoản bị khóa. | Chưa quyết | Hiện khóa bằng cách sửa `users.is_active` trong Supabase. Phương án: (a) thêm nút khóa, mở khóa ở `/admin/staff` (đề xuất, CSDL đã cho quản trị viên sửa cột này); (b) để tới lúc triển khai thật. |
 
 ### Mục 18: trước khi triển khai
 | # | Hiện trạng | Phương án |
@@ -34,8 +35,8 @@ Cập nhật lần cuối: 2026-12-26.
 
 ## Đã chốt
 - 2026-12-26: **mục 28 (mã QR trên đơn thuốc)**: lưu mã gốc trong CSDL, mỗi đơn một mã cố định, chỉ trả qua hàm có kiểm quyền. Thay cho "chỉ lưu bản băm" ở luồng 3 mục 8. Làm ở Bước C2 của kế hoạch `03-plans/2026-12-26-phase-6c-dau-ra-cho-benh-nhan.md`.
-- 2026-12-26: **mục 35 (tắt "Đang nhận lịch" khi bác sĩ đang có ca)**: chỉ chặn đặt lịch mới, bác sĩ vẫn làm nốt ca đang có. Chưa viết mã, làm ở Bước C1 của Phase 6C; tới lúc đó vẫn gỡ bằng cách bật lại nhận lịch.
-- 2026-12-26: **mục 36 (ghi dị ứng sau khi ký)**: bác sĩ của ca ghi được trong 24 giờ sau ký, cùng cửa sổ với thay đơn. Chưa viết mã, làm ở Bước C1 của Phase 6C.
+- 2026-12-26: **mục 35 (tắt "Đang nhận lịch" khi bác sĩ đang có ca)**: chỉ chặn đặt lịch mới, bác sĩ vẫn làm nốt ca đang có. Đã làm ở Bước C1 của Phase 6C (migration `doctor_access`). Muốn cắt quyền bác sĩ thì khóa tài khoản, xem mục 37.
+- 2026-12-26: **mục 36 (ghi dị ứng sau khi ký)**: bác sĩ của ca ghi được trong 24 giờ sau ký, cùng cửa sổ với thay đơn. Đã làm ở Bước C1 của Phase 6C (migration `doctor_access`).
 - 2026-12-26: **Phase 6C, đầu ra cho bệnh nhân** (kế hoạch đã duyệt, chưa viết mã): bệnh nhân và người thân được mời xem mọi phần của ca đã ký, trừ lý do vẫn kê khi có cảnh báo và kết quả kiểm tra an toàn thuốc. App xem đơn và QR, tệp PDF lấy trên web. Web thêm `@react-pdf/renderer`, `qrcode`.
 - 2026-12-25: **mục 31 (kê đơn sau khi ký)**: trong 24 giờ sau ký, ca không còn đơn hiệu lực thì kê được đơn mới, dù do đơn bị hủy hay do quên kê (`prescribe_after_signing`). Đơn mới trỏ về đơn vừa hủy nếu có.
 - 2026-12-25: **mục 32 (bác sĩ bị khóa khi đang có ca)**: quản trị viên hủy được ca `IN_CONSULTATION`, `TESTING` khi tài khoản bác sĩ của ca đã bị khóa, bắt buộc có lý do; làm ở trang `/admin/doctors`.

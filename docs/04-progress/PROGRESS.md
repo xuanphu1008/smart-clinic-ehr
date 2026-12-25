@@ -26,7 +26,7 @@
 | Làm lại giao diện app theo nguyên tắc thiết kế | Xong, đã duyệt cuối (2026-12-24) | `../03-plans/2026-12-24-lam-lai-giao-dien-app.md` | Nghiên cứu: `../02-architecture/ui-ux-research.md` |
 | Web: đưa ngôn ngữ thiết kế của app sang bốn cổng và trang công khai | Xong, đã duyệt cuối, đã gộp vào `main`, đã push (2026-12-25) | `../03-plans/2026-12-24-dua-ngon-ngu-thiet-ke-sang-web.md` | ADR-0006. Nên xong Bước 1 đến 3 trước khi viết giao diện khám bệnh |
 | Phase 6: khám bệnh, chỉ định, kê đơn, ký bệnh án (6A dữ liệu, 6B màn hình bác sĩ) | 6A xong, đã duyệt, đã gộp vào `main`, đã push (2026-12-25) | `../03-plans/2026-12-24-phase-6-kham-benh-ke-don.md` | 6B xong, người dùng duyệt gộp, đã gộp vào `main`, đã push (2026-12-26). 6C có kế hoạch riêng |
-| Phase 6C: đầu ra cho bệnh nhân (kết quả khám, đơn thuốc PDF, QR tra cứu) | Kế hoạch đã duyệt (2026-12-26), chưa viết mã | `../03-plans/2026-12-26-phase-6c-dau-ra-cho-benh-nhan.md` | Gồm mục 28, 35, 36 đã chốt ở `../90-decisions-pending.md` |
+| Phase 6C: đầu ra cho bệnh nhân (kết quả khám, đơn thuốc PDF, QR tra cứu) | Đang làm trên nhánh `feat/phase-6c-dau-ra-cho-benh-nhan`. Bước C1 xong (2026-12-26), chưa gộp | `../03-plans/2026-12-26-phase-6c-dau-ra-cho-benh-nhan.md` | Gồm mục 28, 35, 36 đã chốt ở `../90-decisions-pending.md` |
 
 ## Nhật ký
 - **2026-12-12**: soạn skill cấp dự án (đặt tạm ở `_skills-staging/` vì không ghi được vào `.claude`), dựng khung `docs/` và `CLAUDE.md`.
@@ -145,10 +145,11 @@
 - **2026-12-25**: sửa sau rà soát Phase 6B, xong trên cùng nhánh, chưa gộp: trang của ca đã ký hiện dị ứng, bệnh nền, thuốc đang dùng khi còn kê hoặc thay được đơn; mất kết nối lúc lưu thì báo tại chỗ và giữ chữ; rời trang khi còn phần chưa lưu thì hỏi trước; hộp thoại ký hiện liều, giờ, số ngày; nhắc rằng người bệnh và lễ tân xem được lý do hủy. Thêm 4 test Playwright, 2 test pgTAP, 1 kịch bản đồng thời; test hỏng trước khi sửa, đạt sau khi sửa. Kết quả đầy đủ và giới hạn còn lại ở kế hoạch Phase 6. Còn mục 36 chờ người dùng.
 - **2026-12-26**: người dùng duyệt gộp, đã gộp `feat/phase-6b-kham-benh-giao-dien` vào `main`, đã push lên GitHub. Mã sau khi gộp trùng khớp với `53d9380` đã qua đủ kiểm thử; chạy lại `lint`, `typecheck`, `check:theme`, `check:functions`, test app di động đều đạt. Trước khi gộp, Claude đi thử một ca bằng dữ liệu giả lập trên bản web đã build (check-in, cảnh báo dị ứng, kê đơn, ký). Tài khoản giả lập ở `.env.demo.local` (git bỏ qua), mất khi `db:reset`.
 - **2026-12-26**: lập kế hoạch Phase 6C, người dùng duyệt. Chốt mục 28 (lưu mã gốc của QR), 35 (tắt nhận lịch chỉ chặn đặt lịch mới), 36 (ghi dị ứng trong 24 giờ sau ký), phần bệnh nhân được xem, và app không tải PDF. Chưa viết mã.
+- **2026-12-26**: Phase 6C Bước C1 xong. Migration `doctor_access`: tắt "Đang nhận lịch" chỉ còn chặn đặt lịch mới; bác sĩ của ca ghi và xóa được dị ứng trong 24 giờ sau ký, đơn đang thay hay kê lại được kiểm tra an toàn lại ngay. Kiểm từ CSDL sạch: pgTAP 1803/1803; `lint`, `typecheck`, `check:theme`, `check:functions`, `test:concurrency`, test app di động đạt. Playwright chạy cả bộ với 2 worker trên máy đang thiếu RAM: 189 đạt, 3 hỏng (`admin-account-requests`, `admin-schedule`, `register`), 7 không chạy; chạy lại đủ ba tệp đó với 1 worker từ CSDL sạch thì 31/31 đạt, nên mỗi test trong 199 test đều đã đạt nhưng chưa có một lượt chạy sạch trọn bộ. Phát hiện web chưa có chỗ khóa tài khoản nhân viên, ghi ở mục 37.
 
 ## Việc kế tiếp
-1. Phase 6C, Bước C1: mục 35 và 36. Cần `db:reset`, xóa dữ liệu đi thử trên máy, nên hỏi người dùng trước.
-2. Còn chờ ở `../90-decisions-pending.md`: mục 14 cần tệp ICD-10; mục 13, 16, 18, 21, 22, 23, 25, 26, 27, 33 (mục 25: xác nhận lại Realtime khi làm phase di động).
+1. Phase 6C, Bước C2: tầng dữ liệu, mã QR, Edge Function tra cứu đơn. Cần `db:reset`, xóa dữ liệu đi thử trên máy, nên hỏi người dùng trước.
+2. Còn chờ ở `../90-decisions-pending.md`: mục 14 cần tệp ICD-10; mục 13, 16, 18, 21, 22, 23, 25, 26, 27, 33, 37 (mục 25: xác nhận lại Realtime khi làm phase di động).
 3. Việc phụ: ponytail, context-mode, GitHub (xem `../90-decisions-pending.md`).
 
 ## Lưu ý cho phase sau
