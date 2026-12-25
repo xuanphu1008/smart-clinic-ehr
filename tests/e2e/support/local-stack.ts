@@ -142,7 +142,7 @@ export async function staff(role: StaffRole): Promise<Account> {
     runFixture('staff.sql');
     staffLoaded = true;
   }
-  const password = randomPassword();
+  const password = process.env.STAFF_TEST_PASSWORD!;
   await adminRequest('PUT', `/auth/v1/admin/users/${STAFF[role].id}`, { password });
   return { email: STAFF[role].email, password };
 }

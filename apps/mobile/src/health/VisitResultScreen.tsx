@@ -113,6 +113,11 @@ function PrescriptionSection({ visit }: { visit: VisitResult }) {
     <Section title="Đơn thuốc">
       {prescription ? (
         <>
+          {prescription.start_date && prescription.end_date ? (
+            <Text style={styles.body}>
+              Đơn từ {formatDate(prescription.start_date)} đến {formatDate(prescription.end_date)}
+            </Text>
+          ) : null}
           <List>
             {prescription.items.map((item) => (
               <ListRow key={item.drug_id} title={item.drug_name}>

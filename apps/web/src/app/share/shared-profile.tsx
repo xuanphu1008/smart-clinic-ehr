@@ -151,7 +151,12 @@ function Summary({
         {profile.medications.length === 0 ? (
           <p>Không có đơn nào còn hiệu lực trong hệ thống.</p>
         ) : (
-          <MedicationList medications={profile.medications} />
+          <>
+            <p className="mb-3 text-sm text-muted-foreground">
+              Chỉ gồm thuốc trong đơn của phòng khám, có thể chưa đủ.
+            </p>
+            <MedicationList medications={profile.medications} />
+          </>
         )}
       </Section>
       <p className="text-sm text-muted-foreground">

@@ -1,7 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
-import { localStack, REPO_ROOT } from './support/local-stack';
+import { localStack, randomPassword, REPO_ROOT } from './support/local-stack';
 
 process.env.PLAYWRIGHT_NO_COPY_PROMPT = '1';
+process.env.STAFF_TEST_PASSWORD ??= randomPassword();
 
 const { apiUrl, publishableKey } = localStack();
 

@@ -1,7 +1,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { exportPrescription, fetchMedicalTimeline, fetchVisitResult, signLabFileUrl } from '@smart-clinic/shared';
+import jsQR from 'jsqr';
+import { extractImages, extractText, getDocumentProxy } from 'unpdf';
 import { login } from './support/doctor';
-import { createPatient, readDatabase, staff } from './support/local-stack';
+import { createPatient, PATIENT_NAME, readDatabase, staff } from './support/local-stack';
 import { apiClient, signedVisit } from './support/visit';
 
 test('ký xong bệnh nhân đọc được kết quả, đơn thuốc và mở được tệp xét nghiệm', async () => {
@@ -40,6 +42,13 @@ const exportsOf = (prescriptionId: string): number =>
   readDatabase(
     `select count(*)::int as n from public.audit_logs where action = 'EXPORT' and entity_id = '${prescriptionId}'`,
   )[0].n;
+const readPdf = async (body: Buffer) => {
+  const pdf = await getDocumentProxy(new Uint8Array(body));
+  const { text } = await extractText(pdf, { mergePages: true });
+  const [image] = await extractImages(pdf, 1);
+  const qr = jsQR(new Uint8ClampedArray(image!.data), image!.width, image!.height);
+  return { text: text.normalize('NFC').replace(/\s+/g, ' '), qr: qr?.data };
+};
 const pdfPath = (id: string) => `/patient/prescriptions/${id}`;
 
 test('bệnh nhân đi từ phiếu khám tới kết quả, mở tệp xét nghiệm và đơn PDF', async ({ page }) => {
@@ -48,10 +57,13 @@ test('bệnh nhân đi từ phiếu khám tới kết quả, mở tệp xét ngh
   await page.goto(`/patient/appointments/${appointmentId}`);
   await page.getByRole('link', { name: 'Xem kết quả khám' }).click();
   await expect(page.getByRole('heading', { name: 'Kết quả khám' })).toBeVisible();
-  await expect(page.getByText(doctorName, { exact: true })).toBeVisible();
+  await expect(page.getByText(doctorName).filter({ visible: true })).toBeVisible();
   await expect(region(page, 'Chẩn đoán và lời dặn')).toContainText('I10');
   await expect(region(page, 'Đơn thuốc')).toContainText(prescription.items[0]!.drug_name);
-  await expect(region(page, 'Đơn thuốc')).toContainText('Mỗi lần 1 viên, lúc 08:00');
+  await expect(region(page, 'Đơn thuốc')).toContainText('Mỗi lần 1 μg, lúc 08:00');
+  await expect(region(page, 'Xét nghiệm')).toContainText('7,2 mmol/L');
+  await expect(region(page, 'Xét nghiệm')).toContainText('Cao');
+  await expect(region(page, 'Xét nghiệm')).toContainText('Tham chiếu 3,9–6,1');
 
   const labLink = region(page, 'Xét nghiệm').getByRole('link', { name: /Mở tệp kết quả/ });
   const file = await page.request.get((await labLink.getAttribute('href'))!);
@@ -63,7 +75,20 @@ test('bệnh nhân đi từ phiếu khám tới kết quả, mở tệp xét ngh
   expect(pdf.status()).toBe(200);
   expect(pdf.headers()['content-type']).toBe('application/pdf');
   expect(pdf.headers()['cache-control']).toBe('private, no-store');
-  expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
+  const { text, qr } = await readPdf(await pdf.body());
+  for (const line of [
+    PATIENT_NAME,
+    'Năm sinh 1990',
+    'I10 – ',
+    `Mã đơn: ${prescription.prescription_code}`,
+    prescription.items[0]!.drug_name,
+    'Mỗi lần 1 μg, lúc 08:00 · Không liên quan bữa ăn · 5 ngày',
+    'Giảm 2 → 1 khi hết đau, chẹn β',
+    '5 μg',
+    doctorName,
+  ])
+    expect(text).toContain(line);
+  expect(qr).toBe(`http://localhost:3000/verify#${prescription.prescription_code}.${prescription.verify_token}`);
   expect(exportsOf(prescription.id)).toBe(1);
 });
 
@@ -81,6 +106,17 @@ test('từ hồ sơ mở được thuốc đang dùng và các lần khám, vừ
   await expectNoSideScroll(page);
 });
 
+test('liên kết chia sẻ hiện thuốc trong đơn và nói rõ có thể chưa đủ', async ({ page }) => {
+  const { patient, profileId, prescription } = await signedVisit();
+  const client = await apiClient(patient);
+  const { data, error } = await client.rpc('create_share_link', { p_profile_id: profileId, p_duration_minutes: 30 });
+  expect(error).toBeNull();
+  await page.goto(`/share#${data![0]!.token}`);
+  await page.getByRole('button', { name: 'Xem hồ sơ', exact: true }).click();
+  await expect(page.getByText(prescription.items[0]!.drug_name, { exact: true })).toBeVisible();
+  await expect(page.getByText('Chỉ gồm thuốc trong đơn của phòng khám, có thể chưa đủ.')).toBeVisible();
+});
+
 test('đơn bị hủy: bệnh nhân thấy lý do, không mở được PDF, trang tra cứu báo đã hủy', async ({ page }) => {
   const { doctor, patient, appointmentId, prescription } = await signedVisit();
   const lookupPath = `/verify#${prescription.prescription_code}.${prescription.verify_token}`;
@@ -91,7 +127,7 @@ test('đơn bị hủy: bệnh nhân thấy lý do, không mở được PDF, tr
   await page.getByRole('button', { name: 'Kiểm tra đơn' }).click();
   await expect(region(page, 'Tình trạng đơn')).toContainText('Còn hiệu lực');
   await expect(region(page, 'Tình trạng đơn')).toContainText('N.T.N. · sinh năm 1990');
-  await expect(region(page, 'Thuốc trong đơn')).toContainText('5 viên');
+  await expect(region(page, 'Thuốc trong đơn')).toContainText('5 μg');
   await expect(page.getByText('I10')).toHaveCount(0);
   const carriers = webRequests.filter((request) => request.includes(prescription.verify_token));
   expect(carriers.map((request) => new URL(request.split(' ')[0]!).pathname)).toEqual([
@@ -127,11 +163,13 @@ test('người khác gõ thẳng đường dẫn thì không xem được kết 
   expect((await page.request.get(pdfPath(prescription.id))).status()).toBe(404);
   expect((await page.request.get(pdfPath('khong-phai-ma'))).status()).toBe(404);
   await page.context().clearCookies();
-  const anonymous = await page.request.get(pdfPath(prescription.id));
-  expect(await anonymous.text()).toBe('');
+  const anonymous = await page.request.get(pdfPath(prescription.id), { maxRedirects: 0 });
+  expect(anonymous.status()).toBe(307);
+  expect(anonymous.headers()['location']).toBe('/auth/end');
   await login(page, await staff('receptionist'), '/reception');
-  const receptionist = await page.request.get(pdfPath(prescription.id));
-  expect(await receptionist.text()).not.toContain('%PDF-');
+  const receptionist = await page.request.get(pdfPath(prescription.id), { maxRedirects: 0 });
+  expect(receptionist.status()).toBe(307);
+  expect(receptionist.headers()['location']).toBe('/reception');
   expect(exportsOf(prescription.id)).toBe(0);
 });
 

@@ -48,6 +48,12 @@ async function loadHealth(profileId: string) {
   return { health, ingredientNames: new Map(ingredients.map(({ id, name }) => [id, name])) };
 }
 
+async function loadTimeline(profileId: string) {
+  const timeline = await fetchMedicalTimeline(supabase, profileId);
+  if (!timeline) throw new Error('PROFILE_NOT_FOUND');
+  return timeline;
+}
+
 export function HealthScreen() {
   const { selected, failed, reload } = useProfiles();
   const focused = useIsFocused();
@@ -115,7 +121,7 @@ function Timeline({ profile }: { profile: ProfileSummary }) {
   const colors = useColors();
   const styles = useStyles();
   const { navigate } = useNavigation<AppNavigation>();
-  const { data, failed, reload } = useLoad(useCallback(() => fetchMedicalTimeline(supabase, profile.id), [profile.id]));
+  const { data, failed, reload } = useLoad(useCallback(() => loadTimeline(profile.id), [profile.id]));
 
   if (failed) return <LoadError message="Không tải được đơn thuốc và kết quả khám." onRetry={reload} />;
   if (!data) return <SkeletonList label="Đang tải đơn thuốc và kết quả khám" rows={2} />;

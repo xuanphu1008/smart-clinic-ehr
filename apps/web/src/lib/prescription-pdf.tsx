@@ -25,10 +25,17 @@ Font.register({
     { src: path.join(FONT_DIR, "BeVietnamPro_700Bold.ttf"), fontWeight: 700 },
   ],
 });
+Font.register({
+  family: "DejaVu Sans",
+  fonts: [
+    { src: path.join(FONT_DIR, "DejaVuSans.ttf") },
+    { src: path.join(FONT_DIR, "DejaVuSans-Bold.ttf"), fontWeight: 700 },
+  ],
+});
 Font.registerHyphenationCallback((word) => (word.length > 40 ? (word.match(/.{1,20}/gu) ?? [word]) : [word]));
 
 const styles = StyleSheet.create({
-  page: { fontFamily: "Be Vietnam Pro", fontSize: 10.5, lineHeight: 1.45, color: "#0f2f2e", padding: 40, paddingBottom: 56 },
+  page: { fontFamily: ["Be Vietnam Pro", "DejaVu Sans"], fontSize: 10.5, lineHeight: 1.45, color: "#0f2f2e", padding: 40, paddingBottom: 56 },
   bold: { fontWeight: 700 },
   muted: { fontSize: 9, color: "#4a6664" },
   header: { flexDirection: "row", justifyContent: "space-between", gap: 24, paddingBottom: 12, borderBottom: "1pt solid #0f766e" },
@@ -47,6 +54,14 @@ const styles = StyleSheet.create({
   pageNumber: { position: "absolute", top: 796, right: 40, fontSize: 9, color: "#4a6664" },
 });
 
+const INVISIBLE = /[\u00ad\u200b-\u200f\u2060\ufe00-\ufe0f\ufeff]/gu;
+const NOT_IN_FONTS =
+  /[^\n\x20-\x7e\u00a0-\u024f\u0300-\u034f\u0370-\u04ff\u1e00-\u1efb\u2010-\u2027\u2030-\u205e\u2070-\u209c\u20a0-\u20b5\u2150-\u215f\u2190-\u22ff\u2500-\u25ff\u2610-\u2612\u2713-\u2718]/gu;
+
+function printable(text: string) {
+  return text.normalize("NFC").replace(/\r\n?/g, "\n").replace(/\t/g, " ").replace(INVISIBLE, "").replace(NOT_IN_FONTS, "□");
+}
+
 function Field({ label, value }: { label: string; value: string }) {
   return (
     <View style={styles.field}>
@@ -57,7 +72,9 @@ function Field({ label, value }: { label: string; value: string }) {
 }
 
 export async function renderPrescriptionPdf(data: PrescriptionDocument, lookupUrl: string): Promise<Buffer> {
-  const { profile, doctor, record, prescription } = data;
+  const { profile, doctor, record, prescription }: PrescriptionDocument = JSON.parse(JSON.stringify(data), (_, value) =>
+    typeof value === "string" ? printable(value) : value,
+  );
   const diagnosis = [
     record.icd10_code && `${record.icd10_code} – ${record.icd10_name ?? ""}`,
     ...record.secondary_icd10.map(({ code, name_vi }) => `${code} – ${name_vi}`),

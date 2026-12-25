@@ -89,6 +89,9 @@ Thay đơn và kê đơn sau ký kiểm tra an toàn như khi ký. Trong 24 gi�
 
 ## 9. Bệnh nhân xem kết quả
 Bệnh án, đơn thuốc và kết quả xét nghiệm hiện trên dòng thời gian của hồ sơ sau khi bác sĩ ký phiên khám.
+- Web: `/patient/profiles/<hồ sơ>/history` (thuốc đang dùng, các lần khám) và `/patient/appointments/<lịch hẹn>/result` (chi tiết), vào được từ phiếu khám đã hoàn tất. App: tab Sức khỏe và màn kết quả khám, có mã QR; tệp PDF mở trên web.
+- Bệnh nhân thấy cả đơn đã hủy và xét nghiệm đã hủy kèm lý do, nên các biểu mẫu của bác sĩ nhắc "Người bệnh xem được lý do này". Không trả kết quả kiểm tra an toàn thuốc và lý do vẫn kê (quyết định 2026-12-26).
+- Mỗi lần mở trang kết quả ghi một dòng nhật ký đọc; trang không tự tải lại.
 
 ## 10. Kiểm thử bắt buộc
 - pgTAP: chỉ bác sĩ của lịch hẹn ghi được bệnh án; bệnh án đã ký không sửa được; ký thiếu chẩn đoán chính bị từ chối; mã ICD-10 không được làm bệnh chính bị từ chối; sinh hiệu ngoài ngưỡng bị từ chối.

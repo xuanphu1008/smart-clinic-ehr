@@ -1,6 +1,6 @@
 # mobile
 
-> Trạng thái (2026-12-24): đăng ký, đăng nhập, Trang chủ, Lịch khám, phiếu khám có QR, đặt và hủy lịch, Sức khỏe (chỉ xem), Gia đình. Chỉ mới thử trên máy ảo Android bằng Expo Go. Kế hoạch: `docs/03-plans/2026-12-24-ngon-ngu-thiet-ke-va-app-benh-nhan.md`. Màu, chữ và quy tắc tương phản: `docs/02-architecture/adr/0004-ngon-ngu-thiet-ke.md`.
+> Trạng thái (2026-12-26): đăng ký, đăng nhập, Trang chủ, Lịch khám, phiếu khám có QR, đặt và hủy lịch, Sức khỏe (chỉ xem: dị ứng, thuốc đang dùng, kết quả khám, đơn thuốc có QR), Gia đình. Chỉ mới thử trên máy ảo Android bằng Expo Go. Kế hoạch: `docs/03-plans/2026-12-24-ngon-ngu-thiet-ke-va-app-benh-nhan.md`. Màu, chữ và quy tắc tương phản: `docs/02-architecture/adr/0004-ngon-ngu-thiet-ke.md`.
 
 | Thư mục | Chứa |
 |---|---|
