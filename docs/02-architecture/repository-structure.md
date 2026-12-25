@@ -67,7 +67,7 @@ Phase 5B (2026-12-23, nằm thẳng trên `main`): migration `appointments_docto
 
 Cài đặt ứng dụng, Bước 6 (2026-12-24, đã gộp vào `main`): migration `account_deletion_requests`; `packages/shared` thêm `account`; màn `DeletionScreen` trong `apps/mobile/src/settings/`, ô tích dùng chung `ui/CheckRow.tsx`; trang `(admin)/admin/account-requests` trong `apps/web`.
 
-Giao diện web theo hệ thống của app (2026-12-25, nhánh `feat/web-giao-dien-teal`): `scripts/check-theme.mjs`; trong `apps/web/src/components/` có `portal-header.tsx` (đầu trang và khung nội dung của bốn cổng), `public-shell.tsx`, `avatar.tsx`; `apps/web/src/lib/` có `person-tone.ts` (màu từng người, cùng thứ tự với app) và `slots.ts` (chia khung giờ theo buổi). Quyết định ở ADR-0006.
+Giao diện web theo hệ thống của app (2026-12-25, đã gộp vào `main`): `scripts/check-theme.mjs`; trong `apps/web/src/components/` có `portal-header.tsx` (đầu trang và khung nội dung của bốn cổng), `public-shell.tsx`, `avatar.tsx`; `apps/web/src/lib/` có `person-tone.ts` (màu từng người, cùng thứ tự với app) và `slots.ts` (chia khung giờ theo buổi). Quyết định ở ADR-0006.
 
 ## Chưa làm
 Dự án Python (`services/ai`), các Edge Function gửi thông báo đẩy và việc theo lịch, Supabase Realtime và client trong trình duyệt (phase di động).
