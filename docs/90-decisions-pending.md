@@ -1,6 +1,6 @@
 # Quyết định đang chờ
 
-Cập nhật lần cuối: 2026-12-25.
+Cập nhật lần cuối: 2026-12-26.
 
 | # | Quyết định | Trạng thái | Việc phải làm khi chốt |
 |---|---|---|---|
@@ -16,10 +16,7 @@ Cập nhật lần cuối: 2026-12-25.
 | 25 | SRS (FR-02.3) nói màn hình phòng chờ và app di động cập nhật qua Supabase Realtime. Phase 5A/5B (giao diện web) chọn **tải lại định kỳ (polling)** thay vì Realtime, để Broadcast sang phase di động — vì web chưa có client Supabase trong trình duyệt (mục 18.3 chưa chốt) và tiêu chí "dưới 2 giây" của SRS áp dụng cho app di động, không áp dụng cho web. Đây là lệch có chủ ý so với văn bản, quyết định ngày 2026-12-22. **Phase 5B (2026-12-23) đã hiện thực**: component dùng chung `RefreshEvery` (`apps/web/src/components/refresh-every.tsx`) gọi `router.refresh()` mỗi 5 giây, bỏ qua lượt khi tab bị ẩn; dùng ở `/reception`, `/doctor`, `/reception/waiting-room`. **App di động (2026-12-24)**: phiếu khám trong ngày cũng tạm tải lại mỗi 5 giây khi đang mở, nên chưa đạt "dưới 2 giây" của FR-02.3. | Đã chọn hướng và đã làm cho web; cần người dùng xác nhận lại khi làm phase di động | Khi làm phase di động: dựng Broadcast + chính sách `realtime.messages` theo thiết kế đã ghi ở `01-requirements/flows/02-dat-lich-hang-doi.md` mục 6 và `02-architecture/database-design.md`; xác nhận lại với người dùng là web tiếp tục dùng tải lại định kỳ hay cũng chuyển sang Realtime sau khi mục 18.3 được chốt. |
 | 26 | Hồ sơ của tài khoản đã khóa (gồm cả khóa theo yêu cầu xóa) vẫn được lễ tân đặt lịch hộ, vì `book_appointment` chỉ xét bác sĩ còn hoạt động, không xét chủ hồ sơ. Nếu lễ tân đặt đúng lúc quản trị viên hoàn tất yêu cầu xóa thì một lịch có thể còn lại sau khi khóa. | Chưa quyết | Phương án: (a) giữ như hiện nay, vì người bệnh vẫn có thể đến khám trực tiếp; (b) chặn đặt lịch cho hồ sơ có chủ bị khóa; (c) chỉ chặn khi có yêu cầu xóa đã hoàn tất. |
 | 27 | Web chưa có trang Cài đặt cho bệnh nhân: đổi mật khẩu khi đang đăng nhập, đăng xuất thiết bị khác, yêu cầu xóa tài khoản. Google Play đòi có lối yêu cầu xóa tài khoản trên web (mục 13). | Chốt một phần (2026-12-24): làm bằng kế hoạch riêng, không gộp vào kế hoạch giao diện web | Viết kế hoạch riêng, làm trước khi đưa app lên cửa hàng. Cần chốt lối xóa trên web có dùng được khi chưa đăng nhập hay không. |
-| 28 | Mã QR trên đơn thuốc PDF: thiết kế chỉ lưu bản băm của mã xác thực, nhưng PDF được tạo lại mỗi lần xuất nên cần mã gốc để in lại QR. | Chưa quyết | Chốt khi lập kế hoạch Phase 6C (đầu ra cho bệnh nhân). Phase 6A chưa tạo cột `verify_token_hash`. |
 | 33 | Lịch nhắc uống bỏ các mốc đã qua của ngày ký (đúng luồng 4 mục 3) nhưng số thuốc cấp tính đủ ngày. Đơn 3 ngày, uống 08:00, ký buổi chiều: cấp 3 viên, chỉ có 2 lượt nhắc. Đơn 1 ngày ký buổi chiều thì không có lượt nào, và hôm sau đơn đã hết hiệu lực nên không còn được tính khi kiểm tra tương tác. | Chưa quyết, cần chốt trước phase nhắc thuốc | Phương án: (a) dời các mốc bị bỏ sang cuối đợt, kéo ngày kết thúc theo (đề xuất); (b) giữ nguyên. |
-| 35 | Tắt "Đang nhận lịch" của bác sĩ (`doctors.is_active`) cũng làm bác sĩ mất quyền với ca đang khám: không mở, không ký được. Ca đó không hiện ở mục "Ca khám dở của bác sĩ đã bị khóa", vì tài khoản chưa khóa. Phát hiện khi làm Bước B5. | Chưa quyết | Hiện gỡ bằng cách bật lại nhận lịch. Phương án: (a) tắt nhận lịch chỉ chặn đặt lịch mới, bác sĩ vẫn làm nốt ca đang có (đề xuất); (b) giữ nguyên. |
-| 36 | Ký bệnh án xong thì bác sĩ không ghi thêm được dị ứng (đúng luồng 3: chỉ ghi trong ca đang khám). Nhưng phản ứng với thuốc vừa kê là lý do dễ gặp để thay đơn trong 24 giờ, và khi đó lần kiểm tra an toàn của đơn mới không biết dị ứng này. Phát hiện khi rà soát Phase 6B. | Chưa quyết | Hiện gỡ bằng cách người bệnh tự khai trên app hoặc web. Phương án: (a) cho bác sĩ của ca ghi dị ứng trong 24 giờ sau ký, cùng cửa sổ với thay đơn (đề xuất), cần migration và sửa luồng 3; (b) giữ nguyên. |
 
 ### Mục 18: trước khi triển khai
 | # | Hiện trạng | Phương án |
@@ -36,6 +33,10 @@ Cập nhật lần cuối: 2026-12-25.
 | 18.10 | Tệp kết quả xét nghiệm (tối đa 10 MB) đi qua máy chủ Next.js rồi mới vào Storage. Nơi chạy web có thể đặt giới hạn thân yêu cầu thấp hơn 10 MB; khi đó tệp lớn không tải lên được. | Khi chọn nơi chạy web, kiểm giới hạn này. Nếu thấp hơn thì (a) hạ giới hạn tệp, hoặc (b) tải thẳng từ trình duyệt lên Storage bằng liên kết tải lên đã ký. |
 
 ## Đã chốt
+- 2026-12-26: **mục 28 (mã QR trên đơn thuốc)**: lưu mã gốc trong CSDL, mỗi đơn một mã cố định, chỉ trả qua hàm có kiểm quyền. Thay cho "chỉ lưu bản băm" ở luồng 3 mục 8. Làm ở Bước C2 của kế hoạch `03-plans/2026-12-26-phase-6c-dau-ra-cho-benh-nhan.md`.
+- 2026-12-26: **mục 35 (tắt "Đang nhận lịch" khi bác sĩ đang có ca)**: chỉ chặn đặt lịch mới, bác sĩ vẫn làm nốt ca đang có. Chưa viết mã, làm ở Bước C1 của Phase 6C; tới lúc đó vẫn gỡ bằng cách bật lại nhận lịch.
+- 2026-12-26: **mục 36 (ghi dị ứng sau khi ký)**: bác sĩ của ca ghi được trong 24 giờ sau ký, cùng cửa sổ với thay đơn. Chưa viết mã, làm ở Bước C1 của Phase 6C.
+- 2026-12-26: **Phase 6C, đầu ra cho bệnh nhân** (kế hoạch đã duyệt, chưa viết mã): bệnh nhân và người thân được mời xem mọi phần của ca đã ký, trừ lý do vẫn kê khi có cảnh báo và kết quả kiểm tra an toàn thuốc. App xem đơn và QR, tệp PDF lấy trên web. Web thêm `@react-pdf/renderer`, `qrcode`.
 - 2026-12-25: **mục 31 (kê đơn sau khi ký)**: trong 24 giờ sau ký, ca không còn đơn hiệu lực thì kê được đơn mới, dù do đơn bị hủy hay do quên kê (`prescribe_after_signing`). Đơn mới trỏ về đơn vừa hủy nếu có.
 - 2026-12-25: **mục 32 (bác sĩ bị khóa khi đang có ca)**: quản trị viên hủy được ca `IN_CONSULTATION`, `TESTING` khi tài khoản bác sĩ của ca đã bị khóa, bắt buộc có lý do; làm ở trang `/admin/doctors`.
 - 2026-12-25: **mục 24 (hoàn tất lịch khi chưa ký)**, làm xong ở Bước B5: đã xóa `complete_appointment` và nút "Hoàn tất", ký bệnh án là đường hoàn tất duy nhất.
