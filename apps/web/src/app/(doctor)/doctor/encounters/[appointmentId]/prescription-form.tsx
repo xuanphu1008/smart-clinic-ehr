@@ -1,10 +1,10 @@
 "use client";
 
 import {
-  type DraftItem,
   type DrugMatch,
   formatDecimal,
   MEAL_RELATION_LABELS,
+  type Prescription,
   type PrescriptionItemInput,
   type PrescriptionSafety,
   SUGGESTED_TIME_SLOTS,
@@ -21,8 +21,8 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useFieldIds } from "@/components/use-field-ids";
 import { checkPrescriptionAction, savePrescriptionAction, searchDrugsAction, type SaveState } from "./actions";
+import { useEncounterState } from "./encounter-state";
 import { SafetyReport } from "./prescription-safety";
-import { useSafetyRefresh } from "./safety-refresh";
 import { SaveBar, useUnsaved } from "./save-bar";
 
 type Line = Omit<PrescriptionItemInput, "total"> & {
@@ -32,14 +32,31 @@ type Line = Omit<PrescriptionItemInput, "total"> & {
   isActive: boolean;
 };
 type Errors = Record<string, string>;
-type Props = { appointmentId: string; initial: DraftItem[]; healthKey: string };
+type Ids = ReturnType<typeof useFieldIds<Errors>>;
+type Props = { appointmentId: string; initial: Prescription["items"]; healthKey: string };
+type Submission = { items: PrescriptionItemInput[]; formData: FormData };
+type FieldsProps = Props & {
+  save: (
+    previous: SaveState<Errors>,
+    items: PrescriptionItemInput[],
+    formData: FormData,
+    safety: PrescriptionSafety | null,
+  ) => Promise<SaveState<Errors>>;
+  footer: (context: {
+    state: SaveState<Errors>;
+    unsaved: boolean;
+    safety: PrescriptionSafety | null;
+    empty: boolean;
+    ids: Ids;
+  }) => React.ReactNode;
+};
 
 const MAX_DRUGS = 20;
 
 const describeDrug = (form: string | null, route: string | null, ingredients: string[]) =>
   [form, route, ingredients.join(", ")].filter(Boolean).join(" · ");
 
-function savedLine(item: DraftItem): Line {
+function savedLine(item: Prescription["items"][number]): Line {
   const line = {
     drugId: item.drug_id,
     name: item.drug_name,
@@ -70,7 +87,7 @@ const newLine = (drug: DrugMatch): Line => ({
 });
 
 function useSafetyCheck(appointmentId: string, drugIds: string[], healthKey: string) {
-  const { revision } = useSafetyRefresh();
+  const { revision } = useEncounterState();
   const [attempt, setAttempt] = useState(0);
   const [checked, setChecked] = useState<{ key: string; safety: PrescriptionSafety | null } | null>(null);
   const drugKey = drugIds.join(",");
@@ -95,22 +112,30 @@ function useSafetyCheck(appointmentId: string, drugIds: string[], healthKey: str
 export function PrescriptionForm(props: Props) {
   return (
     <FreshOnVisit>
-      <PrescriptionFields {...props} />
+      <PrescriptionFields
+        {...props}
+        save={(previous, items) => savePrescriptionAction(previous, props.appointmentId, items)}
+        footer={({ state, unsaved }) => <SaveBar label="Lưu đơn nháp" unsaved={unsaved} saved={state.saved} />}
+      />
     </FreshOnVisit>
   );
 }
 
-function PrescriptionFields({ appointmentId, initial, healthKey }: Props) {
+export function PrescriptionFields({ appointmentId, initial, healthKey, save, footer }: FieldsProps) {
   const [lines, setLines] = useState(() => initial.map(savedLine));
-  const [state, save, pending] = useActionState(
-    (previous: SaveState<Errors>, items: PrescriptionItemInput[]) =>
-      savePrescriptionAction(previous, appointmentId, items),
+  const checkable = lines.filter(({ isActive }) => isActive).map(({ drugId }) => drugId);
+  const { safety, checking, retry } = useSafetyCheck(appointmentId, checkable, healthKey);
+  const [state, dispatch, pending] = useActionState(
+    async (previous: SaveState<Errors>, { items, formData }: Submission) => {
+      const next = await save(previous, items, formData, safety);
+      if (next.message) retry();
+      return next;
+    },
     { message: "", errors: {}, values: {}, saved: false },
   );
   const { unsaved, markEdited } = useUnsaved(state);
-  const { fieldId, errorProps, errorText } = useFieldIds<Errors>(state.errors);
-  const checkable = lines.filter(({ isActive }) => isActive).map(({ drugId }) => drugId);
-  const { safety, checking, retry } = useSafetyCheck(appointmentId, checkable, healthKey);
+  const ids = useFieldIds<Errors>(state.errors);
+  const { fieldId } = ids;
   const [focusOn, setFocusOn] = useState<{ id: string } | null>(null);
 
   useEffect(() => {
@@ -128,8 +153,9 @@ function PrescriptionFields({ appointmentId, initial, healthKey }: Props) {
     markEdited();
   }
 
-  function submit(event: React.SyntheticEvent) {
+  function submit(event: React.SyntheticEvent<HTMLFormElement>) {
     event.preventDefault();
+    const formData = new FormData(event.currentTarget);
     const items = lines.map(({ drugId, dose, unit, timeSlots, mealRelation, days, total, notes }) => ({
       drugId,
       dose,
@@ -140,7 +166,7 @@ function PrescriptionFields({ appointmentId, initial, healthKey }: Props) {
       total: total ?? "",
       notes,
     }));
-    startTransition(() => save(items));
+    startTransition(() => dispatch({ items, formData }));
   }
 
   return (
@@ -176,7 +202,7 @@ function PrescriptionFields({ appointmentId, initial, healthKey }: Props) {
               <DrugLine
                 key={line.drugId}
                 line={line}
-                ids={{ fieldId, errorProps, errorText }}
+                ids={ids}
                 onEdit={(change) => edit(line.drugId, change)}
                 onRemove={() =>
                   changeLines(
@@ -188,7 +214,7 @@ function PrescriptionFields({ appointmentId, initial, healthKey }: Props) {
             ))
           )}
           {checkable.length > 0 && <SafetyReport safety={safety} checking={checking} onRetry={retry} />}
-          <SaveBar label="Lưu đơn nháp" unsaved={unsaved} saved={state.saved} />
+          {footer({ state, unsaved, safety, empty: lines.length === 0, ids })}
         </fieldset>
       </FormFieldset>
     </form>
@@ -202,7 +228,7 @@ function DrugLine({
   onRemove,
 }: {
   line: Line;
-  ids: ReturnType<typeof useFieldIds<Errors>>;
+  ids: Ids;
   onEdit: (change: Partial<Line>) => void;
   onRemove: () => void;
 }) {

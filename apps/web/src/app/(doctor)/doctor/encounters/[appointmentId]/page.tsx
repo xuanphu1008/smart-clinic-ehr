@@ -18,10 +18,12 @@ import { StatusBadge } from "@/components/status-badge";
 import { requireRole } from "@/lib/auth";
 import { ageLabel, formatDate, formatTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
+import { ClosedEncounter } from "./closed-encounter";
 import { DiagnosisForm } from "./diagnosis-form";
+import { EncounterStateProvider } from "./encounter-state";
+import { FinishVisit } from "./finish-visit";
 import { LabPanel } from "./lab-panel";
 import { PrescriptionForm } from "./prescription-form";
-import { SafetyRefreshProvider } from "./safety-refresh";
 import { AllergyPanel, ConditionPanel, HistoryPanel, MeasurePanel, MedicationPanel, Panel } from "./summary";
 import { VitalsForm } from "./vitals-form";
 
@@ -77,7 +79,7 @@ async function EncounterPage({ params }: Pick<Props, "params">) {
     return (
       <div className="flex flex-col gap-6">
         <VisitHeader {...encounter} />
-        <p>Ca khám này đã đóng, không sửa được nữa.</p>
+        <ClosedEncounter encounter={encounter} />
       </div>
     );
   }
@@ -91,7 +93,7 @@ async function EncounterPage({ params }: Pick<Props, "params">) {
   const { vital_signs: vitals } = record;
 
   return (
-    <SafetyRefreshProvider>
+    <EncounterStateProvider>
       <div className="flex flex-col gap-6">
         <VisitHeader {...encounter} />
         <AllergyPanel allergies={summary.health.allergies} appointmentId={appointment.id} ingredients={ingredients} />
@@ -155,7 +157,11 @@ async function EncounterPage({ params }: Pick<Props, "params">) {
             healthKey={[...summary.health.allergies, ...summary.health.conditions].map(({ id }) => id).join(",")}
           />
         </Panel>
+        <Panel title="Kết thúc ca khám">
+          <h2 className="text-xl font-semibold">Kết thúc ca khám</h2>
+          <FinishVisit appointmentId={appointment.id} testing={appointment.status === "TESTING"} />
+        </Panel>
       </div>
-    </SafetyRefreshProvider>
+    </EncounterStateProvider>
   );
 }

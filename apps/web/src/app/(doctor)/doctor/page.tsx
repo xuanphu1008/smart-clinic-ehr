@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth";
 import { formatDate, formatTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
-import { CallBackButton, CallPatientButton, CompleteAppointmentButton, SendToTestingButton } from "./queue-actions";
+import { CallBackButton, CallPatientButton, SendToTestingButton } from "./queue-actions";
 
 export const metadata: Metadata = {
   title: "Cổng bác sĩ – Smart Clinic",
@@ -58,7 +58,6 @@ function ConsultationBlock({ entry }: { entry: DoctorQueueEntry }) {
       <div className="flex flex-wrap gap-3">
         <OpenEncounterLink entry={entry} variant="mint" />
         <SendToTestingButton appointmentId={entry.id} />
-        <CompleteAppointmentButton appointmentId={entry.id} />
       </div>
     </div>
   );

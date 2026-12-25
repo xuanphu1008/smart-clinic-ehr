@@ -10,17 +10,7 @@ import { Label } from "@/components/ui/label";
 import { useFieldIds } from "@/components/use-field-ids";
 import { saveVitalSignsAction, type VitalValues } from "./actions";
 import { SaveBar, useUnsaved } from "./save-bar";
-
-const FIELDS: { name: keyof VitalValues; label: string; decimal?: boolean }[] = [
-  { name: "pulse", label: "Mạch (lần/phút)" },
-  { name: "systolic", label: "Huyết áp tâm thu (mmHg)" },
-  { name: "diastolic", label: "Huyết áp tâm trương (mmHg)" },
-  { name: "temperature", label: "Nhiệt độ (°C)", decimal: true },
-  { name: "respiratoryRate", label: "Nhịp thở (lần/phút)" },
-  { name: "spo2", label: "SpO2 (%)" },
-  { name: "weightKg", label: "Cân nặng (kg)", decimal: true },
-  { name: "heightCm", label: "Chiều cao (cm)", decimal: true },
-];
+import { VITAL_FIELDS } from "./vital-fields";
 
 type Props = { appointmentId: string; initial: VitalValues };
 
@@ -53,7 +43,7 @@ function VitalsFields({ appointmentId, initial }: Props) {
           {state.message}
         </div>
         <div className="grid grid-cols-1 items-start gap-4 sm:grid-cols-2 lg:grid-cols-4">
-          {FIELDS.map(({ name, label, decimal }) => (
+          {VITAL_FIELDS.map(({ name, label, decimal }) => (
             <Field key={name}>
               <Label htmlFor={fieldId(name)}>{label}</Label>
               <Input

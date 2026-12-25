@@ -15,6 +15,9 @@ const TITLES: Record<Warning["type"], string> = {
 };
 const TONES = { HIGH: "destructive", MODERATE: "warning", LOW: "neutral" } as const;
 
+export const hasHighWarning = (safety: PrescriptionSafety | null | undefined) =>
+  safety?.warnings.some(({ severity }) => severity === "HIGH") ?? false;
+
 function describeWarning({ type, drug_names: drugs, ingredients, existing, subject }: Warning) {
   const names = drugs.map((name, index) => (existing && index > 0 ? `${name} (đang dùng theo đơn khác)` : name));
   const list = ingredients.join(", ");

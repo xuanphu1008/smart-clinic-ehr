@@ -7,7 +7,13 @@ type Client = SupabaseClient<Database>;
 const enums = Constants.public.Enums;
 const text = z.string().nullable();
 
-export const draftPrescriptionShape = z.object({
+export const prescriptionShape = z.object({
+  id: z.guid(),
+  prescription_code: z.string(),
+  status: z.enum(enums.prescription_status),
+  start_date: text,
+  end_date: text,
+  override_warning_reason: text,
   items: z.array(
     z.object({
       drug_id: z.guid(),
@@ -28,6 +34,7 @@ export const draftPrescriptionShape = z.object({
 });
 
 const safetyShape = z.object({
+  high_signature: text,
   warnings: z.array(
     z.object({
       type: z.enum(['DUPLICATE_INGREDIENT', 'INTERACTION', 'ALLERGY', 'ALLERGY_CLASS', 'CONDITION']),
@@ -52,7 +59,7 @@ const safetyShape = z.object({
   ),
 });
 
-export type DraftItem = z.output<typeof draftPrescriptionShape>['items'][number];
+export type Prescription = z.output<typeof prescriptionShape>;
 export type PrescriptionSafety = z.output<typeof safetyShape>;
 export type DrugMatch = Database['public']['Functions']['search_drugs']['Returns'][number];
 
@@ -136,23 +143,69 @@ export async function checkPrescriptionSafety(
   return parseSafety(data);
 }
 
-export async function savePrescriptionDraft(
-  client: Client,
-  appointmentId: string,
-  items: z.output<typeof prescriptionItemSchema>[],
-): Promise<void> {
+type Items = z.output<typeof prescriptionItemSchema>[];
+
+const toRows = (items: Items) =>
+  items.map((item) => ({
+    drug_id: item.drugId,
+    dose_quantity: item.dose,
+    dose_unit: item.unit,
+    time_slots: item.timeSlots,
+    meal_relation: item.mealRelation,
+    duration_days: item.days,
+    total_quantity: item.total,
+    notes: item.notes,
+  }));
+
+export async function savePrescriptionDraft(client: Client, appointmentId: string, items: Items): Promise<void> {
   const { error } = await client.rpc('save_prescription_draft', {
     p_appointment_id: appointmentId,
-    p_items: items.map((item) => ({
-      drug_id: item.drugId,
-      dose_quantity: item.dose,
-      dose_unit: item.unit,
-      time_slots: item.timeSlots,
-      meal_relation: item.mealRelation,
-      duration_days: item.days,
-      total_quantity: item.total,
-      notes: item.notes,
-    })),
+    p_items: toRows(items),
+  });
+  if (error) throw error;
+}
+
+export type WarningOverride = { overrideReason: string; highSignature: string };
+
+export async function signEncounter(client: Client, appointmentId: string, override: WarningOverride): Promise<void> {
+  const { error } = await client.rpc('sign_encounter', {
+    p_appointment_id: appointmentId,
+    p_override_reason: override.overrideReason,
+    p_high_signature: override.highSignature,
+  });
+  if (error) throw error;
+}
+
+export async function cancelPrescription(client: Client, prescriptionId: string, reason: string): Promise<void> {
+  const { error } = await client.rpc('cancel_prescription', { p_prescription_id: prescriptionId, p_reason: reason });
+  if (error) throw error;
+}
+
+export async function replacePrescription(
+  client: Client,
+  prescriptionId: string,
+  input: WarningOverride & { items: Items; reason: string },
+): Promise<void> {
+  const { error } = await client.rpc('replace_prescription', {
+    p_prescription_id: prescriptionId,
+    p_items: toRows(input.items),
+    p_reason: input.reason,
+    p_override_reason: input.overrideReason,
+    p_high_signature: input.highSignature,
+  });
+  if (error) throw error;
+}
+
+export async function prescribeAfterSigning(
+  client: Client,
+  appointmentId: string,
+  input: WarningOverride & { items: Items },
+): Promise<void> {
+  const { error } = await client.rpc('prescribe_after_signing', {
+    p_appointment_id: appointmentId,
+    p_items: toRows(input.items),
+    p_override_reason: input.overrideReason,
+    p_high_signature: input.highSignature,
   });
   if (error) throw error;
 }

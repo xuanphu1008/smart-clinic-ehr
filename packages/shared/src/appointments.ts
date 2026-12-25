@@ -621,15 +621,6 @@ export async function sendToTesting(client: SupabaseClient<Database>, appointmen
   return toTransitionResult(data);
 }
 
-export async function completeAppointment(
-  client: SupabaseClient<Database>,
-  appointmentId: string,
-): Promise<AppointmentTransitionResult> {
-  const { data, error } = await client.rpc('complete_appointment', { p_id: appointmentId });
-  if (error) throw error;
-  return toTransitionResult(data);
-}
-
 export type ReceptionAppointment = {
   id: string;
   bookingCode: string;
@@ -688,6 +679,22 @@ export async function fetchReceptionAppointments(
     .eq('appointment_date', date)
     .order('queue_number', { ascending: true, nullsFirst: false })
     .order('slot_start_time', { ascending: true });
+  if (error) throw error;
+  return data.map(toReceptionAppointment);
+}
+
+export async function fetchStuckVisits(client: SupabaseClient<Database>): Promise<ReceptionAppointment[]> {
+  const locked = await client.from('doctors').select('id, users!inner(is_active)').eq('users.is_active', false);
+  if (locked.error) throw locked.error;
+  if (locked.data.length === 0) return [];
+
+  const { data, error } = await client
+    .from('appointments_for_reception')
+    .select(RECEPTION_COLUMNS)
+    .in('doctor_id', locked.data.map(({ id }) => id))
+    .in('status', ['IN_CONSULTATION', 'TESTING'])
+    .order('appointment_date')
+    .order('slot_start_time');
   if (error) throw error;
   return data.map(toReceptionAppointment);
 }

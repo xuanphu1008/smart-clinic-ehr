@@ -1,7 +1,7 @@
 # Kế hoạch: Phase 6 – Khám bệnh, chỉ định, kê đơn, ký bệnh án (6A tầng dữ liệu, 6B màn hình bác sĩ)
 
 - **Ngày**: 2026-12-24
-- **Trạng thái**: đã duyệt (2026-12-24). Duyệt 1 đạt (2026-12-24). **6A xong, Duyệt 2 đạt, đã gộp vào `main`, đã push (2026-12-25)**. 6B trên nhánh `feat/phase-6b-kham-benh-giao-dien`: xong Bước B2, B3, B4 (2026-12-25); Duyệt 3 đạt khi người dùng cho làm B3 (2026-12-25). Kế tiếp B5, sau khi chốt mục 31, 32
+- **Trạng thái**: đã duyệt (2026-12-24). Duyệt 1 đạt (2026-12-24). **6A xong, Duyệt 2 đạt, đã gộp vào `main`, đã push (2026-12-25)**. 6B trên nhánh `feat/phase-6b-kham-benh-giao-dien`: xong Bước B2, B3, B4, B5 (2026-12-25); Duyệt 3 đạt khi người dùng cho làm B3 (2026-12-25). Mục 31, 32 đã chốt (2026-12-25). Kế tiếp B6
 - **Liên quan**: SRS 2.4 (FR-03.1 đến FR-03.4, AI-04 phần A), `docs/01-requirements/flows/03-kham-benh-ke-don.md`, luồng 2 mục 4, luồng 4 mục 3, `docs/02-architecture/database-design.md` mục 3.8 đến 3.16, 4.8, 4.9, 4.11, 5; ADR-0002; `docs/90-decisions-pending.md` mục 14, 24
 - **Nhánh khi làm**: `feat/phase-6a-kham-benh-du-lieu`, rồi `feat/phase-6b-kham-benh-giao-dien`, cắt từ `main`
 
@@ -187,12 +187,20 @@ Thêm, sửa, xóa dòng thuốc; gợi ý giờ uống theo số lần; tổng 
 - Thuốc trong đơn nháp mà danh mục đã ngừng dùng: ghi rõ, không đem kiểm an toàn, phải bỏ mới lưu được.
 - `high_signature` chưa đọc ở giao diện; B5 dùng tới thì thêm. Lưu nháp không ghi thêm dòng `READ`.
 
-### Bước B5. Ký, kết thúc giữa chừng, thay đơn, đóng đường cũ
+### Bước B5. Ký, kết thúc giữa chừng, thay đơn, đóng đường cũ (xong 2026-12-25)
 **Tệp**: `encounters/[appointmentId]/sign-*.tsx`; `doctor/queue-actions.tsx`, `doctor/actions.ts`; `packages/shared/src/appointments.ts`; migration `encounter_gate`; `16_appointments_rpc_test.sql`.
 - Hộp xác nhận ký nêu rõ "ký rồi không sửa được" và những gì còn thiếu. Có `HIGH` thì có ô lý do ghi đè.
 - Nút "Bệnh nhân bỏ về" kèm ô lý do bắt buộc (dùng lại `ConfirmDialog`), chuyển lịch sang đã hủy.
 - Trang đã ký chỉ đọc, có nút hủy đơn và thay đơn trong 24 giờ.
 - Migration `encounter_gate`: xóa `complete_appointment`, `send_to_testing` đòi có chỉ định đang chờ (`NO_PENDING_LAB_ORDER`). Xóa nút, action, hàm bọc và test cũ cùng lúc.
+
+**Ghi chú khi làm B5**
+- `encounter_gate` làm thêm hai việc theo mục 31, 32: hàm `prescribe_after_signing` (cùng khóa và cùng cửa sổ 24 giờ như `replace_prescription`), và cho quản trị viên hủy ca đang khám khi tài khoản bác sĩ của ca đã bị khóa. Mục "Ca khám dở của bác sĩ đã bị khóa" nằm ở `/admin/doctors`, chỉ hiện khi có ca như vậy.
+- Ký dùng dữ liệu đã lưu, nên còn biểu mẫu chưa lưu thì nút ký bị khóa và trang nêu tên các nút phải bấm. Hộp ký tự đọc lại bệnh án (thêm một dòng `READ`) và kiểm lại cảnh báo; cảnh báo đổi giữa chừng thì hiện lại để xem, lý do đã gõ vẫn giữ.
+- Trang khám có nút "Gọi lại vào khám" khi đang xét nghiệm, vì ca của ngày trước không có nút này ở hàng đợi.
+- Hàng đợi vẫn giữ nút "Chuyển xét nghiệm"; chưa có chỉ định đang chờ thì báo lỗi.
+- Kê lại sau khi hủy bắt đầu từ đơn trống, không điền sẵn đơn đã hủy.
+- Hệ thống mới ghi thông báo vào `notification_outbox`, chưa có phần gửi. Màn hình hủy và thay đơn nhắc bác sĩ báo trực tiếp cho người bệnh; làm xong phần gửi thì sửa câu này.
 
 ### Bước B6. Kiểm thử đầu-cuối và tài liệu
 **Tệp**: `tests/e2e/encounter.spec.ts` (mới), `doctor-queue.spec.ts`; tài liệu dưới đây.

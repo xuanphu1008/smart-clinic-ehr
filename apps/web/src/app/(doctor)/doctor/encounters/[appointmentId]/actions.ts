@@ -2,33 +2,42 @@
 
 import {
   allergySchema,
+  callPatient,
+  cancelAppointment,
   cancelLabOrder,
+  cancelPrescription,
   checkPrescriptionSafety,
   deleteDoctorHealthEntry,
   diagnosisSchema,
   doctorConditionSchema,
   errorMessage,
+  fetchEncounter,
   type HealthEntryKind,
   type Icd10Match,
   labFileError,
   labMetricSchema,
   orderLabTests,
+  prescribeAfterSigning,
   type PrescriptionItemInput,
   prescriptionItemSchema,
   type PrescriptionSafety,
   recordDoctorAllergy,
   recordDoctorCondition,
   recordLabResult,
+  replacePrescription,
   saveDiagnosis,
   savePrescriptionDraft,
   saveVitalSigns,
   type DrugMatch,
   searchDrugs,
   searchIcd10Codes,
+  signEncounter,
+  signingBlockers,
   uploadLabFile,
   vitalSignsSchema,
 } from "@smart-clinic/shared";
 import { revalidatePath } from "next/cache";
+import { redirect } from "next/navigation";
 import type { AllergyValues } from "@/components/allergy-inputs";
 import { requireRole } from "@/lib/auth";
 import { badInputErrors, fieldErrors, type FormState, INVALID } from "@/lib/form";
@@ -289,12 +298,7 @@ export async function checkPrescriptionAction(appointmentId: string, drugIds: st
   return checkPrescriptionSafety(await createClient(), appointmentId, drugIds);
 }
 
-export async function savePrescriptionAction(
-  _previous: SaveState<Record<string, string>>,
-  appointmentId: string,
-  items: PrescriptionItemInput[],
-): Promise<SaveState<Record<string, string>>> {
-  await requireRole("doctor");
+function parseItems(items: PrescriptionItemInput[]) {
   const errors: Record<string, string> = {};
   const valid = items.flatMap((item) => {
     const parsed = prescriptionItemSchema.safeParse(item);
@@ -302,6 +306,16 @@ export async function savePrescriptionAction(
     for (const { path, message } of parsed.error.issues) errors[`${String(path[0])}:${item.drugId}`] ??= message;
     return [];
   });
+  return { valid, errors };
+}
+
+export async function savePrescriptionAction(
+  _previous: SaveState<Record<string, string>>,
+  appointmentId: string,
+  items: PrescriptionItemInput[],
+): Promise<SaveState<Record<string, string>>> {
+  await requireRole("doctor");
+  const { valid, errors } = parseItems(items);
   if (valid.length < items.length) return { message: INVALID, errors, values: {}, saved: false };
 
   try {
@@ -310,4 +324,126 @@ export async function savePrescriptionAction(
     return { message: errorMessage(error), errors: {}, values: {}, saved: false };
   }
   return { message: "", errors: {}, values: {}, saved: true };
+}
+
+export async function issuePrescriptionAction(
+  _previous: SaveState<Record<string, string>>,
+  input: {
+    appointmentId: string;
+    prescriptionId: string | null;
+    items: PrescriptionItemInput[];
+    reason: string;
+    overrideReason: string;
+    highSignature: string;
+  },
+): Promise<SaveState<Record<string, string>>> {
+  await requireRole("doctor");
+  const { appointmentId, prescriptionId, reason, overrideReason, highSignature } = input;
+  const { valid, errors } = parseItems(input.items);
+  if (prescriptionId !== null && reason.trim() === "") errors.reason = "Nhập lý do thay đơn.";
+  if (highSignature !== "" && overrideReason.trim() === "") errors.overrideReason = "Nhập lý do vẫn kê.";
+  if (Object.keys(errors).length > 0) return { message: INVALID, errors, values: {}, saved: false };
+
+  const issue = { items: valid, overrideReason, highSignature };
+  try {
+    const supabase = await createClient();
+    if (prescriptionId === null) await prescribeAfterSigning(supabase, appointmentId, issue);
+    else await replacePrescription(supabase, prescriptionId, { ...issue, reason });
+  } catch (error) {
+    return { message: errorMessage(error), errors: {}, values: {}, saved: false };
+  }
+  revalidatePath(`/doctor/encounters/${appointmentId}`);
+  return { message: "", errors: {}, values: {}, saved: true };
+}
+
+export async function cancelPrescriptionAction(
+  _previous: { message: string },
+  formData: FormData,
+): Promise<{ message: string }> {
+  const { supabase, appointmentId } = await context(formData);
+
+  try {
+    await cancelPrescription(supabase, text(formData, "prescriptionId"), text(formData, "reason"));
+  } catch (error) {
+    return { message: errorMessage(error) };
+  }
+  revalidatePath(`/doctor/encounters/${appointmentId}`);
+  return { message: "" };
+}
+
+export type SigningReview = {
+  blockers: string[];
+  diagnosis: string;
+  drugs: string[];
+  hasVitals: boolean;
+  safety: PrescriptionSafety | null;
+};
+
+export async function reviewSigningAction(appointmentId: string): Promise<SigningReview> {
+  await requireRole("doctor");
+  const supabase = await createClient();
+  const encounter = await fetchEncounter(supabase, appointmentId);
+  if (!encounter) throw new Error("ENCOUNTER_NOT_FOUND");
+
+  const { record, prescription } = encounter;
+  const items = prescription?.items ?? [];
+  const blockers = signingBlockers(encounter);
+  return {
+    blockers,
+    diagnosis: `${record.icd10_code} – ${record.icd10_name}`,
+    drugs: items.map(({ drug_name }) => drug_name),
+    hasVitals: Object.keys(record.vital_signs).length > 0,
+    safety:
+      blockers.length === 0 && items.length > 0
+        ? await checkPrescriptionSafety(supabase, appointmentId, items.map(({ drug_id }) => drug_id))
+        : null,
+  };
+}
+
+export async function signEncounterAction(
+  _previous: { message: string },
+  formData: FormData,
+): Promise<{ message: string }> {
+  const { supabase, appointmentId } = await context(formData);
+
+  try {
+    await signEncounter(supabase, appointmentId, {
+      overrideReason: text(formData, "overrideReason"),
+      highSignature: text(formData, "highSignature"),
+    });
+  } catch (error) {
+    return { message: errorMessage(error) };
+  }
+  revalidatePath(`/doctor/encounters/${appointmentId}`);
+  return { message: "" };
+}
+
+export async function endVisitAction(
+  _previous: { message: string },
+  formData: FormData,
+): Promise<{ message: string }> {
+  const { supabase, appointmentId } = await context(formData);
+
+  try {
+    await cancelAppointment(supabase, appointmentId, text(formData, "reason"));
+  } catch (error) {
+    return { message: errorMessage(error) };
+  }
+  revalidatePath("/doctor");
+  redirect("/doctor");
+}
+
+export async function callBackAction(
+  _previous: { message: string },
+  formData: FormData,
+): Promise<{ message: string }> {
+  const { supabase, appointmentId } = await context(formData);
+
+  try {
+    await callPatient(supabase, appointmentId);
+  } catch (error) {
+    return { message: errorMessage(error) };
+  }
+  revalidatePath(`/doctor/encounters/${appointmentId}`);
+  return { message: "" };
 }

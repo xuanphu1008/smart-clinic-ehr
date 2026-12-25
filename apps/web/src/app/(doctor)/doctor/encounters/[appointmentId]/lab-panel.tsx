@@ -46,10 +46,12 @@ function OrderItem({
   order,
   appointmentId,
   profileId,
+  editable,
 }: {
   order: LabOrder;
   appointmentId: string;
   profileId: string;
+  editable: boolean;
 }) {
   return (
     <li className="flex flex-col gap-3 py-4 first:pt-0 last:pb-0">
@@ -67,7 +69,7 @@ function OrderItem({
                 : order.specimen}
           </span>
         </div>
-        {order.status === "ORDERED" && <CancelLabOrder appointmentId={appointmentId} order={order} />}
+        {editable && order.status === "ORDERED" && <CancelLabOrder appointmentId={appointmentId} order={order} />}
       </div>
       {order.metrics.length > 0 && (
         <ul className="flex flex-col divide-y">
@@ -87,7 +89,7 @@ function OrderItem({
           Mở tệp kết quả
         </a>
       )}
-      {order.status !== "CANCELLED" && (
+      {editable && order.status !== "CANCELLED" && (
         <RecordLabResult appointmentId={appointmentId} profileId={profileId} order={order} />
       )}
     </li>
@@ -101,7 +103,7 @@ export function LabPanel({
   profileId,
 }: {
   orders: Encounter["lab_orders"];
-  tests: LabTest[];
+  tests?: LabTest[];
   appointmentId: string;
   profileId: string;
 }) {
@@ -117,15 +119,23 @@ export function LabPanel({
       ) : (
         <ul className="flex flex-col divide-y">
           {orders.map((order) => (
-            <OrderItem key={order.id} order={order} appointmentId={appointmentId} profileId={profileId} />
+            <OrderItem
+              key={order.id}
+              order={order}
+              appointmentId={appointmentId}
+              profileId={profileId}
+              editable={tests !== undefined}
+            />
           ))}
         </ul>
       )}
-      <OrderLabTests
-        appointmentId={appointmentId}
-        tests={tests}
-        pendingIds={orders.filter(({ status }) => status === "ORDERED").map(({ lab_test_id }) => lab_test_id)}
-      />
+      {tests && (
+        <OrderLabTests
+          appointmentId={appointmentId}
+          tests={tests}
+          pendingIds={orders.filter(({ status }) => status === "ORDERED").map(({ lab_test_id }) => lab_test_id)}
+        />
+      )}
     </Panel>
   );
 }

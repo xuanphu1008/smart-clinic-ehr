@@ -1838,36 +1838,6 @@ export type Database = {
         Returns: Json;
       };
       complete_account_deletion: { Args: { p_request_id: string }; Returns: undefined };
-      complete_appointment: {
-        Args: { p_id: string };
-        Returns: {
-          appointment_date: string;
-          booked_by: string | null;
-          booking_code: string;
-          called_at: string | null;
-          cancel_reason: string | null;
-          cancelled_at: string | null;
-          cancelled_by: string | null;
-          checked_in_at: string | null;
-          completed_at: string | null;
-          created_at: string;
-          doctor_id: string;
-          id: string;
-          profile_id: string;
-          queue_number: number | null;
-          slot_end_time: string;
-          slot_start_time: string;
-          status: Database["public"]["Enums"]["appointment_status"];
-          symptoms_note: string | null;
-          updated_at: string;
-        };
-        SetofOptions: {
-          from: "*";
-          to: "appointments";
-          isOneToOne: true;
-          isSetofReturn: false;
-        };
-      };
       create_share_link: {
         Args: { p_duration_minutes: number; p_profile_id: string };
         Returns: {
@@ -1926,6 +1896,15 @@ export type Database = {
       order_lab_tests: {
         Args: { p_appointment_id: string; p_lab_test_ids: string[] };
         Returns: string[];
+      };
+      prescribe_after_signing: {
+        Args: {
+          p_appointment_id: string;
+          p_high_signature?: string;
+          p_items: Json;
+          p_override_reason?: string;
+        };
+        Returns: Json;
       };
       record_doctor_allergy: {
         Args: {

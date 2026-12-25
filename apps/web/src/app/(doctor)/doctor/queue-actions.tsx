@@ -3,11 +3,11 @@
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import type { Button } from "@/components/ui/button";
-import { callPatientAction, completeAppointmentAction, sendToTestingAction, type ActionState } from "./actions";
+import { callPatientAction, sendToTestingAction, type ActionState } from "./actions";
 
 type ButtonStyle = Pick<React.ComponentProps<typeof Button>, "variant" | "size">;
 
-function QueueActionForm({
+export function QueueActionForm({
   appointmentId,
   action,
   label,
@@ -43,8 +43,4 @@ export function CallBackButton({ appointmentId }: { appointmentId: string }) {
 
 export function SendToTestingButton({ appointmentId }: { appointmentId: string }) {
   return <QueueActionForm appointmentId={appointmentId} action={sendToTestingAction} label="Chuyển xét nghiệm" variant="frost" size="default" />;
-}
-
-export function CompleteAppointmentButton({ appointmentId }: { appointmentId: string }) {
-  return <QueueActionForm appointmentId={appointmentId} action={completeAppointmentAction} label="Hoàn tất" variant="frost" size="default" />;
 }

@@ -21,6 +21,7 @@ import {
   type SaveState,
   searchIcd10Action,
 } from "./actions";
+import { useReportUnsaved } from "./encounter-state";
 import { describeCode, PickedCode } from "./picked-code";
 
 export type FormProps = { appointmentId: string; onClose: () => void };
@@ -54,6 +55,7 @@ export function EntryShell({
   children: React.ReactNode;
 }) {
   const form = useRef<HTMLFormElement>(null);
+  useReportUnsaved(submitLabel, true);
 
   useEffect(() => {
     form.current?.querySelector<HTMLElement>("select, input:not([type=hidden], :disabled)")?.focus();

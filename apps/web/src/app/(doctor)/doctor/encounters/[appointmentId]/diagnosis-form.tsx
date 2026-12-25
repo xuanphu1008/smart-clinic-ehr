@@ -12,8 +12,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useFieldIds } from "@/components/use-field-ids";
 import { type DiagnosisValues, saveDiagnosisAction, type SaveState, searchIcd10Action } from "./actions";
+import { useEncounterState } from "./encounter-state";
 import { describeCode, PickedCode } from "./picked-code";
-import { useSafetyRefresh } from "./safety-refresh";
 import { SaveBar, useUnsaved } from "./save-bar";
 
 type Props = {
@@ -35,7 +35,7 @@ export function DiagnosisForm(props: Props) {
 }
 
 function DiagnosisFields({ appointmentId, visitDate, initial, initialPrimary, initialSecondary }: Props) {
-  const { refreshSafety } = useSafetyRefresh();
+  const { refreshSafety } = useEncounterState();
   const [state, formAction] = useActionState(
     async (previous: SaveState<DiagnosisValues>, formData: FormData) => {
       const next = await saveDiagnosisAction(previous, formData);

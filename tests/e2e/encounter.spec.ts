@@ -8,7 +8,7 @@ import {
   login,
   randomCode,
 } from './support/doctor';
-import { createDoctorAccount, readDatabase, writeDatabase } from './support/local-stack';
+import { createDoctorAccount, readDatabase, staff, writeDatabase } from './support/local-stack';
 
 async function setUp(status = 'CHECKED_IN') {
   const account = await createDoctorAccount(`Bac Si Kham ${randomCode()}`);
@@ -27,6 +27,13 @@ const recordOf = (bookingCode: string) =>
   readDatabase(
     `select m.vital_signs, m.icd10_code, m.secondary_icd10_codes, m.subjective_symptoms, m.diagnosis_text, m.re_exam_date::text
      from public.medical_records m join public.appointments a on a.id = m.appointment_id
+     where a.booking_code = '${bookingCode}'`,
+  )[0];
+
+const visitOf = (bookingCode: string) =>
+  readDatabase(
+    `select a.status, a.cancel_reason as reason, coalesce(m.signed_at is not null, false) as signed
+     from public.appointments a left join public.medical_records m on m.appointment_id = a.id
      where a.booking_code = '${bookingCode}'`,
   )[0];
 
@@ -235,12 +242,18 @@ test('bac si khac go thang duong dan thi khong thay, ca da dong thi khong con bi
   createDoctorProfile(other.email);
 
   await openVisit(page, account);
-  await page.goto('/doctor');
-  await page.getByRole('button', { name: 'Hoàn tất' }).click();
-  await expect(page.getByRole('heading', { name: 'Đã xong' })).toBeVisible();
+  await page.getByRole('button', { name: 'Bệnh nhân bỏ về' }).click();
+  const dialog = page.getByRole('alertdialog');
+  await dialog.getByRole('button', { name: 'Kết thúc ca' }).click();
+  await expect(dialog).toContainText('Vui lòng nhập lý do hủy.');
+  await dialog.getByLabel('Lý do').fill('Nguoi benh ve giua chung');
+  await dialog.getByRole('button', { name: 'Kết thúc ca' }).click();
+  await expect(page).toHaveURL('/doctor');
+  expect(visitOf(bookingCode)).toEqual({ status: 'CANCELLED', reason: 'Nguoi benh ve giua chung', signed: false });
   const reads = readsOf(profileId);
   await page.goto(`/doctor/encounters/${appointmentId}`);
-  await expect(page.getByText('Ca khám này đã đóng')).toBeVisible();
+  await expect(page.getByText('Ca khám này đã đóng khi chưa ký')).toBeVisible();
+  await expect(page.getByRole('button', { name: /Ký|Kê đơn|Thay đơn|Thêm chỉ định/ })).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Lưu sinh hiệu' })).toHaveCount(0);
   expect(readsOf(profileId)).toBe(reads + 1);
 
@@ -569,4 +582,179 @@ test('thuoc cua don khac con hieu luc duoc doi chieu, thuoc da ngung dung phai b
   await panel.getByRole('button', { name: 'Lưu đơn nháp' }).click();
   await expect(panel).toContainText('Đã lưu.');
   expect(draftOf(profileId).filter(({ status }: { status: string }) => status === 'DRAFT')).toHaveLength(1);
+});
+
+async function diagnose(page: Page, code: string) {
+  const diagnosis = region(page, 'Khám và chẩn đoán');
+  await page.getByRole('combobox', { name: 'Chẩn đoán chính' }).fill(code);
+  await diagnosis.getByRole('option', { name: new RegExp(code.replace('.', '\\.')) }).click();
+  await diagnosis.getByRole('button', { name: 'Lưu chẩn đoán' }).click();
+  await expect(diagnosis).toContainText('Đã lưu.');
+}
+
+const prescriptionsOf = (profileId: string) =>
+  readDatabase(
+    `select p.status, p.cancelled_reason as cancelled, p.override_warning_reason as override,
+       (select string_agg(i.drug_name_raw, ', ' order by i.position) from public.prescription_items i where i.prescription_id = p.id) as drugs
+     from public.prescriptions p where p.profile_id = '${profileId}' order by p.created_at`,
+  );
+
+test('ky benh an: thieu chan doan va phan chua luu thi chua ky duoc, canh bao muc cao phai co ly do, canh bao doi thi hien lai', async ({ page }) => {
+  test.slow();
+  const { account, profileId, bookingCode } = await setUp();
+  declareAllergies(profileId);
+  await openVisit(page, account);
+  const finish = region(page, 'Kết thúc ca khám');
+  const sign = finish.getByRole('button', { name: 'Ký bệnh án' });
+  const dialog = page.getByRole('alertdialog');
+
+  await sign.click();
+  await expect(dialog).toContainText('Chưa có chẩn đoán chính.');
+  await expect(dialog.getByRole('button', { name: 'Ký bệnh án' })).toHaveCount(0);
+  await dialog.getByRole('button', { name: 'Chưa ký' }).click();
+
+  await addDrug(page, 'augmentin', /Augmentin/);
+  await fillDrug(page, 'Augmentin 500 mg/125 mg', '1', '2', '5');
+  await field(page, 'Mạch').fill('80');
+  await expect(finish).toContainText('Còn phần chưa lưu. Bấm "Lưu đơn nháp", "Lưu sinh hiệu"');
+  await expect(sign).toBeDisabled();
+  await field(page, 'Mạch').fill('');
+  await region(page, 'Sinh hiệu').getByRole('button', { name: 'Lưu sinh hiệu' }).click();
+  await region(page, 'Đơn thuốc').getByRole('button', { name: 'Lưu đơn nháp' }).click();
+  await expect(sign).toBeEnabled();
+  await region(page, 'Dị ứng').getByRole('button', { name: 'Thêm dị ứng' }).click();
+  await expect(finish).toContainText('"Lưu dị ứng"');
+  await region(page, 'Dị ứng').getByRole('button', { name: 'Hủy' }).click();
+  await diagnose(page, 'J06.9');
+
+  await sign.click();
+  await expect(dialog).toContainText('J06.9');
+  await expect(dialog).toContainText('Đơn 1 thuốc: Augmentin 500 mg/125 mg.');
+  await expect(dialog).toContainText('Chưa nhập sinh hiệu.');
+  await expect(dialog.getByRole('listitem').filter({ hasText: 'Mức cao' })).toContainText('amoxicillin');
+  await dialog.getByRole('button', { name: 'Ký bệnh án' }).click();
+  await expect(dialog).toContainText('Nhập lý do vẫn kê rồi ký.');
+
+  await dialog.getByLabel('Lý do vẫn kê').fill('Da test lay da am tinh');
+  writeDatabase(
+    `insert into public.profile_allergies (profile_id, ingredient_id, allergen_text, source, recorded_by)
+     select '${profileId}', i.id, 'clavulanic acid', 'SELF_REPORTED', (select id from public.users where role = 'admin' limit 1)
+     from public.active_ingredients i where i.name = 'clavulanic acid'`,
+  );
+  await dialog.getByRole('button', { name: 'Ký bệnh án' }).click();
+  await expect(dialog).toContainText('Cảnh báo an toàn thuốc vừa thay đổi');
+  await expect(dialog.getByRole('listitem').filter({ hasText: 'Mức cao' }).filter({ hasText: '"clavulanic acid"' })).toBeVisible();
+  await expect(dialog.getByLabel('Lý do vẫn kê')).toHaveValue('Da test lay da am tinh');
+  expect(visitOf(bookingCode)).toEqual({ status: 'IN_CONSULTATION', reason: null, signed: false });
+  await dialog.getByRole('button', { name: 'Ký bệnh án' }).click();
+
+  await expect(page.getByText('Bệnh án đã ký lúc')).toBeFocused();
+  await expect(page.getByRole('button', { name: /Lưu|Thêm|Ký/ }).filter({ visible: true })).toHaveCount(0);
+  await expect(region(page, 'Khám và chẩn đoán')).toContainText('J06.9');
+  await expect(region(page, 'Đơn thuốc')).toContainText('Lý do: Da test lay da am tinh');
+  expect(visitOf(bookingCode)).toEqual({ status: 'COMPLETED', reason: null, signed: true });
+  expect(prescriptionsOf(profileId)).toEqual([
+    { status: 'ACTIVE', cancelled: null, override: 'Da test lay da am tinh', drugs: 'Augmentin 500 mg/125 mg' },
+  ]);
+  await page.getByRole('link', { name: 'Hàng đợi' }).click();
+  await expect(page.getByRole('heading', { name: 'Đã xong' })).toBeVisible();
+});
+
+test('con chi dinh cho ket qua thi chua ky; quen ke don thi ke sau khi ky, thay don, huy don, ke lai', async ({ page }) => {
+  test.slow();
+  const { account, profileId, bookingCode } = await setUp();
+  await openVisit(page, account);
+  await diagnose(page, 'J06.9');
+  const finish = region(page, 'Kết thúc ca khám');
+  const dialog = page.getByRole('alertdialog');
+  const labs = await orderTests(page, ['HbA1c']);
+
+  await expect(finish.getByRole('button', { name: 'Ký bệnh án' })).toHaveCount(0);
+  await finish.getByRole('button', { name: 'Gọi lại vào khám' }).click();
+  await finish.getByRole('button', { name: 'Ký bệnh án' }).click();
+  await expect(dialog).toContainText('Chưa có kết quả: HbA1c');
+  await dialog.getByRole('button', { name: 'Chưa ký' }).click();
+  await labs.getByRole('button', { name: /Hủy chỉ định/ }).click();
+  await dialog.getByLabel('Lý do hủy').fill('Khong can nua');
+  await dialog.getByRole('button', { name: 'Hủy chỉ định' }).click();
+  await expect(labs).toContainText('Khong can nua');
+
+  await finish.getByRole('button', { name: 'Ký bệnh án' }).click();
+  await expect(dialog).toContainText('Không kê đơn thuốc.');
+  await dialog.getByRole('button', { name: 'Ký bệnh án' }).click();
+  await expect(page.getByText('Bệnh án đã ký lúc')).toBeVisible();
+  expect(visitOf(bookingCode).status).toBe('COMPLETED');
+
+  const panel = region(page, 'Đơn thuốc');
+  await panel.getByRole('button', { name: 'Kê đơn' }).click();
+  await expect(panel.getByRole('button', { name: 'Ký đơn mới' })).toBeDisabled();
+  await addDrug(page, 'loratadine', /Clarityne 10 mg/);
+  await fillDrug(page, 'Clarityne 10 mg', '1', '1', '5');
+  await panel.getByRole('button', { name: 'Ký đơn mới' }).click();
+  await expect(panel.getByRole('button', { name: 'Thay đơn' })).toBeVisible();
+
+  await panel.getByRole('button', { name: 'Thay đơn' }).click();
+  await expect(drugRow(page, 'Clarityne 10 mg').getByLabel('Liều mỗi lần')).toHaveValue('1');
+  await addDrug(page, 'aspirin', /Aspirin 81 mg/);
+  await fillDrug(page, 'Aspirin 81 mg', '1', '1', '3');
+  await addDrug(page, 'coumadin', /Coumadin/);
+  await fillDrug(page, 'Coumadin 5 mg', '1', '1', '3');
+  await expect(warningsIn(page).filter({ hasText: 'Mức cao' })).toHaveCount(1);
+  await panel.getByRole('button', { name: 'Ký đơn mới' }).click();
+  await expect(panel).toContainText('Nhập lý do thay đơn.');
+  await expect(panel).toContainText('Nhập lý do vẫn kê.');
+  await panel.getByLabel('Lý do vẫn kê').fill('Theo doi INR');
+  await panel.getByLabel('Lý do thay đơn').fill('Them thuoc chong dong');
+  await panel.getByRole('button', { name: 'Ký đơn mới' }).click();
+  await expect(panel).toContainText('Lý do hủy: Them thuoc chong dong');
+  await expect(panel.getByRole('button', { name: 'Ký đơn mới' })).toHaveCount(0);
+
+  await panel.getByRole('button', { name: 'Hủy đơn' }).click();
+  await dialog.getByRole('button', { name: 'Hủy đơn' }).click();
+  await expect(dialog).toContainText('Vui lòng nhập lý do hủy.');
+  await dialog.getByLabel('Lý do hủy').fill('Nguoi benh doi y');
+  await dialog.getByRole('button', { name: 'Hủy đơn' }).click();
+  await expect(panel).toContainText('Không còn đơn nào có hiệu lực.');
+  await panel.getByRole('button', { name: 'Kê đơn' }).click();
+  await addDrug(page, 'efferalgan', /Efferalgan/);
+  await fillDrug(page, 'Efferalgan 500 mg', '1', '2', '3');
+  await panel.getByRole('button', { name: 'Ký đơn mới' }).click();
+  await expect(panel.getByRole('button', { name: 'Thay đơn' })).toBeVisible();
+  expect(prescriptionsOf(profileId)).toEqual([
+    { status: 'CANCELLED', cancelled: 'Them thuoc chong dong', override: null, drugs: 'Clarityne 10 mg' },
+    { status: 'CANCELLED', cancelled: 'Nguoi benh doi y', override: 'Theo doi INR', drugs: 'Clarityne 10 mg, Aspirin 81 mg, Coumadin 5 mg' },
+    { status: 'ACTIVE', cancelled: null, override: null, drugs: 'Efferalgan 500 mg' },
+  ]);
+});
+
+test('qua 24 gio sau khi ky thi chi xem, khong ke hay doi don duoc', async ({ page }) => {
+  const { account, bookingCode } = await setUp('COMPLETED');
+  writeDatabase(
+    `insert into public.medical_records (appointment_id, profile_id, doctor_id, icd10_code, signed_at)
+     select id, profile_id, doctor_id, 'J06.9', now() - interval '25 hours' from public.appointments where booking_code = '${bookingCode}'`,
+  );
+  await login(page, account, '/doctor');
+  await page.goto(`/doctor/encounters/${appointmentIdOf(bookingCode)}`);
+  await expect(page.getByText('Bệnh án đã ký lúc')).toBeVisible();
+  await expect(region(page, 'Đơn thuốc')).toContainText('Không kê đơn thuốc.');
+  await expect(region(page, 'Đơn thuốc').getByRole('button')).toHaveCount(0);
+});
+
+test('bac si bi khoa thi quan tri vien huy duoc ca kham do, bat buoc co ly do', async ({ page }) => {
+  const { account, patientName, bookingCode } = await setUp('IN_CONSULTATION');
+  await login(page, await staff('admin'), '/admin');
+  await page.goto('/admin/doctors');
+  await expect(page.getByRole('heading', { level: 1, name: 'Bác sĩ' })).toBeVisible();
+  await expect(page.getByText(patientName)).toHaveCount(0);
+
+  writeDatabase(`update public.users set is_active = false where email = '${account.email}'`);
+  await page.reload();
+  await page.getByRole('button', { name: `Hủy ca khám của ${patientName}` }).click();
+  const dialog = page.getByRole('alertdialog');
+  await dialog.getByRole('button', { name: 'Hủy ca' }).click();
+  await expect(dialog).toContainText('Vui lòng nhập lý do hủy.');
+  await dialog.getByLabel('Lý do hủy').fill('Bac si nghi viec');
+  await dialog.getByRole('button', { name: 'Hủy ca' }).click();
+  await expect(page.getByText(patientName)).toHaveCount(0);
+  expect(visitOf(bookingCode)).toEqual({ status: 'CANCELLED', reason: 'Bac si nghi viec', signed: false });
 });

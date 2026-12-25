@@ -30,7 +30,6 @@ export {
   callPatient,
   cancelAppointment,
   checkIn,
-  completeAppointment,
   createDoctor,
   deleteScheduleException,
   doctorSchema,
@@ -50,6 +49,7 @@ export {
   fetchSchedules,
   fetchSpecialties,
   fetchStaffInvitations,
+  fetchStuckVisits,
   inviteStaff,
   revokeStaffInvitation,
   saveDoctorSchedule,
@@ -94,12 +94,14 @@ export {
   labFileError,
   labMetricSchema,
   orderLabTests,
+  prescriptionChangeDeadline,
   recordDoctorAllergy,
   recordDoctorCondition,
   recordLabResult,
   saveDiagnosis,
   saveVitalSigns,
   searchIcd10Codes,
+  signingBlockers,
   signLabFileUrl,
   uploadLabFile,
   vitalSignsSchema,
@@ -122,14 +124,18 @@ export {
 } from './health';
 export type { Allergy, AllergyInput, Condition, ConditionInput, HealthInfoInput, ProfileHealth } from './health';
 export {
+  cancelPrescription,
   checkPrescriptionSafety,
+  prescribeAfterSigning,
   prescriptionItemSchema,
+  replacePrescription,
   savePrescriptionDraft,
   searchDrugs,
+  signEncounter,
   SUGGESTED_TIME_SLOTS,
   suggestedTotal,
 } from './prescriptions';
-export type { DraftItem, DrugMatch, PrescriptionItemInput, PrescriptionSafety } from './prescriptions';
+export type { DrugMatch, Prescription, PrescriptionItemInput, PrescriptionSafety } from './prescriptions';
 export { fetchInvitations, fetchMembers, inviteMember, respondInvitation, revokeMember } from './members';
 export type { Invitation, Member } from './members';
 export {

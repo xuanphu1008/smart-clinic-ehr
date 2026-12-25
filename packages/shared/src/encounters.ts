@@ -2,7 +2,7 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { Constants, type Database } from './database.types';
 import { type AllergyInput, conditionSchema, HEIGHT_MESSAGE, measureSchema, WEIGHT_MESSAGE } from './health';
-import { draftPrescriptionShape } from './prescriptions';
+import { prescriptionShape } from './prescriptions';
 
 type Client = SupabaseClient<Database>;
 
@@ -71,7 +71,15 @@ const encounterShape = z.object({
     signed_at: text,
   }),
   lab_orders: z.array(labOrder),
-  prescription: draftPrescriptionShape.nullable(),
+  prescription: prescriptionShape.nullable(),
+  cancelled_prescriptions: z.array(
+    z.object({
+      id: z.guid(),
+      prescription_code: z.string(),
+      cancelled_reason: text,
+      items: z.array(z.object({ drug_name: z.string(), dose_quantity: z.number(), dose_unit: z.string() })),
+    }),
+  ),
 });
 
 const summaryShape = z.object({
@@ -165,6 +173,27 @@ export async function fetchEncounter(client: Client, appointmentId: string): Pro
 
 export function isEncounterOpen({ appointment, record }: Encounter): boolean {
   return record.signed_at === null && ['IN_CONSULTATION', 'TESTING'].includes(appointment.status);
+}
+
+export function signingBlockers({ appointment, record, lab_orders, prescription }: Encounter): string[] {
+  const names = (list: string[]) => list.join(', ');
+  const waiting = lab_orders.filter(({ status }) => status === 'ORDERED').map(({ test_name }) => test_name);
+  const retired = (prescription?.items ?? []).filter(({ is_active }) => !is_active).map(({ drug_name }) => drug_name);
+
+  return [
+    appointment.status !== 'IN_CONSULTATION' && 'Người bệnh không ở trong phòng khám. Tải lại trang để xem trạng thái mới.',
+    record.icd10_code === null && 'Chưa có chẩn đoán chính.',
+    waiting.length > 0 && `Chưa có kết quả: ${names(waiting)}. Nhập kết quả hoặc hủy chỉ định.`,
+    retired.length > 0 && `Thuốc đã ngừng dùng: ${names(retired)}. Bỏ khỏi đơn rồi lưu lại.`,
+  ].filter((blocker) => blocker !== false);
+}
+
+const CHANGE_WINDOW_MS = 24 * 60 * 60 * 1000;
+
+export function prescriptionChangeDeadline({ record }: Encounter): string | null {
+  if (record.signed_at === null) return null;
+  const deadline = Date.parse(record.signed_at) + CHANGE_WINDOW_MS;
+  return deadline > Date.now() ? new Date(deadline).toISOString() : null;
 }
 
 export async function fetchPatientSummary(client: Client, profileId: string): Promise<PatientSummary> {

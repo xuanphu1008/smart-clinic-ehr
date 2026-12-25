@@ -79,7 +79,7 @@ test('lich da huy hoac khong den khong hien trong hang doi', async ({ page }) =>
   await expect(page.getByText('Bệnh nhân', { exact: true })).not.toBeVisible();
 });
 
-test('goi vao kham, chuyen xet nghiem, goi lai, hoan tat di het duoc', async ({ page }) => {
+test('goi vao kham, chuyen xet nghiem khi co chi dinh, goi lai; khong con nut hoan tat o hang doi', async ({ page }) => {
   const fullName = `Bac Si Luong Trang Thai ${randomCode()}`;
   const account = await createDoctorAccount(fullName);
   createDoctorProfile(account.email);
@@ -96,6 +96,16 @@ test('goi vao kham, chuyen xet nghiem, goi lai, hoan tat di het duoc', async ({ 
   expect(row.status).toBe('IN_CONSULTATION');
 
   await page.getByRole('button', { name: 'Chuyển xét nghiệm' }).click();
+  await expect(page.getByText('Chưa có chỉ định xét nghiệm nào đang chờ. Mở ca khám để chỉ định.')).toBeVisible();
+  [row] = readDatabase(`select status from public.appointments where booking_code = '${bookingCode}'`);
+  expect(row.status).toBe('IN_CONSULTATION');
+
+  writeDatabase(
+    `insert into public.lab_orders_and_results (medical_record_id, profile_id, lab_test_id, test_name, source_type)
+     select m.id, m.profile_id, c.id, c.name, 'CLINIC_SYSTEM' from public.medical_records m, public.lab_test_catalog c
+     where m.profile_id = '${profileId}' and c.code = 'GLU'`,
+  );
+  await page.getByRole('button', { name: 'Chuyển xét nghiệm' }).click();
   await expect(page.getByRole('button', { name: 'Gọi lại' })).toBeVisible();
   [row] = readDatabase(`select status from public.appointments where booking_code = '${bookingCode}'`);
   expect(row.status).toBe('TESTING');
@@ -103,15 +113,10 @@ test('goi vao kham, chuyen xet nghiem, goi lai, hoan tat di het duoc', async ({ 
   await page.getByRole('button', { name: 'Gọi lại' }).click();
   await expect(page).toHaveURL(/\/doctor\/encounters\//);
   await page.getByRole('link', { name: 'Hàng đợi' }).click();
-  await expect(page.getByRole('button', { name: 'Hoàn tất' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Chuyển xét nghiệm' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Hoàn tất' })).toHaveCount(0);
   [row] = readDatabase(`select status from public.appointments where booking_code = '${bookingCode}'`);
   expect(row.status).toBe('IN_CONSULTATION');
-
-  await page.getByRole('button', { name: 'Hoàn tất' }).click();
-  await expect(page.getByRole('heading', { name: 'Đã xong' })).toBeVisible();
-  await expect(page.getByText(bookingCode, { exact: false }).filter({ visible: true })).toBeVisible();
-  [row] = readDatabase(`select status from public.appointments where booking_code = '${bookingCode}'`);
-  expect(row.status).toBe('COMPLETED');
 });
 
 test('bac si chua co ho so bac si thay cau nhac lien he quan tri vien', async ({ page }) => {
