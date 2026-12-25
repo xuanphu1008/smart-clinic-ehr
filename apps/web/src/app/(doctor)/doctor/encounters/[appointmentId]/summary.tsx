@@ -36,7 +36,15 @@ export function Panel({
   );
 }
 
-function AllergyItem({ allergy, appointmentId }: { allergy: AllergyEntry; appointmentId: string }) {
+function AllergyItem({
+  allergy,
+  appointmentId,
+  editable,
+}: {
+  allergy: AllergyEntry;
+  appointmentId: string;
+  editable: boolean;
+}) {
   const { ingredient_name: ingredient, allergen_text: name, severity } = allergy;
 
   return (
@@ -55,7 +63,7 @@ function AllergyItem({ allergy, appointmentId }: { allergy: AllergyEntry; appoin
           {ingredient !== null && !sameName(ingredient, name) && ` · Hoạt chất: ${ingredient}`}
         </span>
       </div>
-      {allergy.can_delete && (
+      {editable && allergy.can_delete && (
         <DeleteEntryButton appointmentId={appointmentId} kind="ALLERGY" entryId={allergy.id} name={name} />
       )}
     </li>
@@ -69,7 +77,7 @@ export function AllergyPanel({
 }: {
   allergies: AllergyEntry[];
   appointmentId: string;
-  ingredients: { id: string; name: string }[];
+  ingredients?: { id: string; name: string }[];
 }) {
   const sorted = [...allergies].sort(
     (a, b) => SEVERITY_ORDER.indexOf(a.severity) - SEVERITY_ORDER.indexOf(b.severity),
@@ -87,13 +95,13 @@ export function AllergyPanel({
       {any ? (
         <ul className="flex flex-col divide-y">
           {sorted.map((allergy) => (
-            <AllergyItem key={allergy.id} allergy={allergy} appointmentId={appointmentId} />
+            <AllergyItem key={allergy.id} allergy={allergy} appointmentId={appointmentId} editable={!!ingredients} />
           ))}
         </ul>
       ) : (
         <p>Chưa khai báo. Không có nghĩa là không dị ứng.</p>
       )}
-      <AddAllergy appointmentId={appointmentId} ingredients={ingredients} />
+      {ingredients && <AddAllergy appointmentId={appointmentId} ingredients={ingredients} />}
     </Panel>
   );
 }
@@ -101,9 +109,11 @@ export function AllergyPanel({
 export function ConditionPanel({
   conditions,
   appointmentId,
+  readOnly = false,
 }: {
   conditions: Health["conditions"];
   appointmentId: string;
+  readOnly?: boolean;
 }) {
   return (
     <Panel title="Bệnh nền" className="overflow-visible">
@@ -124,7 +134,7 @@ export function ConditionPanel({
                   {condition.source === "DOCTOR" ? " · Bác sĩ ghi" : " · Người bệnh tự khai"}
                 </span>
               </div>
-              {condition.can_delete && (
+              {!readOnly && condition.can_delete && (
                 <DeleteEntryButton
                   appointmentId={appointmentId}
                   kind="CONDITION"
@@ -136,7 +146,7 @@ export function ConditionPanel({
           ))}
         </ul>
       )}
-      <AddCondition appointmentId={appointmentId} />
+      {!readOnly && <AddCondition appointmentId={appointmentId} />}
     </Panel>
   );
 }

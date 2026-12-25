@@ -12,6 +12,7 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import { keepOnFailure, keepTyped } from "@/lib/keep-on-failure";
 
 type State = { message: string };
 
@@ -55,7 +56,7 @@ function ConfirmForm({
   children,
   onPending,
 }: Omit<Props, "trigger"> & { onPending: (pending: boolean) => void }) {
-  const [state, formAction, pending] = useActionState(action, { message: "" });
+  const [state, formAction, pending] = useActionState(keepOnFailure(action), { message: "" });
 
   useEffect(() => {
     onPending(pending);
@@ -63,7 +64,7 @@ function ConfirmForm({
   }, [pending, onPending]);
 
   return (
-    <form action={formAction} noValidate className="contents">
+    <form action={formAction} onReset={keepTyped} noValidate className="contents">
       {Object.entries(fields).map(([name, value]) => (
         <input key={name} type="hidden" name={name} value={value} />
       ))}

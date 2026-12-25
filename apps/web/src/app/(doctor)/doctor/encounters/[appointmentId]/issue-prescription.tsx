@@ -1,7 +1,7 @@
 "use client";
 
 import type { Prescription } from "@smart-clinic/shared";
-import { useId } from "react";
+import { useId, useState } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { SubmitButton } from "@/components/submit-button";
 import { Button } from "@/components/ui/button";
@@ -10,15 +10,21 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { cancelPrescriptionAction, issuePrescriptionAction } from "./actions";
+import { useReportUnsaved } from "./encounter-state";
 import { AddEntry } from "./entry-forms";
 import { PrescriptionFields } from "./prescription-form";
 import { hasHighWarning } from "./prescription-safety";
 
 const TELL_PATIENT = "Hệ thống chưa gửi được thông báo, hãy báo trực tiếp cho người bệnh.";
 
+const SIGN_NEW = "Ký đơn mới";
+
 type Props = { appointmentId: string; prescription: Prescription | null };
 
 function IssueForm({ appointmentId, prescription, onClose }: Props & { onClose: () => void }) {
+  const [overrideReason, setOverrideReason] = useState("");
+  useReportUnsaved(SIGN_NEW, true);
+
   return (
     <PrescriptionFields
       appointmentId={appointmentId}
@@ -37,23 +43,31 @@ function IssueForm({ appointmentId, prescription, onClose }: Props & { onClose: 
         return next;
       }}
       footer={({ safety, empty, ids: { fieldId, errorProps, errorText } }) => {
-        const reasonField = (name: "reason" | "overrideReason", label: string) => (
+        const reasonField = (
+          name: "reason" | "overrideReason",
+          label: string,
+          control?: Pick<React.ComponentProps<typeof Textarea>, "value" | "onChange">,
+        ) => (
           <Field className="max-w-xl">
             <Label htmlFor={fieldId(name)}>{label}</Label>
-            <Textarea id={fieldId(name)} name={name} maxLength={500} required {...errorProps(name)} />
+            <Textarea id={fieldId(name)} name={name} maxLength={500} required {...control} {...errorProps(name)} />
             {errorText(name)}
           </Field>
         );
         return (
           <>
-            {hasHighWarning(safety) && reasonField("overrideReason", "Lý do vẫn kê khi có cảnh báo mức cao")}
+            {hasHighWarning(safety) &&
+              reasonField("overrideReason", "Lý do vẫn kê khi có cảnh báo mức cao", {
+                value: overrideReason,
+                onChange: (event) => setOverrideReason(event.target.value),
+              })}
             {prescription && reasonField("reason", "Lý do thay đơn")}
             <p>
               {prescription && "Ký xong, đơn cũ hết hiệu lực. "}
               {TELL_PATIENT}
             </p>
             <div className="flex flex-wrap gap-3">
-              <SubmitButton disabled={empty || !safety}>Ký đơn mới</SubmitButton>
+              <SubmitButton disabled={empty || !safety}>{SIGN_NEW}</SubmitButton>
               <Button type="button" variant="outline" onClick={onClose}>
                 Đóng
               </Button>

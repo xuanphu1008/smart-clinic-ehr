@@ -3,47 +3,26 @@ import {
   type Encounter,
   formatDecimal,
   formatVietnamTime,
-  MEAL_RELATION_LABELS,
-  type Prescription,
+  fetchPatientSummary,
   prescriptionChangeDeadline,
 } from "@smart-clinic/shared";
 import { Row } from "@/components/detail-row";
 import { RemovalHeading } from "@/components/focus-on-removal";
 import { formatDate } from "@/lib/format";
+import { createClient } from "@/lib/supabase/server";
 import { ClosedNotice } from "./finish-visit";
 import { PrescriptionChanges } from "./issue-prescription";
 import { LabPanel } from "./lab-panel";
-import { Panel } from "./summary";
+import { PrescriptionItems } from "./prescription-items";
+import { AllergyPanel, ConditionPanel, MedicationPanel, Panel } from "./summary";
 import { VITAL_FIELDS } from "./vital-fields";
 
 const EMPTY = "Không ghi";
 const LIST = "flex flex-col divide-y *:py-2 *:first:pt-0 *:last:pb-0";
 
-function PrescriptionItems({ items }: { items: Prescription["items"] }) {
-  return (
-    <ul className="flex flex-col divide-y">
-      {items.map((item) => (
-        <li key={item.drug_id} className="flex flex-col gap-1 py-3 [overflow-wrap:anywhere] first:pt-0 last:pb-0">
-          <span className="font-medium">{item.drug_name}</span>
-          <span>
-            Mỗi lần {formatDecimal(item.dose_quantity)} {item.dose_unit}, lúc {item.time_slots.join(", ")} ·{" "}
-            {MEAL_RELATION_LABELS[item.meal_relation]} · {item.duration_days} ngày
-          </span>
-          <span className="text-sm text-muted-foreground">
-            Tổng {formatDecimal(item.total_quantity)} {item.dose_unit}
-            {item.notes && ` · ${item.notes}`}
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-function PrescriptionPanel({ encounter }: { encounter: Encounter }) {
+function PrescriptionPanel({ encounter, changeUntil }: { encounter: Encounter; changeUntil: string | null }) {
   const { appointment, record, prescription, cancelled_prescriptions: cancelled } = encounter;
   const signed = record.signed_at !== null;
-  const deadline = prescriptionChangeDeadline(encounter);
-  const changeable = deadline !== null && (prescription === null || prescription.status === "ACTIVE");
 
   return (
     <Panel title="Đơn thuốc" className="overflow-visible">
@@ -70,10 +49,10 @@ function PrescriptionPanel({ encounter }: { encounter: Encounter }) {
       ) : (
         <p>{cancelled.length > 0 ? "Không còn đơn nào có hiệu lực." : "Không kê đơn thuốc."}</p>
       )}
-      {changeable && (
+      {changeUntil && (
         <>
           <p className="text-sm text-muted-foreground">
-            {prescription ? "Thay hoặc hủy đơn được" : "Kê đơn được"} tới {formatVietnamTime(deadline)}.
+            {prescription ? "Thay hoặc hủy đơn được" : "Kê đơn được"} tới {formatVietnamTime(changeUntil)}.
           </p>
           <PrescriptionChanges appointmentId={appointment.id} prescription={prescription} />
         </>
@@ -100,8 +79,11 @@ function PrescriptionPanel({ encounter }: { encounter: Encounter }) {
   );
 }
 
-export function ClosedEncounter({ encounter }: { encounter: Encounter }) {
-  const { appointment, profile, record } = encounter;
+export async function ClosedEncounter({ encounter }: { encounter: Encounter }) {
+  const { appointment, profile, record, prescription } = encounter;
+  const changeUntil =
+    prescription === null || prescription.status === "ACTIVE" ? prescriptionChangeDeadline(encounter) : null;
+  const summary = changeUntil && (await fetchPatientSummary(await createClient(), profile.id));
   const { vital_signs: vitals } = record;
   const measured = VITAL_FIELDS.filter(({ key }) => vitals[key] !== undefined);
   const code = (item: { code: string; name_vi: string }) => `${item.code} – ${item.name_vi}`;
@@ -128,7 +110,16 @@ export function ClosedEncounter({ encounter }: { encounter: Encounter }) {
           <Row label="Ngày tái khám" value={record.re_exam_date ? formatDate(record.re_exam_date) : EMPTY} />
         </dl>
       </Panel>
-      <PrescriptionPanel encounter={encounter} />
+      {summary && (
+        <>
+          <AllergyPanel allergies={summary.health.allergies} appointmentId={appointment.id} />
+          <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
+            <ConditionPanel conditions={summary.health.conditions} appointmentId={appointment.id} readOnly />
+            <MedicationPanel medications={summary.current_medications} />
+          </div>
+        </>
+      )}
+      <PrescriptionPanel encounter={encounter} changeUntil={changeUntil} />
       <Panel title="Sinh hiệu">
         <h2 className="text-xl font-semibold">Sinh hiệu</h2>
         {measured.length === 0 ? (

@@ -20,6 +20,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { useFieldIds } from "@/components/use-field-ids";
+import { keepOnFailure } from "@/lib/keep-on-failure";
 import { checkPrescriptionAction, savePrescriptionAction, searchDrugsAction, type SaveState } from "./actions";
 import { useEncounterState } from "./encounter-state";
 import { SafetyReport } from "./prescription-safety";
@@ -126,11 +127,11 @@ export function PrescriptionFields({ appointmentId, initial, healthKey, save, fo
   const checkable = lines.filter(({ isActive }) => isActive).map(({ drugId }) => drugId);
   const { safety, checking, retry } = useSafetyCheck(appointmentId, checkable, healthKey);
   const [state, dispatch, pending] = useActionState(
-    async (previous: SaveState<Errors>, { items, formData }: Submission) => {
+    keepOnFailure(async (previous: SaveState<Errors>, { items, formData }: Submission) => {
       const next = await save(previous, items, formData, safety);
       if (next.message) retry();
       return next;
-    },
+    }),
     { message: "", errors: {}, values: {}, saved: false },
   );
   const { unsaved, markEdited } = useUnsaved(state);

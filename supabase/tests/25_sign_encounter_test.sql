@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(220);
+select plan(222);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"FEMALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -439,6 +439,10 @@ set local request.jwt.claims = '{"sub":"99999999-9999-9999-9999-999999999999","r
 select throws_ok(q,'P0001','NOT_TREATING_DOCTOR','other doctor: ' || name) from calls;
 set local request.jwt.claims = '{"sub":"55555555-5555-5555-5555-555555555555","role":"authenticated","user_role":"admin"}';
 select throws_ok(q,'P0001','NOT_TREATING_DOCTOR','admin: ' || name) from calls;
+set local request.jwt.claims = '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated","user_role":"receptionist"}';
+select throws_ok(q,'P0001','NOT_TREATING_DOCTOR','receptionist: ' || name) from calls;
+set local request.jwt.claims = '{"sub":"11111111-1111-1111-1111-111111111111","role":"authenticated","user_role":"patient"}';
+select throws_ok(q,'P0001','NOT_TREATING_DOCTOR','patient: ' || name) from calls;
 reset role;
 set local role anon;
 select throws_ok(q,'42501',null,'anon: ' || name) from calls;

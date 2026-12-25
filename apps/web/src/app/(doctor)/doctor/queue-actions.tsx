@@ -3,6 +3,7 @@
 import { useActionState } from "react";
 import { SubmitButton } from "@/components/submit-button";
 import type { Button } from "@/components/ui/button";
+import { keepOnFailure } from "@/lib/keep-on-failure";
 import { callPatientAction, sendToTestingAction, type ActionState } from "./actions";
 
 type ButtonStyle = Pick<React.ComponentProps<typeof Button>, "variant" | "size">;
@@ -18,7 +19,7 @@ export function QueueActionForm({
   action: (previous: ActionState, formData: FormData) => Promise<ActionState>;
   label: string;
 }) {
-  const [state, formAction] = useActionState(action, { message: "" });
+  const [state, formAction] = useActionState(keepOnFailure(action), { message: "" });
 
   return (
     <form action={formAction} className="flex flex-wrap items-center gap-2">

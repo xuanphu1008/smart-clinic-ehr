@@ -77,10 +77,12 @@ async function EncounterPage({ params }: Pick<Props, "params">) {
 
   if (!isEncounterOpen(encounter)) {
     return (
-      <div className="flex flex-col gap-6">
-        <VisitHeader {...encounter} />
-        <ClosedEncounter encounter={encounter} />
-      </div>
+      <EncounterStateProvider>
+        <div className="flex flex-col gap-6">
+          <VisitHeader {...encounter} />
+          <ClosedEncounter encounter={encounter} />
+        </div>
+      </EncounterStateProvider>
     );
   }
 

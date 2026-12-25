@@ -18,9 +18,11 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
+import { keepOnFailure } from "@/lib/keep-on-failure";
 import { QueueActionForm } from "../../queue-actions";
 import { callBackAction, endVisitAction, reviewSigningAction, signEncounterAction, type SigningReview } from "./actions";
 import { useEncounterState } from "./encounter-state";
+import { PrescriptionItems } from "./prescription-items";
 import { hasHighWarning, SafetyReport } from "./prescription-safety";
 
 export function ClosedNotice({ children }: { children: React.ReactNode }) {
@@ -54,7 +56,7 @@ export function FinishVisit({ appointmentId, testing }: { appointmentId: string;
         <ConfirmDialog
           trigger={<Button variant="outline">Bệnh nhân bỏ về</Button>}
           title="Người bệnh bỏ về?"
-          description="Lịch khám chuyển sang đã hủy và không khám tiếp được. Phần đã lưu vẫn nằm trong bệnh án, phần chưa lưu sẽ mất."
+          description="Lịch khám chuyển sang đã hủy và không khám tiếp được. Phần đã lưu vẫn nằm trong bệnh án, phần chưa lưu sẽ mất. Người bệnh và lễ tân xem được lý do này."
           action={endVisitAction}
           fields={{ appointmentId }}
           submitLabel="Kết thúc ca"
@@ -102,11 +104,11 @@ function SignForm({ appointmentId, onPending }: { appointmentId: string; onPendi
     setAttempt((value) => value + 1);
   }, []);
   const [state, formAction, pending] = useActionState(
-    async (previous: { message: string }, formData: FormData) => {
+    keepOnFailure(async (previous: { message: string }, formData: FormData) => {
       const next = await signEncounterAction(previous, formData);
       if (next.message) reload();
       return next;
-    },
+    }),
     { message: "" },
   );
 
@@ -174,7 +176,7 @@ function SignForm({ appointmentId, onPending }: { appointmentId: string; onPendi
 }
 
 function ReviewSummary({ review, onRetry }: { review: SigningReview; onRetry: () => void }) {
-  const { blockers, diagnosis, drugs, hasVitals, safety } = review;
+  const { blockers, diagnosis, items, hasVitals, safety } = review;
 
   if (blockers.length > 0) {
     return (
@@ -191,9 +193,10 @@ function ReviewSummary({ review, onRetry }: { review: SigningReview; onRetry: ()
   return (
     <div className="flex flex-col gap-3 [overflow-wrap:anywhere]">
       <p>Chẩn đoán chính: {diagnosis}</p>
-      <p>{drugs.length === 0 ? "Không kê đơn thuốc." : `Đơn ${drugs.length} thuốc: ${drugs.join(", ")}.`}</p>
+      <p>{items.length === 0 ? "Không kê đơn thuốc." : `Đơn ${items.length} thuốc:`}</p>
+      {items.length > 0 && <PrescriptionItems items={items} />}
       {!hasVitals && <p className="text-warning">Chưa nhập sinh hiệu.</p>}
-      {drugs.length > 0 && <SafetyReport safety={safety} checking={false} onRetry={onRetry} />}
+      {items.length > 0 && <SafetyReport safety={safety} checking={false} onRetry={onRetry} />}
     </div>
   );
 }

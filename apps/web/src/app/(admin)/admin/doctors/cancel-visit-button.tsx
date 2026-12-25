@@ -19,7 +19,7 @@ export function CancelVisitButton({ appointmentId, patientName }: { appointmentI
         </Button>
       }
       title={`Hủy ca khám của ${patientName}?`}
-      description="Lịch khám chuyển sang đã hủy, chỉ định xét nghiệm đang chờ cũng bị hủy. Phần bác sĩ đã ghi vẫn nằm trong bệnh án chưa ký."
+      description="Lịch khám chuyển sang đã hủy, chỉ định xét nghiệm đang chờ cũng bị hủy. Phần bác sĩ đã ghi vẫn nằm trong bệnh án chưa ký. Người bệnh và lễ tân xem được lý do này."
       action={cancelStuckVisitAction}
       fields={{ appointmentId }}
       submitLabel="Hủy ca"

@@ -18,6 +18,7 @@ import {
   labMetricSchema,
   orderLabTests,
   prescribeAfterSigning,
+  type Prescription,
   type PrescriptionItemInput,
   prescriptionItemSchema,
   type PrescriptionSafety,
@@ -374,7 +375,7 @@ export async function cancelPrescriptionAction(
 export type SigningReview = {
   blockers: string[];
   diagnosis: string;
-  drugs: string[];
+  items: Prescription["items"];
   hasVitals: boolean;
   safety: PrescriptionSafety | null;
 };
@@ -391,7 +392,7 @@ export async function reviewSigningAction(appointmentId: string): Promise<Signin
   return {
     blockers,
     diagnosis: `${record.icd10_code} – ${record.icd10_name}`,
-    drugs: items.map(({ drug_name }) => drug_name),
+    items,
     hasVitals: Object.keys(record.vital_signs).length > 0,
     safety:
       blockers.length === 0 && items.length > 0

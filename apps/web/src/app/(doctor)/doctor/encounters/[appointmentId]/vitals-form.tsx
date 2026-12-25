@@ -8,6 +8,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useFieldIds } from "@/components/use-field-ids";
+import { keepOnFailure, keepTyped } from "@/lib/keep-on-failure";
 import { saveVitalSignsAction, type VitalValues } from "./actions";
 import { SaveBar, useUnsaved } from "./save-bar";
 import { VITAL_FIELDS } from "./vital-fields";
@@ -23,7 +24,7 @@ export function VitalsForm(props: Props) {
 }
 
 function VitalsFields({ appointmentId, initial }: Props) {
-  const [state, formAction] = useActionState(saveVitalSignsAction, {
+  const [state, formAction] = useActionState(keepOnFailure(saveVitalSignsAction), {
     message: "",
     errors: {},
     values: initial,
@@ -36,7 +37,7 @@ function VitalsFields({ appointmentId, initial }: Props) {
   );
 
   return (
-    <form action={formAction} onChange={markEdited} noValidate>
+    <form action={formAction} onReset={keepTyped} onChange={markEdited} noValidate>
       <FormFieldset state={state}>
         <input type="hidden" name="appointmentId" value={appointmentId} />
         <div role="alert" className="text-destructive empty:hidden">

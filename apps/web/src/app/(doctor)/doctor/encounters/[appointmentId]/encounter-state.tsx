@@ -1,6 +1,7 @@
 "use client";
 
 import { createContext, useCallback, useContext, useEffect, useId, useState } from "react";
+import { LeaveGuard } from "./leave-guard";
 
 const EncounterState = createContext({
   revision: 0,
@@ -42,6 +43,7 @@ export function EncounterStateProvider({ children }: { children: React.ReactNode
       }}
     >
       {children}
+      <LeaveGuard active={forms.length > 0} />
     </EncounterState>
   );
 }

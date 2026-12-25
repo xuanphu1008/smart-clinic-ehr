@@ -5,9 +5,9 @@ Cập nhật 2026-12-25 (Phase 6B). Trang này chỉ ghi những gì đã có tr
 ## Có gì
 | Loại | Nơi | Số lượng | Lệnh |
 |---|---|---|---|
-| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 26 tệp, 1771 test | `npm run db:test` |
-| Đồng thời (Postgres thật): đặt lịch, ký đơn xung đột | `scripts/concurrent-booking.mjs`, `scripts/concurrent-signing.mjs` | 2 kịch bản | `npm run test:concurrency` |
-| Đầu-cuối (Playwright) | `tests/e2e/` | 15 tệp, 193 test | `npm run test:e2e` |
+| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 26 tệp, 1773 test | `npm run db:test` |
+| Đồng thời (Postgres thật): đặt lịch, ký đơn xung đột | `scripts/concurrent-booking.mjs`, `scripts/concurrent-signing.mjs` | 3 kịch bản | `npm run test:concurrency` |
+| Đầu-cuối (Playwright) | `tests/e2e/` | 15 tệp, 197 test | `npm run test:e2e` |
 | Hàm thuần của app di động | `apps/mobile/src/**/*.test.ts` | 11 tệp, 40 test | `npm test -w @smart-clinic/mobile` |
 | Kiểm kiểu Edge Function (Deno) | `supabase/functions/` | 1 function | `npm run check:functions` |
 | Kiểm kiểu TypeScript | toàn kho | | `npm run typecheck` |
@@ -34,7 +34,7 @@ npm run db:test
 
 **Đã chạy `test:e2e` thì phải `db:reset` trước khi `db:test`.** Kiểm thử đầu-cuối để lại tài khoản trong CSDL, còn nhiều test pgTAP đếm tổng số dòng nên sẽ hỏng. Thứ tự gọn nhất: `db:reset`, `db:test`, `test:e2e`.
 
-`npm run test:concurrency` (`scripts/concurrent-booking.mjs`, thêm ở Phase 4) mở nhiều kết nối Postgres thật, gọi `book_appointment` đồng thời vào cùng một slot `max_patients_per_slot = 1`, kiểm đúng một lượt đặt thành công và các lượt còn lại nhận `SLOT_FULL`. Cùng điều kiện với `db:test`: cần Supabase cục bộ đang chạy. Chạy ngay sau `db:test` (trước khi dữ liệu kiểm thử khác được tạo thêm). `scripts/concurrent-signing.mjs` (Phase 6A) cho hai bác sĩ ký cùng lúc hai đơn tương tác `HIGH` cho một hồ sơ: đúng một ca ký được, ca kia nhận `OVERRIDE_REASON_REQUIRED`.
+`npm run test:concurrency` (`scripts/concurrent-booking.mjs`, thêm ở Phase 4) mở nhiều kết nối Postgres thật, gọi `book_appointment` đồng thời vào cùng một slot `max_patients_per_slot = 1`, kiểm đúng một lượt đặt thành công và các lượt còn lại nhận `SLOT_FULL`. Cùng điều kiện với `db:test`: cần Supabase cục bộ đang chạy. Chạy ngay sau `db:test` (trước khi dữ liệu kiểm thử khác được tạo thêm). `scripts/concurrent-signing.mjs` (Phase 6A) cho hai bác sĩ ký cùng lúc hai đơn tương tác `HIGH` cho một hồ sơ: đúng một ca ký được, ca kia nhận `OVERRIDE_REASON_REQUIRED`; rồi gọi `prescribe_after_signing` hai lần cùng lúc cho một ca đã ký: một đơn được ký, lần kia nhận `PRESCRIPTION_ALREADY_ISSUED`.
 
 | Tệp | Phạm vi |
 |---|---|
@@ -85,7 +85,7 @@ npm run test:e2e -- share.spec.ts
 | `appointments.spec.ts` | 8 | Bệnh nhân xem danh sách và phiếu khám, hủy khi còn hơn/trong vòng 2 giờ, gõ thẳng đường dẫn phiếu của hồ sơ người khác; đặt lịch đầu-cuối, đặt trùng bác sĩ trong ngày, slot vừa hết chỗ, ghi chú quá dài |
 | `reception.spec.ts` | 8 | Check-in bằng mã: đúng có số thứ tự, mã sai, mã của ngày khác, check-in hai lần; hủy tại quầy kèm lý do; đặt hộ cho hồ sơ sẵn có; tạo hồ sơ vãng lai rồi đặt (kiểm `owner_user_id` rỗng); bệnh nhân gõ thẳng `/reception` bị đẩy về cổng của mình |
 | `doctor-queue.spec.ts` | 5 | Bác sĩ chỉ thấy bệnh nhân của mình; đi hết máy trạng thái gọi vào khám → xét nghiệm (bị chặn khi chưa có chỉ định) → gọi lại; chưa có hồ sơ bác sĩ thì thấy câu nhắc; màn hình phòng chờ hiện số đang gọi, không hiện tên bệnh nhân |
-| `encounter.spec.ts` | 17 | Trang khám: dị ứng nặng đứng đầu, số dòng nhật ký đọc, sinh hiệu sai ngưỡng giữ chữ đã gõ, tìm mã bệnh bằng bàn phím và mã cấm làm bệnh chính, bác sĩ ghi và xóa dị ứng, bệnh nền mà không mất chữ đang gõ, ca chưa ký của ngày trước, bác sĩ khác gõ thẳng đường dẫn; xét nghiệm: chỉ định, cờ cao thấp, tệp đúng 10 MB và quá 10 MB, bác sĩ khác không mở được tệp, hủy có lý do; kê đơn: giờ gợi ý, tổng số lượng, lưu nháp, cảnh báo hiện lại khi đổi thuốc, chẩn đoán, dị ứng, mất mạng thì không báo an toàn, thuốc của đơn khác, thuốc đã ngừng dùng; ký: còn thiếu hay chưa lưu thì chưa ký được, cảnh báo mức cao phải có lý do, cảnh báo đổi thì hiện lại; bỏ về; kê, thay, hủy, kê lại đơn sau ký; quá 24 giờ chỉ xem; quản trị viên hủy ca của bác sĩ bị khóa |
+| `encounter.spec.ts` | 21 | Trang khám: dị ứng nặng đứng đầu, số dòng nhật ký đọc, sinh hiệu sai ngưỡng giữ chữ đã gõ, tìm mã bệnh bằng bàn phím và mã cấm làm bệnh chính, bác sĩ ghi và xóa dị ứng, bệnh nền mà không mất chữ đang gõ, ca chưa ký của ngày trước, bác sĩ khác gõ thẳng đường dẫn; xét nghiệm: chỉ định, cờ cao thấp, tệp đúng 10 MB và quá 10 MB, bác sĩ khác không mở được tệp, hủy có lý do; kê đơn: giờ gợi ý, tổng số lượng, lưu nháp, cảnh báo hiện lại khi đổi thuốc, chẩn đoán, dị ứng, mất mạng thì không báo an toàn, thuốc của đơn khác, thuốc đã ngừng dùng; ký: còn thiếu hay chưa lưu thì chưa ký được, cảnh báo mức cao phải có lý do, cảnh báo đổi thì hiện lại; bỏ về; kê, thay, hủy, kê lại đơn sau ký; kê đơn sau ký vẫn thấy dị ứng, bệnh nền, thuốc đang dùng; quá 24 giờ chỉ xem; quản trị viên hủy ca của bác sĩ bị khóa; mất kết nối lúc lưu hay lúc ký thì giữ chữ đã gõ; rời trang khi còn phần chưa lưu thì hỏi trước |
 | `portal.spec.ts` | 16 | Đi lại trong các cổng; nền sáng, tối theo máy; không cuộn ngang ở 375; tải lại định kỳ không đóng hộp hủy, không mất chữ đang gõ; hai bác sĩ trùng tên; trang gia đình hiện lịch gần nhất và không ghi nhật ký đọc; phiếu khám ở 375×812; đặt lịch: thiếu giờ, giờ hoặc ngày vừa hết chỗ, bác sĩ vừa báo nghỉ, chỉ dùng bàn phím |
 
 Đặt lịch trong kịch bản dùng `chooseSlot` (`support/actions.ts`) để chọn ngày và giờ, rồi mới bấm "Đặt lịch".

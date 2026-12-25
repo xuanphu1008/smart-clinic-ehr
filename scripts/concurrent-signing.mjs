@@ -107,15 +107,33 @@ function cleanup(stamp, ids) {
   end $$;`);
 }
 
-const signingSql = ({ appointmentId, userId }, startAt) => `
-  select public.sign_encounter('${appointmentId}') as signed, pg_sleep(1)
+function prepareSignedVisit(stamp, ids) {
+  const profileId = randomUUID();
+  const appointmentId = randomUUID();
+  const [doctor] = ids.doctors;
+  ids.profiles.push(profileId);
+  write(`insert into public.family_profiles (id, full_name, date_of_birth, gender, relationship, phone)
+    values ('${profileId}', 'Benh Nhan Ky ${stamp}-late', '1990-01-01', 'MALE', 'other', '08${stamp}9');`);
+  write(`insert into public.appointments (id, booking_code, profile_id, doctor_id, appointment_date, slot_start_time, slot_end_time, status, completed_at)
+    values ('${appointmentId}', 'L${stamp.toUpperCase()}', '${profileId}', '${doctor.id}', (now() at time zone 'Asia/Ho_Chi_Minh')::date, '08:00', '08:30', 'COMPLETED', now());`);
+  write(`insert into public.medical_records (appointment_id, profile_id, doctor_id, icd10_code, signed_at)
+    values ('${appointmentId}', '${profileId}', '${doctor.id}', 'SIGN-${stamp}', now());`);
+  return { appointmentId, userId: doctor.userId };
+}
+
+const signCall = ({ appointmentId }) => `public.sign_encounter('${appointmentId}')`;
+const lateCall = ({ appointmentId }) => `public.prescribe_after_signing('${appointmentId}', (
+  select jsonb_build_array(jsonb_build_object('drug_id', d.id, 'dose_quantity', 1, 'time_slots', array['08:00'], 'duration_days', 5))
+  from public.drugs d where d.brand_name = 'Panadol'))`;
+
+const racingSql = (call, { userId }, startAt) => `
+  select ${call} as signed, pg_sleep(1)
   from (select set_config('request.jwt.claims', '{"sub":"${userId}","role":"authenticated","user_role":"doctor"}', true), pg_sleep_until('${startAt}')) as _cfg;
 `;
 
-async function runRound(stamp, ids, round) {
-  const encounters = prepareRound(stamp, ids, round);
+async function race(label, encounters, callFor, loserCode) {
   const [{ t: startAt }] = readJson(`select (clock_timestamp() + interval '6 seconds')::text as t;`);
-  const results = await Promise.all(encounters.map((encounter) => runChild(signingSql(encounter, startAt))));
+  const results = await Promise.all(encounters.map((encounter) => runChild(racingSql(callFor(encounter), encounter, startAt))));
 
   let signed = 0;
   let blocked = 0;
@@ -130,14 +148,14 @@ async function runRound(stamp, ids, round) {
     }
     if (code === 0 && parsed.rows?.[0]?.signed) {
       signed += 1;
-    } else if (code !== 0 && parsed.error?.message?.endsWith('error: OVERRIDE_REASON_REQUIRED')) {
+    } else if (code !== 0 && parsed.error?.message?.endsWith(`error: ${loserCode}`)) {
       blocked += 1;
     } else {
       unexpected.push(`exit ${code} stdout=${stdout.trim()} stderr=${stderr.trim()}`);
     }
   }
 
-  console.log(`round=${round} signed=${signed} OVERRIDE_REASON_REQUIRED=${blocked} unexpected=${unexpected.length}`);
+  console.log(`${label} signed=${signed} ${loserCode}=${blocked} unexpected=${unexpected.length}`);
   for (const line of unexpected) console.error(`  - ${line}`);
   return signed === 1 && blocked === 1;
 }
@@ -153,17 +171,20 @@ async function main() {
   try {
     setup(stamp, ids);
     for (let round = 1; round <= ROUNDS; round += 1) {
-      passed = (await runRound(stamp, ids, round)) && passed;
+      const encounters = prepareRound(stamp, ids, round);
+      passed = (await race(`round=${round}`, encounters, signCall, 'OVERRIDE_REASON_REQUIRED')) && passed;
     }
+    const visit = prepareSignedVisit(stamp, ids);
+    passed = (await race('late', [visit, visit], lateCall, 'PRESCRIPTION_ALREADY_ISSUED')) && passed;
   } finally {
     cleanup(stamp, ids);
   }
 
   if (!passed) {
-    console.error('Ket qua sai: moi vong can dung 1 ca ky duoc va 1 ca OVERRIDE_REASON_REQUIRED.');
+    console.error('Ket qua sai: moi vong can dung 1 lan ky duoc va 1 lan bi chan dung ma loi.');
     process.exit(1);
   }
-  console.log('Ky dong thoi don xung dot: ca sau luon thay don cua ca truoc.');
+  console.log('Ky dong thoi don xung dot: ca sau luon thay don cua ca truoc. Ke don sau ky hai lan cung luc: chi mot don duoc ky.');
 }
 
 main().catch((error) => {

@@ -13,6 +13,7 @@ import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { useFieldIds } from "@/components/use-field-ids";
+import { keepOnFailure, keepTyped } from "@/lib/keep-on-failure";
 import {
   type ConditionValues,
   deleteHealthEntryAction,
@@ -32,11 +33,11 @@ export function useEntryForm<V>(
   onClose: () => void,
 ) {
   return useActionState(
-    async (previous: SaveState<V>, formData: FormData) => {
+    keepOnFailure(async (previous: SaveState<V>, formData: FormData) => {
       const next = await action(previous, formData);
       if (next.saved) onClose();
       return next;
-    },
+    }),
     { message: "", errors: {}, values: empty, saved: false },
   );
 }
@@ -62,7 +63,7 @@ export function EntryShell({
   }, []);
 
   return (
-    <form ref={form} action={formAction} noValidate className="max-w-xl">
+    <form ref={form} action={formAction} onReset={keepTyped} noValidate className="max-w-xl">
       <FormFieldset state={state}>
         <input type="hidden" name="appointmentId" value={appointmentId} />
         <div role="alert" className="text-destructive empty:hidden">

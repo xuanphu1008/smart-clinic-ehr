@@ -40,7 +40,7 @@ Chỉ bác sĩ của lịch hẹn được ghi vào bệnh án của lịch đó
 
 ## 6. Kê đơn điện tử (FR-03.4)
 1. Tìm thuốc trong danh mục: tên thương mại, hoạt chất, hàm lượng, dạng bào chế, đường dùng. Chỉ kê được thuốc có trong danh mục; thuốc mới do quản trị viên thêm trước.
-2. Mỗi dòng thuốc: liều mỗi lần (`dose_quantity` và `dose_unit`), số lần mỗi ngày, khung giờ (gợi ý: 1 lần 08:00; 2 lần 08:00, 20:00; 3 lần 08:00, 13:00, 20:00; 4 lần 07:00, 11:00, 17:00, 21:00; sửa được), liên quan bữa ăn, số ngày dùng, tổng số lượng (tính sẵn = liều × số lần × số ngày, làm tròn lên, sửa được), ghi chú.
+2. Mỗi dòng thuốc: liều mỗi lần (`dose_quantity` và `dose_unit`), số lần mỗi ngày, khung giờ (gợi ý: 1 lần 08:00; 2 lần 08:00, 20:00; 3 lần 08:00, 13:00, 20:00; 4 lần 07:00, 11:00, 17:00, 21:00; 5 lần 06:00, 10:00, 14:00, 18:00, 22:00; 6 lần thêm 02:00; sửa được), liên quan bữa ăn, số ngày dùng, tổng số lượng (tính sẵn = liều × số lần × số ngày, làm tròn lên, sửa được), ghi chú.
 3. Mỗi lần thêm, sửa, xóa dòng thuốc, giao diện gọi `check_prescription_safety(appointment_id, drug_ids)` để hiện cảnh báo ngay (chỉ đọc, không ghi).
 4. Giới hạn: 20 thuốc mỗi đơn, 1–6 lần mỗi ngày, 1–180 ngày, không lặp cùng một thuốc. Đơn thuốc không bắt buộc; lưu danh sách rỗng thì xóa đơn nháp.
 
@@ -74,11 +74,12 @@ Sau khi ký, mọi dữ liệu của phiên bị khóa sửa. Bệnh án không 
 - hủy đơn kèm lý do (`cancel_prescription`), hoặc thay bằng đơn mới trong một giao dịch (`replace_prescription`, `replaces_prescription_id`); các lượt nhắc uống chưa tới của đơn cũ chuyển hủy;
 - kê đơn mới khi ca không còn đơn hiệu lực, dù đơn cũ đã hủy hay do quên kê (`prescribe_after_signing`); có đơn đã hủy thì đơn mới trỏ về đơn hủy gần nhất.
 
-Thay đơn và kê đơn sau ký kiểm tra an toàn như khi ký.
+Thay đơn và kê đơn sau ký kiểm tra an toàn như khi ký. Trong 24 giờ đó trang của ca vẫn hiện dị ứng, bệnh nền và thuốc đang dùng ở dạng chỉ xem, nên mỗi lần mở ghi thêm một dòng `READ`; quá hạn thì không đọc nữa.
 
 ### Kết thúc ca khi chưa ký
 - Bệnh nhân bỏ về khi đang khám hoặc chờ xét nghiệm: bác sĩ của ca chuyển lịch sang `CANCELLED` bằng `cancel_appointment`, bắt buộc có lý do. Bệnh án giữ ở dạng nháp, không sửa được nữa; chỉ định đang chờ bị hủy theo.
 - Tài khoản bác sĩ của ca bị khóa: quản trị viên hủy ca, bắt buộc có lý do. Quản trị viên không đọc được bệnh án.
+- Người bệnh và lễ tân xem được lý do hủy ở cả hai trường hợp; màn hình nhắc điều này trước khi gửi.
 
 ## 8. Xuất phiếu khám và đơn thuốc (FR-03.5)
 - Tạo PDF ở tầng ứng dụng (route máy chủ của Next.js) từ dữ liệu đã ký, khi người có quyền yêu cầu; không lưu file PDF (tránh bản sao lệch dữ liệu). Mỗi lần xuất ghi `audit_logs` (`EXPORT`).

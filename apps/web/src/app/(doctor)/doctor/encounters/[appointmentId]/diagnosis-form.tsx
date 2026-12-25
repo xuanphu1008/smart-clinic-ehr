@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { useFieldIds } from "@/components/use-field-ids";
+import { keepOnFailure, keepTyped } from "@/lib/keep-on-failure";
 import { type DiagnosisValues, saveDiagnosisAction, type SaveState, searchIcd10Action } from "./actions";
 import { useEncounterState } from "./encounter-state";
 import { describeCode, PickedCode } from "./picked-code";
@@ -37,11 +38,11 @@ export function DiagnosisForm(props: Props) {
 function DiagnosisFields({ appointmentId, visitDate, initial, initialPrimary, initialSecondary }: Props) {
   const { refreshSafety } = useEncounterState();
   const [state, formAction] = useActionState(
-    async (previous: SaveState<DiagnosisValues>, formData: FormData) => {
+    keepOnFailure(async (previous: SaveState<DiagnosisValues>, formData: FormData) => {
       const next = await saveDiagnosisAction(previous, formData);
       if (next.saved) refreshSafety();
       return next;
-    },
+    }),
     { message: "", errors: {}, values: { ...initial, icd10Code: "", secondaryIcd10Codes: [] }, saved: false },
   );
   const [primary, setPrimary] = useState(initialPrimary);
@@ -65,7 +66,7 @@ function DiagnosisFields({ appointmentId, visitDate, initial, initialPrimary, in
   );
 
   return (
-    <form action={formAction} onChange={markEdited} noValidate>
+    <form action={formAction} onReset={keepTyped} onChange={markEdited} noValidate>
       <FormFieldset state={state}>
         <input type="hidden" name="appointmentId" value={appointmentId} />
         <div role="alert" className="text-destructive empty:hidden">

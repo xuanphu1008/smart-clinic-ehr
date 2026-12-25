@@ -1,7 +1,7 @@
 # Kế hoạch: Phase 6 – Khám bệnh, chỉ định, kê đơn, ký bệnh án (6A tầng dữ liệu, 6B màn hình bác sĩ)
 
 - **Ngày**: 2026-12-24
-- **Trạng thái**: đã duyệt (2026-12-24). Duyệt 1 đạt (2026-12-24). **6A xong, Duyệt 2 đạt, đã gộp vào `main`, đã push (2026-12-25)**. 6B trên nhánh `feat/phase-6b-kham-benh-giao-dien`: xong Bước B2 đến B6 (2026-12-25); Duyệt 3 đạt khi người dùng cho làm B3 (2026-12-25). Mục 31, 32 đã chốt (2026-12-25). Đang ở Duyệt 4: đã rà soát toàn nhánh (2026-12-25), 3 điểm quan trọng chưa sửa
+- **Trạng thái**: đã duyệt (2026-12-24). Duyệt 1 đạt (2026-12-24). **6A xong, Duyệt 2 đạt, đã gộp vào `main`, đã push (2026-12-25)**. 6B trên nhánh `feat/phase-6b-kham-benh-giao-dien`: xong Bước B2 đến B6 (2026-12-25); Duyệt 3 đạt khi người dùng cho làm B3 (2026-12-25). Mục 31, 32 đã chốt (2026-12-25). Đang ở Duyệt 4: đã rà soát toàn nhánh và sửa xong (2026-12-25), còn người dùng đi thử và gộp
 - **Liên quan**: SRS 2.5 (FR-03.1 đến FR-03.4, AI-04 phần A), `docs/01-requirements/flows/03-kham-benh-ke-don.md`, luồng 2 mục 4, luồng 4 mục 3, `docs/02-architecture/database-design.md` mục 3.8 đến 3.16, 4.8, 4.9, 4.11, 5; ADR-0002; `docs/90-decisions-pending.md` mục 14, 24
 - **Nhánh khi làm**: `feat/phase-6a-kham-benh-du-lieu`, rồi `feat/phase-6b-kham-benh-giao-dien`, cắt từ `main`
 
@@ -211,7 +211,7 @@ Thêm, sửa, xóa dòng thuốc; gợi ý giờ uống theo số lần; tổng 
 
 > **DỪNG – Duyệt 4, hết 6B**: rà soát toàn nhánh bằng Opus, người dùng đi thử một ca trên máy, duyệt gộp. Sau đó lập kế hoạch 6C.
 
-**Kết quả rà soát toàn nhánh (Opus, 2026-12-25, `47de712..ab71ee3`)**: không có lỗi nghiêm trọng; phân quyền, migration và phần ký không thấy lỗi. Có 3 điểm quan trọng, đã tái hiện trên web thật bằng test tạm (đã xóa). **Chưa sửa điểm nào**, chờ người dùng.
+**Kết quả rà soát toàn nhánh (Opus, 2026-12-25, `47de712..ab71ee3`)**: không có lỗi nghiêm trọng; phân quyền, migration và phần ký không thấy lỗi. Có 3 điểm quan trọng, đã tái hiện trên web thật bằng test tạm (đã xóa). Người dùng cho sửa; **đã sửa hết (2026-12-25), trừ N3** chờ chốt ở mục 36.
 
 | # | Điểm | Cách sửa đề xuất |
 |---|---|---|
@@ -224,6 +224,13 @@ Thêm, sửa, xóa dòng thuốc; gợi ý giờ uống theo số lần; tổng 
 | N4 | Hộp thoại ký chỉ liệt kê tên thuốc, không có liều, số lần, số ngày | Hiện thêm, dữ liệu đã có sẵn |
 | N5 | Thiếu test: Q1 đến Q3; bệnh nhân và lễ tân gọi `prescribe_after_signing`; hàm này khi gọi đồng thời; kê đơn có cảnh báo `HIGH` sau ký trên giao diện. `declareAllergies` trong `encounter.spec.ts` cần có sẵn tài khoản quản trị, nên chạy riêng tệp này trên CSDL sạch thì hỏng | Bổ sung cùng lượt sửa |
 | N6 | Tài liệu: đoạn Phase 4 của `CLAUDE.md` còn ghi mục 24 đang mở; luồng 3 mục 6 thiếu giờ gợi ý cho 5 và 6 lần | Sửa chữ |
+
+**Ghi chú khi sửa sau rà soát**
+- `keepOnFailure` (`apps/web/src/lib/keep-on-failure.ts`) bọc mọi action của biểu mẫu trong trang khám, của `ConfirmDialog` (dùng chung cả web) và nút ở hàng đợi. Phiên đăng nhập hết hạn thì vẫn chuyển sang trang đăng nhập như cũ, chữ chưa lưu mất.
+- Mất kết nối thì không biết máy chủ đã ghi hay chưa. Bấm lại với dị ứng hoặc bệnh nền có thể tạo mục trùng; bác sĩ xóa được mục mình ghi.
+- Hỏi trước khi rời trang áp dụng cho liên kết, nút Đăng xuất, tải lại và đóng thẻ. Nút Quay lại của trình duyệt không hỏi; Tiến tới thì chữ còn, nhưng mở lại ca từ hàng đợi thì mất.
+- Trang của ca đã ký trong 24 giờ đọc thêm tóm tắt hồ sơ, nên mỗi lần mở ghi hai dòng `READ`.
+- Kiểm: pgTAP 1773 test; `test:concurrency` 3 kịch bản; `lint`, `typecheck`, `check:theme`, `check:functions`, build web, 40 test app di động đạt. Playwright 197 test từ CSDL sạch: lượt song song đạt 187, hỏng 3 và bỏ qua 7 ở bước đăng nhập của tài khoản quản trị dùng chung; chạy lại `admin-staff`, `admin-schedule`, `admin-doctors` với `--workers=1` đạt 11/11.
 
 ### Hai việc dữ liệu chạy lúc nào cũng được (sau A5)
 - **D1. Nạp ICD-10 thật khi có tệp**: làm Task 8 của kế hoạch Phase 2, nạp bằng migration ghi đè theo mã, rồi xóa phần mã tạm và tắt `db.seed`. Màn hình không phải sửa.
