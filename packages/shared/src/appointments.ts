@@ -716,8 +716,10 @@ export async function fetchDoctorQueue(
       'id, booking_code, profile_id, appointment_date, slot_start_time, slot_end_time, symptoms_note, queue_number, status',
     )
     .eq('doctor_id', doctorId)
-    .eq('appointment_date', date)
-    .in('status', ['CHECKED_IN', 'IN_CONSULTATION', 'TESTING', 'COMPLETED'])
+    .or(
+      `and(appointment_date.eq.${date},status.in.(CHECKED_IN,IN_CONSULTATION,TESTING,COMPLETED)),and(appointment_date.lt.${date},status.in.(IN_CONSULTATION,TESTING))`,
+    )
+    .order('appointment_date', { ascending: true })
     .order('queue_number', { ascending: true, nullsFirst: false })
     .order('slot_start_time', { ascending: true });
   if (error) throw error;

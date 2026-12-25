@@ -80,6 +80,22 @@ export type {
   StaffInvitation,
   StaffInviteInput,
 } from './appointments';
+export {
+  bodyMassIndex,
+  deleteDoctorHealthEntry,
+  diagnosisSchema,
+  doctorConditionSchema,
+  fetchEncounter,
+  fetchPatientSummary,
+  isEncounterOpen,
+  recordDoctorAllergy,
+  recordDoctorCondition,
+  saveDiagnosis,
+  saveVitalSigns,
+  searchIcd10Codes,
+  vitalSignsSchema,
+} from './encounters';
+export type { Encounter, HealthEntryKind, Icd10Code, Icd10Match, PatientSummary } from './encounters';
 export { errorMessage } from './errors';
 export {
   allergySchema,

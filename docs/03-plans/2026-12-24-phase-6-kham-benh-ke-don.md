@@ -1,7 +1,7 @@
 # Kế hoạch: Phase 6 – Khám bệnh, chỉ định, kê đơn, ký bệnh án (6A tầng dữ liệu, 6B màn hình bác sĩ)
 
 - **Ngày**: 2026-12-24
-- **Trạng thái**: đã duyệt (2026-12-24). Duyệt 1 đạt (2026-12-24). **6A xong, Duyệt 2 đạt, đã gộp vào `main`, đã push (2026-12-25)**. 6B chưa bắt đầu
+- **Trạng thái**: đã duyệt (2026-12-24). Duyệt 1 đạt (2026-12-24). **6A xong, Duyệt 2 đạt, đã gộp vào `main`, đã push (2026-12-25)**. 6B: xong Bước B2 trên nhánh `feat/phase-6b-kham-benh-giao-dien` (2026-12-25), **đang chờ Duyệt 3**
 - **Liên quan**: SRS 2.4 (FR-03.1 đến FR-03.4, AI-04 phần A), `docs/01-requirements/flows/03-kham-benh-ke-don.md`, luồng 2 mục 4, luồng 4 mục 3, `docs/02-architecture/database-design.md` mục 3.8 đến 3.16, 4.8, 4.9, 4.11, 5; ADR-0002; `docs/90-decisions-pending.md` mục 14, 24
 - **Nhánh khi làm**: `feat/phase-6a-kham-benh-du-lieu`, rồi `feat/phase-6b-kham-benh-giao-dien`, cắt từ `main`
 
@@ -147,12 +147,21 @@ Bác sĩ đi hết một ca trên web: gọi số, xem tóm tắt sức khỏe, 
 **Tệp**: `packages/shared/src/encounters.ts`, `prescriptions.ts` (mới); `errors.ts`, `labels.ts`, `index.ts`.
 Hàm bọc RPC, schema zod, câu lỗi tiếng Việt cho mọi mã lỗi mới, nhãn mức cảnh báo và trạng thái. **Kiểm**: `typecheck`; đối chiếu danh sách mã lỗi trong migration với `errors.ts`.
 
-### Bước B2. Trang khám: tóm tắt, sinh hiệu, chẩn đoán
+**Khác kế hoạch (2026-12-25)**: mới làm phần Bước B2 dùng tới (`encounters.ts`, mã lỗi của sinh hiệu, chẩn đoán, dị ứng, bệnh nền). Hàm bọc và mã lỗi của xét nghiệm làm cùng B3, của đơn thuốc cùng B4, của ký và thay đơn cùng B5, để không có mã chưa ai gọi.
+
+### Bước B2. Trang khám: tóm tắt, sinh hiệu, chẩn đoán (xong 2026-12-25, chờ Duyệt 3)
 **Tệp**: `apps/web/src/app/(doctor)/doctor/encounters/[appointmentId]/` (trang, action, biểu mẫu); `apps/web/src/components/search-picker.tsx`; `doctor/page.tsx`.
 - Một trang cuộn dọc, tóm tắt sức khỏe ở đầu, **dị ứng nổi nhất**. Mỗi phần lưu riêng.
 - "Gọi vào khám" xong thì mở trang khám. `/doctor` có thêm mục "Ca chưa ký của ngày trước", vì hàng đợi chỉ hiện hôm nay nên ca quên ký sẽ mất dấu.
 - Ô tìm dùng chung cho mã bệnh và thuốc, bấm được bằng bàn phím; mã cấm làm bệnh chính hiện nhưng không chọn được cho ô bệnh chính.
 - Trang khám **không** tự tải lại mỗi 5 giây: vừa mất chữ đang gõ, vừa ghi nhật ký đọc liên tục.
+
+**Ghi chú khi làm B2**
+- Mỗi lần mở trang khám ghi hai dòng `READ` (bệnh án, tóm tắt hồ sơ). Lưu sinh hiệu, chẩn đoán không ghi thêm; ghi hoặc xóa dị ứng, bệnh nền thì tải lại trang nên ghi thêm hai dòng.
+- Bác sĩ ghi thêm và xóa mục mình ghi nhầm (Q6) ngay trên trang khám; bệnh nền chọn theo mã để kê đơn đối chiếu được.
+- Tìm mã bệnh đi bằng Server Action (POST), không đưa chữ đang tìm lên đường dẫn.
+- Ca đã đóng chỉ hiện câu báo; bản chỉ đọc của ca đã ký làm ở B5. Cho tới B5, "Ca chưa ký của ngày trước" mở và sửa được nhưng chưa có cách kết thúc.
+- `tests/e2e/encounter.spec.ts` viết từ bước này, B6 bổ sung phần còn lại.
 
 > **DỪNG – Duyệt 3**: người dùng xem bố cục trang khám trên máy trước khi làm xét nghiệm và kê đơn.
 

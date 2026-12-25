@@ -14,6 +14,7 @@ import {
 } from "@smart-clinic/shared";
 import { revalidatePath } from "next/cache";
 import { notFound, redirect } from "next/navigation";
+import type { AllergyValues } from "@/components/allergy-inputs";
 import { requireRole } from "@/lib/auth";
 import { badInputErrors, fieldErrors, type FormState, INVALID } from "@/lib/form";
 import { createClient } from "@/lib/supabase/server";
@@ -24,12 +25,6 @@ export type HealthValues = {
   bloodType: string;
   heightCm: string;
   weightKg: string;
-};
-export type AllergyValues = {
-  ingredientId: string;
-  allergenText: string;
-  reaction: string;
-  severity: string;
 };
 export type ConditionValues = {
   conditionText: string;

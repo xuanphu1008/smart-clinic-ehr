@@ -46,5 +46,5 @@ export function SendToTestingButton({ appointmentId }: { appointmentId: string }
 }
 
 export function CompleteAppointmentButton({ appointmentId }: { appointmentId: string }) {
-  return <QueueActionForm appointmentId={appointmentId} action={completeAppointmentAction} label="Hoàn tất" variant="mint" size="default" />;
+  return <QueueActionForm appointmentId={appointmentId} action={completeAppointmentAction} label="Hoàn tất" variant="frost" size="default" />;
 }

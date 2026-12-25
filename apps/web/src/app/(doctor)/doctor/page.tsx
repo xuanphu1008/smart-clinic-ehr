@@ -1,11 +1,14 @@
 import { fetchDoctorQueue, fetchMyDoctor, todayInVietnam, type DoctorQueueEntry } from "@smart-clinic/shared";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { RefreshEvery } from "@/components/refresh-every";
 import { RowItem, RowList } from "@/components/row-list";
+import { StatusBadge } from "@/components/status-badge";
+import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth";
-import { formatTime } from "@/lib/format";
+import { formatDate, formatTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { CallBackButton, CallPatientButton, CompleteAppointmentButton, SendToTestingButton } from "./queue-actions";
 
@@ -18,6 +21,19 @@ export default function Page() {
     <Suspense fallback={<PageSkeleton />}>
       <DoctorPage />
     </Suspense>
+  );
+}
+
+function OpenEncounterLink({
+  entry,
+  ...props
+}: { entry: DoctorQueueEntry } & Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
+  return (
+    <Button asChild {...props}>
+      <Link href={`/doctor/encounters/${entry.id}`} aria-label={`Mở ca khám ${entry.profileFullName ?? entry.bookingCode}`}>
+        Mở ca khám
+      </Link>
+    </Button>
   );
 }
 
@@ -40,8 +56,9 @@ function ConsultationBlock({ entry }: { entry: DoctorQueueEntry }) {
         </div>
       )}
       <div className="flex flex-wrap gap-3">
-        <CompleteAppointmentButton appointmentId={entry.id} />
+        <OpenEncounterLink entry={entry} variant="mint" />
         <SendToTestingButton appointmentId={entry.id} />
+        <CompleteAppointmentButton appointmentId={entry.id} />
       </div>
     </div>
   );
@@ -69,7 +86,12 @@ function QueueRow({ entry, callVariant }: { entry: DoctorQueueEntry; callVariant
         {entry.symptomsNote && <span className="block text-sm text-muted-foreground">{entry.symptomsNote}</span>}
       </span>
       {entry.status === "CHECKED_IN" && <CallPatientButton appointmentId={entry.id} variant={callVariant} />}
-      {entry.status === "TESTING" && <CallBackButton appointmentId={entry.id} />}
+      {entry.status === "TESTING" && (
+        <>
+          <OpenEncounterLink entry={entry} variant="outline" size="sm" />
+          <CallBackButton appointmentId={entry.id} />
+        </>
+      )}
     </RowItem>
   );
 }
@@ -90,7 +112,10 @@ async function DoctorPage() {
     );
   }
 
-  const queue = await fetchDoctorQueue(supabase, doctor.id, todayInVietnam());
+  const today = todayInVietnam();
+  const entries = await fetchDoctorQueue(supabase, doctor.id, today);
+  const queue = entries.filter((entry) => entry.appointmentDate === today);
+  const unsigned = entries.filter((entry) => entry.appointmentDate < today);
   const consulting = queue.filter((entry) => entry.status === "IN_CONSULTATION");
   const waiting = queue.filter((entry) => entry.status === "CHECKED_IN");
   const testing = queue.filter((entry) => entry.status === "TESTING");
@@ -131,7 +156,33 @@ async function DoctorPage() {
           </div>
         </>
       )}
+      <UnsignedSection entries={unsigned} />
     </div>
+  );
+}
+
+function UnsignedSection({ entries }: { entries: DoctorQueueEntry[] }) {
+  if (entries.length === 0) return null;
+
+  return (
+    <section aria-label="Ca chưa ký của ngày trước" className="flex flex-col gap-2">
+      <h2 className="text-xl font-semibold">Ca chưa ký của ngày trước</h2>
+      <RowList>
+        {entries.map((entry) => (
+          <RowItem key={entry.id}>
+            <span className="min-w-0 flex-1 basis-40 [overflow-wrap:anywhere]">
+              <span className="block font-medium">{entry.profileFullName ?? entry.bookingCode}</span>
+              <span className="block text-sm text-muted-foreground">
+                {formatTime(entry.slotStartTime)} ngày {formatDate(entry.appointmentDate)}
+                {entry.profileFullName !== null && ` · ${entry.bookingCode}`}
+              </span>
+            </span>
+            <StatusBadge status={entry.status} />
+            <OpenEncounterLink entry={entry} variant="outline" size="sm" />
+          </RowItem>
+        ))}
+      </RowList>
+    </section>
   );
 }
 
