@@ -1,7 +1,7 @@
 # Kế hoạch: đợt việc nhỏ (mục 43, 44, 45 và gắn hồ sơ vãng lai)
 
 - **Ngày**: 2026-12-26
-- **Trạng thái**: chờ duyệt
+- **Trạng thái**: đã duyệt (2026-12-26), đang làm
 - **Liên quan**: mục 43, 44, 45, 47 của `docs/90-decisions-pending.md`; luồng 1 (UC-09), luồng 2; `database-design.md` mục 3.6, 3.7 và bảng phân quyền; ADR-0002, ADR-0006
 
 ## Mục tiêu
