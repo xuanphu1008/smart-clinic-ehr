@@ -19,8 +19,10 @@ import { HealthScreen } from '../health/HealthScreen';
 import { VisitResultScreen } from '../health/VisitResultScreen';
 import { HomeScreen } from '../home/HomeScreen';
 import { FamilyScreen } from '../profiles/FamilyScreen';
+import { useProfiles } from '../profiles/ProfilesProvider';
 import { AccessScreen } from '../settings/AccessScreen';
 import { DeletionScreen } from '../settings/DeletionScreen';
+import { useLock } from '../settings/LockProvider';
 import { openedDose } from '../settings/reminders';
 import { SettingsScreen } from '../settings/SettingsScreen';
 import { fonts, motion, radius, space, text } from '../theme';
@@ -81,17 +83,20 @@ function TabBar() {
   const { bottom } = useSafeAreaInsets();
   const { navigate } = useNavigation<AppNavigation>();
   const { reload } = useDoses();
+  const { locked } = useLock();
+  const userId = useProfiles().user.id;
   const response = useLastNotificationResponse();
 
   useEffect(() => {
-    if (!response) return;
+    if (!response || locked) return;
     const { identifier, content } = response.notification.request;
     const dose = openedDose(content.data, response.actionIdentifier);
     const appointmentId = content.data?.appointmentId;
     if (dose) {
       clearLastNotificationResponse();
+      if (dose.userId !== userId) return;
       if (dose.answer) {
-        void pendingAnswers.add(dose.doseIds, dose.answer);
+        void pendingAnswers.add(userId, dose.doseIds, dose.answer);
         void dismissNotificationAsync(identifier).catch(console.warn);
         void reload();
       }
@@ -100,7 +105,7 @@ function TabBar() {
       clearLastNotificationResponse();
       navigate('Ticket', { appointmentId });
     }
-  }, [response, navigate, reload]);
+  }, [response, locked, userId, navigate, reload]);
 
   return (
     <Tab.Navigator

@@ -11,8 +11,8 @@ import {
   fetchMedicationDay,
   todayInVietnam,
 } from '@smart-clinic/shared';
-import { useCallback, useState } from 'react';
-import { Text, View } from 'react-native';
+import { useCallback, useEffect, useState } from 'react';
+import { AppState, Text, View } from 'react-native';
 
 import { SheetLayout } from '../auth/SheetLayout';
 import { formatDate, relativeDay, weekdayOf } from '../lib/format';
@@ -66,7 +66,7 @@ async function loadDay(profileId: string, date: string) {
 export function MedicationsScreen() {
   const styles = useStyles();
   const { profileId, date: openedDate, openedAt } = useRoute<RouteProp<RootParams, 'Medications'>>().params;
-  const { profiles } = useProfiles();
+  const { user, profiles } = useProfiles();
   const { reload: reloadSlots } = useDoses();
   const [picked, setPicked] = useState({ openedAt, date: openedDate ?? todayInVietnam() });
   const [outcome, setOutcome] = useState<Outcome | null>(null);
@@ -76,11 +76,18 @@ export function MedicationsScreen() {
 
   const { data, failed, reload } = useLoad(
     useCallback(async () => {
-      const told = await pendingAnswers.flush();
+      const told = await pendingAnswers.flush(user.id);
       if (told) setOutcome(told);
       return { ...(await loadDay(profileId, date)), openedAt };
-    }, [profileId, date, openedAt]),
+    }, [user.id, profileId, date, openedAt]),
   );
+
+  useEffect(() => {
+    const foreground = AppState.addEventListener('change', (state) => {
+      if (state === 'active') void reload();
+    });
+    return () => foreground.remove();
+  }, [reload]);
 
   const go = (days: number) => {
     setOutcome(null);
@@ -131,6 +138,7 @@ export function MedicationsScreen() {
 function ReminderSwitch({ profileId, shared }: { profileId: string; shared: boolean }) {
   const { preferences, update } = usePreferences();
   const permission = useReminderPermission();
+  const { failed, reload } = useDoses();
   const on = preferences.remindDoses.includes(profileId);
 
   async function toggle(next: boolean) {
@@ -156,6 +164,7 @@ function ReminderSwitch({ profileId, shared }: { profileId: string; shared: bool
           onChange={toggle}
         />
       </List>
+      {on && failed ? <LoadError message="Chưa lấy được giờ uống mới nhất, nên lời nhắc trên máy có thể thiếu." onRetry={reload} /> : null}
       {on && permission.allowed && !permission.exact ? (
         <EmptyState title="Máy có thể nhắc trễ tới 1 giờ" detail="Bật “Chuông báo và lời nhắc” cho ứng dụng để thông báo hiện đúng giờ uống.">
           <SecondaryButton icon="clock" label="Cho phép nhắc đúng giờ" onPress={permission.askExact} />

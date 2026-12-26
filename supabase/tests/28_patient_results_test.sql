@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(105);
+select plan(107);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"FEMALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -118,10 +118,12 @@ grant select, insert on results to authenticated;
 set local role authenticated;
 select pg_temp.as_user('11111111-1111-1111-1111-111111111111', 'patient');
 insert into results select 'owner', public.get_visit_result(pg_temp.a(1)), public.get_medical_timeline('fa000000-0000-0000-0000-000000000001'), public.export_prescription(pg_temp.rx(1));
+select ok(public.open_lab_file(current_setting('test.lab1')::uuid) is not null, 'allowed: owner opens the lab file');
 select is((select string_agg(split_part(name, '/', 4), ',') from storage.objects where bucket_id = 'medical-files'), 'moi.pdf', 'allowed: owner reads only the file attached to the result');
 select throws_ok(format('insert into storage.objects (bucket_id, name) values (''medical-files'', %L)', 'fa000000-0000-0000-0000-000000000001/labs/' || current_setting('test.lab1') || '/x.pdf'), '42501', null, 'allowed: owner still cannot upload');
 select pg_temp.as_user('66666666-6666-6666-6666-666666666661', 'patient');
 insert into results select 'member', public.get_visit_result(pg_temp.a(1)), public.get_medical_timeline('fa000000-0000-0000-0000-000000000001'), public.export_prescription(pg_temp.rx(1));
+select ok(public.open_lab_file(current_setting('test.lab1')::uuid) is not null, 'allowed: member opens the lab file');
 select is((select count(*)::int from storage.objects where bucket_id = 'medical-files'), 1, 'allowed: member reads the lab file');
 select pg_temp.as_user('44444444-4444-4444-4444-444444444444', 'doctor');
 insert into results (who, export) select 'doctor', public.export_prescription(pg_temp.rx(1));
@@ -133,7 +135,7 @@ select is((select timeline from results where who='member'), (select timeline fr
 select is((select export from results where who='doctor'), (select export from results where who='owner'), 'doctor exports the same document as the owner');
 select results_eq(
   $$select actor_role || ':' || action || ':' || entity || ':' || count(*) from (select * from public.audit_logs order by id offset current_setting('test.audit')::int) l group by actor_role, action, entity order by 1$$,
-  array['doctor:EXPORT:prescriptions:2','patient:EXPORT:prescriptions:2','patient:READ:medical_records:2','patient:READ:medical_timeline:2'], 'audit: one row per call');
+  array['doctor:EXPORT:prescriptions:2','patient:EXPORT:prescriptions:2','patient:READ:lab_file:2','patient:READ:medical_records:2','patient:READ:medical_timeline:2'], 'audit: one row per call');
 select is((select count(*)::int from public.audit_logs where metadata::text like '%' || (select verify_token from public.prescriptions where id = pg_temp.rx(1)) || '%'), 0, 'audit: QR code is never logged');
 
 select set_config('test.visit', (select visit from results where who='owner')::text, true);

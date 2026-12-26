@@ -70,13 +70,13 @@ Như vậy một liều không bị nhắc trùng trên hai máy, còn người 
 - Nội dung thông báo không có tên thuốc, vì hiện trên màn hình khóa và đơn có thể đã đổi mà máy chưa biết.
 - **iOS chỉ giữ 64 thông báo chờ mỗi app**, nên lên lịch cuốn chiếu: tối đa 60 thông báo sớm nhất trên mọi hồ sơ của máy, lên lại khi mở app, khi app trở lại màn hình, khi nhận thông báo `PRESCRIPTION_CHANGED` (chưa có, chờ thông báo đẩy), và sau mỗi lần xác nhận. 60 chỗ này dùng chung với nhắc lịch khám.
 - **Android**: kênh thông báo mức ưu tiên cao; xin quyền báo thức chính xác (từ Android 14 quyền `SCHEDULE_EXACT_ALARM` mặc định bị từ chối), không được cấp thì app hiện lời nhắc rằng thông báo có thể trễ (đo trên Android 14: tới 1 giờ) kèm nút mở trang cấp quyền.
-- Mỗi thông báo có định danh theo (hồ sơ, thời điểm) để hủy hoặc thay đúng.
+- Mỗi lần lịch đổi, app hủy hết thông báo đang chờ rồi đặt lại theo danh sách mới; không giữ định danh riêng cho từng thông báo.
 
 ## 6. Phần B: xác nhận "Đã uống" / "Bỏ qua" (FR-04.3)
 - Thông báo có hai nút (notification category).
 - Đợt này nút trên thông báo **mở app rồi ghi nhận** trên cả hai hệ. Ghi ở nền khi app Android đã tắt để sau; iOS không làm được khi app đã tắt (theo tài liệu Expo).
 - Chỉ xác nhận được các liều tới hết hôm nay, để không bấm nhầm cả tuần.
-- Ghi qua hàm `confirm_medication(log_ids, status)`: đặt `TAKEN` hoặc `SKIPPED`, `taken_at`, `confirmed_by`. Mất mạng thì lưu hàng đợi trên máy, đồng bộ khi có mạng.
+- Ghi qua hàm `confirm_medication(log_ids, status)`: đặt `TAKEN` hoặc `SKIPPED`, `taken_at`, `confirmed_by`. Bấm nút trên thông báo lúc mất mạng thì câu trả lời được giữ trên máy theo tài khoản đã bật nhắc, kể cả khi app đang tắt, gửi lại khi vào app lúc có mạng; quá 12 giờ hoặc đổi tài khoản thì bỏ. App đang khóa thì chờ mở khóa mới ghi. Ghi ngay trong app lúc mất mạng thì báo lỗi và để người dùng bấm lại.
 - **Lũy đẳng**: phản hồi thông báo của Expo có thể đến hai lần (ví dụ lúc khởi động nguội), và hàng đợi ngoại tuyến có thể gửi lại. Hàm chỉ cập nhật bằng một câu `UPDATE ... WHERE` có điều kiện trạng thái:
   - dòng đang `PENDING` → `TAKEN` hoặc `SKIPPED`;
   - ngoại lệ duy nhất: dòng `MISSED` → `TAKEN` khi chưa quá 12 giờ sau `scheduled_at` (xác nhận muộn, mục 7).

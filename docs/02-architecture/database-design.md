@@ -11,7 +11,7 @@
 - Ghi dữ liệu nghiệp vụ lõi qua hàm RPC (ADR-0002). Hàm `security definer` đặt `search_path = ''` và tự kiểm tra quyền.
 - Dữ liệu sức khỏe tự khai (4.2, 4.3, 4.13) cũng chỉ **đọc** qua hàm, để mỗi lần đọc có một dòng trong `audit_logs` (`READ`, hoặc `SHARE_VIEW` khi xem qua liên kết chia sẻ). Ba bảng này bật RLS, không có chính sách và không cấp quyền trực tiếp cho client.
 - Trong chính sách dùng `(select auth.uid())` để Postgres chỉ tính một lần mỗi câu lệnh.
-- Tệp lưu dạng đường dẫn Storage (`*_path`); bucket riêng tư `medical-files`, đường dẫn bắt đầu bằng `profile_id`; Signed URL hết hạn sau 15 phút.
+- Tệp lưu dạng đường dẫn Storage (`*_path`); bucket riêng tư `medical-files`, đường dẫn bắt đầu bằng `profile_id`; Signed URL hết hạn tối đa 15 phút (tệp xét nghiệm: 60 giây).
 - Xóa mềm bằng `deleted_at` cho hồ sơ và mục tự khai.
 
 ## 2. Hàm trợ giúp phân quyền (`security definer`, `stable`)
@@ -326,7 +326,7 @@ Ký hiệu: R đọc, C tạo, U sửa, D xóa; "qua hàm" là chỉ ghi bằng 
 | `notification_outbox` | không | không | không | R (theo dõi lỗi gửi) |
 | `user_consents` | R/C dòng của mình; rút lại qua hàm | không | không | R |
 
-Storage `medical-files`: đọc theo `private.can_read_medical_file` (bác sĩ của ca; chủ hồ sơ và thành viên khi đã ký, xem mục 3.9); ghi qua hàm hoặc Edge Function. Từ 2026-12-26 phải gọi `open_lab_file(mã chỉ định)` trước: hàm ghi một dòng `READ` loại `lab_file` rồi trả đường dẫn, và Storage chỉ cho đúng người gọi đọc đúng tệp đó trong 1 phút sau dòng nhật ký.
+Storage `medical-files`: đọc theo `private.can_read_medical_file` (bác sĩ của ca; chủ hồ sơ và thành viên khi đã ký, xem mục 3.9); ghi qua hàm hoặc Edge Function. Từ 2026-12-26 phải gọi `open_lab_file(mã chỉ định)` trước: hàm ghi một dòng `READ` loại `lab_file` rồi trả đường dẫn, và Storage chỉ cho đúng người gọi đọc đúng tệp đó trong 1 phút sau dòng nhật ký. Đường dẫn ký do ứng dụng tạo hết hạn sau 60 giây. Giới hạn đã biết: Storage chỉ kiểm quyền lúc tạo đường dẫn, nên người có quyền tự gọi API có thể xin đường dẫn hạn dài và dùng lại mà không thêm dòng nhật ký (mục 49 của `../90-decisions-pending.md`).
 
 ## 6. Hàm cho trợ lý và thống kê (luồng 5)
 - `get_copilot_context(profile_id, context_type, context_id)`: `security definer`; kiểm `can_view_profile` và đồng ý `AI_PROCESSING`; `LAB_RESULT` chỉ nhận kết quả gắn bệnh án đã ký hoặc phiếu OCR; trả ngữ cảnh tối thiểu không định danh (tuổi, giới, chỉ số, mã và tên ICD-10, hoạt chất đơn còn hiệu lực, dị ứng, bệnh nền); ghi `audit_logs` `READ` với `metadata.feature = COPILOT`.

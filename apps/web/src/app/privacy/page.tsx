@@ -113,7 +113,7 @@ export default function Page() {
       <Section title="5. Nhật ký">
         <p>
           Mọi lần đọc và thay đổi dữ liệu sức khỏe qua hệ thống đều được ghi lại,
-          gồm cả từng lần mở tệp xét nghiệm. Riêng ghi chú triệu chứng bạn nhập
+          gồm cả từng lần mở tệp xét nghiệm từ hệ thống. Riêng ghi chú triệu chứng bạn nhập
           khi đặt lịch hiện trong danh sách khám của bác sĩ, hệ thống không ghi
           từng lần xem ghi chú này.
           Khi có người mở liên kết chia sẻ hoặc quét mã QR trên đơn thuốc, hệ

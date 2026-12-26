@@ -38,7 +38,10 @@ select results_eq($$select email||'/'||role::text||'/'||is_active::text||'/'||co
 reset role;
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"88888888-8888-8888-8888-888888888888","role":"authenticated","user_role":"admin"}';
-select results_eq($$update public.users set role='patient' where id='88888888-8888-8888-8888-888888888888' returning role::text$$, array['patient'],'admin gives up own role');
+select throws_ok($$update public.users set role='patient' where id='88888888-8888-8888-8888-888888888888'$$,'P0001','OWN_ACCOUNT','admin cannot change own role');
+reset role;
+update public.users set role='patient' where id='88888888-8888-8888-8888-888888888888';
+set local role authenticated;
 select is(private.app_role(),null,'demoted admin has no role with the old claim');
 select is_empty($$select * from public.users$$,'demoted admin reads no users');
 select is_empty($$update public.users set role='admin' where id='88888888-8888-8888-8888-888888888888' returning 1$$,'demoted admin cannot restore own role');

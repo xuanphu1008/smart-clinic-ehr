@@ -8,7 +8,7 @@ type Store = {
   setItem: (key: string, value: string) => Promise<unknown>;
   removeItem: (key: string) => Promise<unknown>;
 };
-type Entry = { doseIds: string[]; answer: DoseAnswer; at: number };
+type Entry = { userId: string; doseIds: string[]; answer: DoseAnswer; at: number };
 
 const KEY = 'doses.answers';
 const MAX_AGE = 12 * 3_600_000;
@@ -47,11 +47,13 @@ export function answerQueue(store: Store, send: (doseIds: string[], answer: Dose
   }
 
   return {
-    add: (doseIds: string[], answer: DoseAnswer) => run(async () => write([...(await read()), { doseIds, answer, at: now() }])),
+    add: (userId: string, doseIds: string[], answer: DoseAnswer) => run(async () => write([...(await read()), { userId, doseIds, answer, at: now() }])),
 
-    flush: (keepOutcome = false) =>
+    flush: (userId: string, keepOutcome = false) =>
       run(async () => {
-        let entries = await read();
+        const saved = await read();
+        let entries = saved.filter((entry) => entry.userId === userId);
+        if (entries.length < saved.length) await write(entries);
         while (entries.length) {
           const delivered = await deliver(entries[0]);
           if (outcome !== 'refused' || delivered === 'waiting') outcome = delivered;

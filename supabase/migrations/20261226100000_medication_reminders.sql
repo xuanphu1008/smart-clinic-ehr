@@ -249,7 +249,7 @@ begin
     select c.profile_id, count(*)::int as doses from changed c group by c.profile_id
   loop
     perform private.write_audit_log('STATUS_CHANGE', 'medication_logs', v_changed.profile_id::text, v_changed.profile_id,
-      jsonb_build_object('to', p_status, 'doses', v_changed.doses));
+      jsonb_build_object('doses', v_changed.doses));
   end loop;
 
   return query
@@ -266,7 +266,8 @@ begin
   if not (private.can_view_profile(p_profile_id) is true or private.is_treating_doctor(p_profile_id)) then
     raise exception 'PROFILE_NOT_FOUND' using errcode = 'P0001';
   end if;
-  if p_bucket is null or p_bucket not in ('week','month') or p_from is null or p_to is null or p_to - p_from not between 0 and 366 then
+  if p_bucket is null or p_bucket not in ('week','month') or p_from is null or p_to is null or p_to - p_from not between 0 and 366
+    or (private.can_view_profile(p_profile_id) is not true and p_from < (now() at time zone 'Asia/Ho_Chi_Minh')::date - 29) then
     raise exception 'RANGE_INVALID' using errcode = 'P0001';
   end if;
 
@@ -330,6 +331,9 @@ grant execute on function
   public.confirm_medication(uuid[], public.medication_status),
   public.get_adherence(uuid, date, date, text)
 to authenticated;
+
+alter policy notification_outbox_select_admin on public.notification_outbox
+  using ((select private.app_role()) = 'admin' and kind::text <> 'MEDICATION_MISSED');
 
 select cron.schedule('mark-missed-doses', '*/15 * * * *', 'select private.mark_missed_doses()');
 select cron.schedule('mark-no-shows', '5 17 * * *', 'select public.mark_no_shows()');

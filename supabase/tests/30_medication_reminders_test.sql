@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(68);
+select plan(70);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"FEMALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -121,7 +121,7 @@ select results_eq(format('select status::text from public.confirm_medication(arr
 reset role;
 select is((select l::text from public.medication_logs l where id = pg_temp.dose(1)), current_setting('test.first'), 'confirm: a second answer changes nothing');
 select is((select count(*)::int from public.audit_logs where entity='medication_logs' and action='STATUS_CHANGE'), 1, 'confirm: only a real change is logged');
-select is((select metadata from public.audit_logs where entity='medication_logs' and action='STATUS_CHANGE'), '{"to":"TAKEN","doses":1}'::jsonb, 'confirm: log content');
+select is((select metadata from public.audit_logs where entity='medication_logs' and action='STATUS_CHANGE'), '{"doses":1}'::jsonb, 'confirm: the log does not say taken or skipped');
 set local role authenticated;
 select results_eq(format('select status::text from public.confirm_medication(array[%L,%L,%L,%L,%L]::uuid[], ''TAKEN'')', pg_temp.dose(3), pg_temp.dose(4), pg_temp.dose(5), pg_temp.dose(6), pg_temp.dose(7)),
   array['MISSED','TAKEN','TAKEN','PENDING','CANCELLED'], 'confirm: late within 12 hours only, not a later day, not a cancelled one');
@@ -137,6 +137,11 @@ select is(private.mark_missed_doses(), 0, 'missed: a second run finds nothing');
 select is((select count(*)::int from public.notification_outbox where kind='MEDICATION_MISSED'), 1, 'missed: reported once');
 select ok(not exists (select 1 from public.notification_outbox where payload::text like '%SECRET%'), 'missed: no drug name');
 set local role authenticated;
+select pg_temp.as_user('55555555-5555-5555-5555-555555555555','admin');
+select is_empty('select 1 from public.notification_outbox where kind=''MEDICATION_MISSED''', 'missed: admin cannot read which doses were missed');
+select pg_temp.as_user('44444444-4444-4444-4444-444444444444','doctor');
+select throws_ok(format('select * from public.get_adherence(%L, %L, %L, ''week'')', pg_temp.mom(), pg_temp.today() - 30, pg_temp.today()), 'P0001', 'RANGE_INVALID', 'adherence: treating doctor sees 30 days only');
+select pg_temp.as_user('66666666-6666-6666-6666-666666666661','patient');
 select results_eq(format('select status::text from public.confirm_medication(array[%L]::uuid[], ''SKIPPED'')', pg_temp.dose(2)), array['MISSED'], 'confirm: a missed dose cannot become skipped');
 reset role;
 

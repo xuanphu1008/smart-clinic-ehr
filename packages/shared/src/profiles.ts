@@ -145,7 +145,7 @@ export async function searchProfilesForReception(
   client: SupabaseClient<Database>,
   query: string,
 ): Promise<ProfileSummary[]> {
-  const term = query.trim();
+  const term = query.replaceAll('*', '').trim();
   if (term.length === 0) return [];
   const pattern = JSON.stringify(`%${term.replace(/[\\%_]/g, '\\$&')}%`);
 

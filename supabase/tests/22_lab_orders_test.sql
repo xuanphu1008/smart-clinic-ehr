@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(138);
+select plan(139);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"FEMALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -158,7 +158,7 @@ from (values
   (current_setting('test.p') || '/labs/' || gen_random_uuid()::text || '/f.pdf'),
   (repeat('-',36) || '/labs/' || repeat('-',36) || '/f.pdf')
 ) t(name);
-select is((select count(*)::int from storage.objects where bucket_id='medical-files'),1,'storage: treating doctor reads');
+select is((select count(*)::int from storage.objects where bucket_id='medical-files'),0,'storage: a file not attached to a result cannot be read');
 set local request.jwt.claims = '{"sub":"99999999-9999-9999-9999-999999999999","role":"authenticated","user_role":"doctor"}';
 select throws_ok(format('insert into storage.objects (bucket_id, name) values (''medical-files'', %L)', current_setting('test.path') || '2'),'42501',null,'storage: other doctor cannot upload');
 select is((select count(*)::int from storage.objects where bucket_id='medical-files'),0,'storage: other doctor cannot read');
@@ -217,6 +217,7 @@ set local role authenticated;
 set local request.jwt.claims = '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated","user_role":"doctor"}';
 select throws_ok(q,'P0001','RECORD_SIGNED','signed: ' || name) from calls;
 select throws_ok(format('insert into storage.objects (bucket_id, name) values (''medical-files'', %L)', current_setting('test.path') || '4'),'42501',null,'storage: no upload after signing');
+select ok(public.open_lab_file(current_setting('test.o1')::uuid) is not null,'storage: doctor opens the file after signing');
 select is((select count(*)::int from storage.objects where bucket_id='medical-files'),1,'storage: still readable after signing');
 
 set local request.jwt.claims = '{"sub":"55555555-5555-5555-5555-555555555555","role":"authenticated","user_role":"admin"}';

@@ -25,6 +25,7 @@ Cập nhật lần cuối: 2026-12-26.
 | 46 | Quản trị viên gọi thẳng hàm CSDL thì check-in, gọi khám, hủy lịch được như lễ tân, dù web không có nút. Mọi lần đều có nhật ký. | Chưa quyết | (a) Giữ, để quản trị viên trực thay lễ tân (đề xuất); (b) thu quyền, chỉ để hủy ca dở của bác sĩ bị khóa. |
 | 47 | Chưa làm và chưa có kế hoạch: gắn hồ sơ vãng lai vào tài khoản bệnh nhân (UC-09); trang quản trị chuyên khoa, dịch vụ xét nghiệm (FR-05.1), danh mục thuốc và quy tắc tương tác (FR-05.3), bảng thống kê (FR-05.4). | Chờ người dùng chọn thứ tự | Lập kế hoạch riêng cho từng phần. |
 | 48 | Khóa tài khoản bác sĩ không tự hủy lịch đã đặt với bác sĩ đó. Hộp thoại khóa nói rõ điều này. Quản trị viên phải thêm ngày nghỉ (chọn hủy lịch) để hủy các lịch đó. | Chưa quyết | (a) Giữ nguyên (đề xuất); (b) hủy hết lịch sắp tới khi khóa, cần thông báo cho bệnh nhân trước. |
+| 49 | Tệp xét nghiệm: mỗi lần mở từ hệ thống đều có nhật ký và đường dẫn hết hạn sau 60 giây, nhưng người đang có quyền mà tự gọi API Storage thì xin được đường dẫn hạn dài, dùng lại không thêm nhật ký. | Chưa quyết | (a) Trước khi dùng thật, phát tệp qua route máy chủ và khóa đường tạo liên kết trực tiếp (đề xuất); (b) chấp nhận. |
 
 ### Mục 18: trước khi triển khai
 | # | Hiện trạng | Phương án |

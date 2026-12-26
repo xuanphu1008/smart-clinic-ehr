@@ -49,8 +49,8 @@ Hàm `security definer`, `search_path = ''`, so vai trò bằng `is distinct fro
 - D1 đặt trong `private.item_end_date`, dùng chung cho sinh liều, `end_date` của đơn và "thuốc đang dùng".
 
 ### Phân quyền, mã hóa, nhật ký
-- Đọc liều và tỷ lệ tuân thủ ghi `READ`; xác nhận ghi `STATUS_CHANGE` một dòng mỗi hồ sơ, chỉ khi có dòng thật sự đổi. Payload của `notification_outbox` chỉ có mã hồ sơ và giờ.
-- Trên máy chỉ lưu mã liều và giờ, trong kho mã hóa của máy (`expo-secure-store`), không lưu tên thuốc. Đăng xuất thì xóa thông báo và hàng đợi.
+- Đọc liều và tỷ lệ tuân thủ ghi `READ`; xác nhận ghi `STATUS_CHANGE` một dòng mỗi hồ sơ, chỉ khi có dòng thật sự đổi, chỉ có số liều. Quản trị viên không đọc được dòng `MEDICATION_MISSED`. Payload của `notification_outbox` chỉ có mã hồ sơ và giờ.
+- Trên máy: câu trả lời chờ gửi nằm trong kho mã hóa (`expo-secure-store`); thông báo đã hẹn do hệ thống thông báo giữ, chỉ có giờ, tên gọi, số thuốc và các mã. Không lưu tên thuốc. Đăng xuất thì xóa cả hai.
 - Mã hóa đường truyền và ổ đĩa dựa vào nền tảng như phần còn lại.
 
 ### App

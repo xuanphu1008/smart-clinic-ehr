@@ -64,7 +64,7 @@ export async function fetchAdherence(client: Client, profileId: string, from: st
 
 export function adherenceSummary({ taken, skipped, missed }: Adherence): string {
   const total = taken + skipped + missed;
-  if (!total) return 'Chưa có liều nào tới giờ trong khoảng này.';
+  if (!total) return 'Chưa có liều nào được ghi nhận trong khoảng này.';
   if (!taken && !skipped) return `Chưa có liều nào trong ${total} liều được xác nhận.`;
   return `Đã uống ${taken}/${total} liều (${Math.round((taken / total) * 100)}%) · Bỏ qua ${skipped} · Không xác nhận ${missed}`;
 }

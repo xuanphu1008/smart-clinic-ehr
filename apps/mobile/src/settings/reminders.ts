@@ -3,7 +3,7 @@ import type { Appointment, DoseAnswer, DoseSlot } from '@smart-clinic/shared';
 import type { Preferences } from './preferences';
 
 type VisitReminder = { appointmentId: string; at: number; body: string };
-type DoseTarget = { profileId: string; date: string; doseIds: string[] };
+type DoseTarget = { userId: string; profileId: string; date: string; doseIds: string[] };
 type DoseReminder = DoseTarget & { at: number; body: string };
 export type Reminder = VisitReminder | DoseReminder;
 
@@ -43,23 +43,23 @@ export function vietnamClock(at: number) {
   return { date: local.slice(0, 10), time: local.slice(11, 16) };
 }
 
-type DoseInput = { slots: DoseSlot[]; people: { id: string; name: string }[]; ids: string[]; now: number };
+type DoseInput = { userId: string; slots: DoseSlot[]; people: { id: string; name: string }[]; ids: string[]; now: number };
 
-export function doseReminders({ slots, people, ids, now }: DoseInput): DoseReminder[] {
+export function doseReminders({ userId, slots, people, ids, now }: DoseInput): DoseReminder[] {
   return slots.flatMap(({ profileId, at: iso, doseIds }) => {
     const at = Date.parse(iso);
     const person = people.find(({ id }) => id === profileId);
     if (!person || !ids.includes(profileId) || at <= now) return [];
     const { date, time } = vietnamClock(at);
-    return [{ profileId, date, doseIds, at, body: `${time} – ${person.name}: ${doseIds.length} thuốc. Mở ứng dụng để xem thuốc.` }];
+    return [{ userId, profileId, date, doseIds, at, body: `${time} – ${person.name}: ${doseIds.length} thuốc. Mở ứng dụng để xem thuốc.` }];
   });
 }
 
 export const earliestReminders = (list: Reminder[]) => [...list].sort((a, b) => a.at - b.at).slice(0, IOS_SAFE_LIMIT);
 
 export function openedDose(data: unknown, action: string): (DoseTarget & { answer: DoseAnswer | null }) | null {
-  const { profileId, date, doseIds } = Object(data);
-  if (typeof profileId !== 'string' || typeof date !== 'string') return null;
+  const { userId, profileId, date, doseIds } = Object(data);
+  if (typeof userId !== 'string' || typeof profileId !== 'string' || typeof date !== 'string') return null;
   if (!Array.isArray(doseIds) || !doseIds.every((id) => typeof id === 'string')) return null;
-  return { profileId, date, doseIds, answer: action === 'TAKEN' || action === 'SKIPPED' ? action : null };
+  return { userId, profileId, date, doseIds, answer: action === 'TAKEN' || action === 'SKIPPED' ? action : null };
 }

@@ -39,11 +39,11 @@ const people = [
   { id: 'p1', name: 'Lan' },
   { id: 'p2', name: 'Bé' },
 ];
-const doses = (slots: ReturnType<typeof slot>[], ids = ['p1', 'p2']) => doseReminders({ slots, people, ids, now: Date.parse('2026-03-10T01:00:00Z') });
+const doses = (slots: ReturnType<typeof slot>[], ids = ['p1', 'p2']) => doseReminders({ userId: 'u1', slots, people, ids, now: Date.parse('2026-03-10T01:00:00Z') });
 
 test('one dose reminder per profile and time, with a count and no drug name', () => {
   assert.deepEqual(doses([slot('2026-03-10T17:30:00+00:00', ['d1', 'd2', 'd3'])]), [
-    { profileId: 'p1', date: '2026-03-11', doseIds: ['d1', 'd2', 'd3'], at: Date.parse('2026-03-10T17:30:00Z'), body: '00:30 – Lan: 3 thuốc. Mở ứng dụng để xem thuốc.' },
+    { userId: 'u1', profileId: 'p1', date: '2026-03-11', doseIds: ['d1', 'd2', 'd3'], at: Date.parse('2026-03-10T17:30:00Z'), body: '00:30 – Lan: 3 thuốc. Mở ứng dụng để xem thuốc.' },
   ]);
 });
 
@@ -62,11 +62,11 @@ test('visit and dose reminders share one limit, earliest first', () => {
 });
 
 test('reads a pressed dose notification and ignores anything else', () => {
-  const data = { profileId: 'p1', date: '2026-03-10', doseIds: ['d1', 'd2'] };
+  const data = { userId: 'u1', profileId: 'p1', date: '2026-03-10', doseIds: ['d1', 'd2'] };
   assert.deepEqual(openedDose(data, 'TAKEN'), { ...data, answer: 'TAKEN' });
   assert.deepEqual(openedDose(data, 'SKIPPED'), { ...data, answer: 'SKIPPED' });
   assert.deepEqual(openedDose(data, 'expo.modules.notifications.actions.DEFAULT'), { ...data, answer: null });
-  for (const wrong of [undefined, {}, { appointmentId: 'a1' }, { ...data, doseIds: 'd1' }, { ...data, doseIds: [1] }]) assert.equal(openedDose(wrong, 'TAKEN'), null);
+  for (const wrong of [undefined, {}, { appointmentId: 'a1' }, { ...data, doseIds: 'd1' }, { ...data, doseIds: [1] }, { ...data, userId: undefined }]) assert.equal(openedDose(wrong, 'TAKEN'), null);
 });
 
 test('keeps the 60 earliest in order', () => {

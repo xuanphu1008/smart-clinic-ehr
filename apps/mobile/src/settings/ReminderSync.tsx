@@ -8,7 +8,7 @@ import { usePreferences } from './PreferencesProvider';
 import { doseReminders, earliestReminders, upcomingReminders } from './reminders';
 
 export function ReminderSync() {
-  const { profiles, visits } = useProfiles();
+  const { user, profiles, visits } = useProfiles();
   const { preferences } = usePreferences();
   const { slots } = useDoses();
   const synced = useRef('');
@@ -23,13 +23,13 @@ export function ReminderSync() {
     const people = (profiles ?? []).map(({ id, fullName }) => ({ id, name: givenName(fullName) }));
     const list = earliestReminders([
       ...upcomingReminders({ visits: visits ?? [], ownedIds, preferences, now }),
-      ...doseReminders({ slots: slots ?? [], people, ids: preferences.remindDoses, now }),
+      ...doseReminders({ userId: user.id, slots: slots ?? [], people, ids: preferences.remindDoses, now }),
     ]);
     const serialised = JSON.stringify(list);
     if (serialised === synced.current) return;
     synced.current = serialised;
     void syncReminders(list);
-  }, [profiles, visits, slots, preferences]);
+  }, [user.id, profiles, visits, slots, preferences]);
 
   return null;
 }

@@ -34,6 +34,9 @@ function ProfileSearchFields() {
       <div role="alert" className="text-sm text-destructive">
         {message}
       </div>
+      <p role="status" className="sr-only">
+        {query && !message ? `Tìm thấy ${results.length} hồ sơ.` : ""}
+      </p>
       {query && !message && (
         <RowList>
           {results.length === 0 ? (

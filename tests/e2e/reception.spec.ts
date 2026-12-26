@@ -219,7 +219,7 @@ test('tim ho so co ky tu dac biet khong hong va khong khop tat ca', async ({ pag
   insertExistingProfile(name, '0911111112');
   await login(page, await staff('receptionist'), '/reception');
   await page.goto('/reception/book');
-  for (const [query, found] of [[name, true], ['%', false], ['_', false], ['a\\,phone.ilike.*', false]] as const) {
+  for (const [query, found] of [[name, true], ['%', false], ['_', false], ['*', false], ['a\\,phone.ilike.*', false]] as const) {
     await field(page, 'Họ tên hoặc số điện thoại').fill(query);
     await page.getByRole('button', { name: 'Tìm' }).click();
     if (found) await expect(page.getByRole('link', { name })).toBeVisible();
