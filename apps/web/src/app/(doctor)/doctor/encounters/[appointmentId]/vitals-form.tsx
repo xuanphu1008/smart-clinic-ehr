@@ -11,7 +11,7 @@ import { useFieldIds } from "@/components/use-field-ids";
 import { keepOnFailure, keepTyped } from "@/lib/keep-on-failure";
 import { saveVitalSignsAction, type VitalValues } from "./actions";
 import { SaveBar, useUnsaved } from "./save-bar";
-import { VITAL_FIELDS } from "./vital-fields";
+import { VITAL_FIELDS } from "@/lib/vital-fields";
 
 type Props = { appointmentId: string; initial: VitalValues };
 

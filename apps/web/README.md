@@ -1,6 +1,6 @@
 # web
 
-> Trạng thái (Phase 3): cổng bệnh nhân có danh sách hồ sơ, dữ liệu sức khỏe, thành viên, lời mời và liên kết chia sẻ kèm mã QR; trang `/share` cho bác sĩ tuyến ngoài; đặt mật khẩu sau khi xác nhận email, quên mật khẩu, trang lỗi. Ba cổng còn lại vẫn là trang giữ chỗ. Kiến trúc: ADR-0001, ADR-0002 trong `docs/02-architecture/adr/`.
+> Trạng thái (Phase 6C): đủ bốn cổng, từ đặt lịch, check-in, khám và ký bệnh án tới kết quả khám và đơn thuốc cho bệnh nhân. Chưa có: kho tri thức, thống kê, tính năng AI. Kiến trúc: ADR-0001, ADR-0002 trong `docs/02-architecture/adr/`.
 
 **Vai trò:** Ứng dụng web duy nhất cho cả bốn vai trò.
 
@@ -24,9 +24,12 @@ Route group chỉ để tổ chức mã; quyền truy cập thật do RLS ở CS
 | `/privacy` | Chính sách dữ liệu. Sửa nội dung thì tăng `POLICY_VERSION`, xem `docs/06-compliance/README.md` |
 | `/patient`, `/reception`, `/doctor`, `/admin` | Bốn cổng; layout dùng `RoleGate` để đưa người sai vai trò về cổng của họ |
 | `/patient/profiles/...` | Thêm, xem, sửa hồ sơ; chỉ số, dị ứng, bệnh nền; `sharing`: thành viên và liên kết chia sẻ |
+| `/patient/profiles/[id]/history`, `/patient/appointments/[id]/result` | Thuốc đang dùng và các lần khám; chi tiết một lần khám đã ký |
+| `/patient/prescriptions/[id]`, `/doctor/prescriptions/[id]` | Đơn thuốc PDF, dựng khi có yêu cầu và không lưu lại (`src/lib/prescription-pdf.tsx`). Tên, địa chỉ phòng khám trên đơn đang là giả lập |
+| `/verify` | Trang công khai kiểm tra đơn từ mã QR; mã nằm sau dấu `#` như `/share` |
 | `/share` | Trang công khai xem bản tóm tắt qua liên kết; mã nằm sau dấu `#`, trình duyệt gọi thẳng Edge Function |
 
-`src/proxy.ts` làm mới phiên bằng cookie. Chạy `npm run dev -w @smart-clinic/web` cần `apps/web/.env.local` theo mẫu `.env.example`.
+`src/proxy.ts` làm mới phiên bằng cookie. Chạy `npm run dev -w @smart-clinic/web` cần `apps/web/.env.local` theo mẫu `.env.example`. `SITE_URL` là địa chỉ in trong mã QR của đơn thuốc: đơn đã in thì không sửa được, nên đặt đúng tên miền thật trước khi phát hành đơn; thiếu biến này thì không mở được PDF.
 
 **Không chứa:** quy tắc nghiệp vụ, truy vấn CSDL viết trực tiếp trong component, khóa `service_role`.
 

@@ -16,12 +16,13 @@ import { PrescriptionFields } from "./prescription-form";
 import { hasHighWarning } from "./prescription-safety";
 
 const TELL_PATIENT = "Hệ thống chưa gửi được thông báo, hãy báo trực tiếp cho người bệnh.";
+const PATIENT_SEES = "Người bệnh xem được lý do này.";
 
 const SIGN_NEW = "Ký đơn mới";
 
-type Props = { appointmentId: string; prescription: Prescription | null };
+type Props = { appointmentId: string; prescription: Prescription | null; healthKey: string };
 
-function IssueForm({ appointmentId, prescription, onClose }: Props & { onClose: () => void }) {
+function IssueForm({ appointmentId, prescription, healthKey, onClose }: Props & { onClose: () => void }) {
   const [overrideReason, setOverrideReason] = useState("");
   useReportUnsaved(SIGN_NEW, true);
 
@@ -29,7 +30,7 @@ function IssueForm({ appointmentId, prescription, onClose }: Props & { onClose: 
     <PrescriptionFields
       appointmentId={appointmentId}
       initial={prescription?.items ?? []}
-      healthKey=""
+      healthKey={healthKey}
       save={async (previous, items, formData, safety) => {
         const next = await issuePrescriptionAction(previous, {
           appointmentId,
@@ -61,7 +62,12 @@ function IssueForm({ appointmentId, prescription, onClose }: Props & { onClose: 
                 value: overrideReason,
                 onChange: (event) => setOverrideReason(event.target.value),
               })}
-            {prescription && reasonField("reason", "Lý do thay đơn")}
+            {prescription && (
+              <>
+                {reasonField("reason", "Lý do thay đơn")}
+                <p className="text-sm text-muted-foreground">{PATIENT_SEES}</p>
+              </>
+            )}
             <p>
               {prescription && "Ký xong, đơn cũ hết hiệu lực. "}
               {TELL_PATIENT}
@@ -79,13 +85,14 @@ function IssueForm({ appointmentId, prescription, onClose }: Props & { onClose: 
   );
 }
 
-export function PrescriptionChanges({ appointmentId, prescription }: Props) {
+export function PrescriptionChanges(props: Props) {
+  const { appointmentId, prescription } = props;
   const reasonId = useId();
 
   return (
     <div className="flex flex-wrap gap-3 [&>form]:w-full">
       <AddEntry label={prescription ? "Thay đơn" : "Kê đơn"}>
-        {(onClose) => <IssueForm appointmentId={appointmentId} prescription={prescription} onClose={onClose} />}
+        {(onClose) => <IssueForm {...props} onClose={onClose} />}
       </AddEntry>
       {prescription && (
         <ConfirmDialog
@@ -95,7 +102,7 @@ export function PrescriptionChanges({ appointmentId, prescription }: Props) {
             </Button>
           }
           title={`Hủy đơn ${prescription.prescription_code}?`}
-          description={`Đơn hết hiệu lực, các lần nhắc uống thuốc còn lại bị hủy. ${TELL_PATIENT}`}
+          description={`Đơn hết hiệu lực, các lần nhắc uống thuốc còn lại bị hủy. ${TELL_PATIENT} ${PATIENT_SEES}`}
           action={cancelPrescriptionAction}
           fields={{ appointmentId, prescriptionId: prescription.id }}
           submitLabel="Hủy đơn"

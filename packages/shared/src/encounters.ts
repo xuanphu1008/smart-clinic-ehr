@@ -38,7 +38,7 @@ const labOrder = z.object({
   cancelled_reason: text,
 });
 
-const encounterShape = z.object({
+export const encounterShape = z.object({
   appointment: z.object({
     id: z.guid(),
     booking_code: z.string(),
@@ -82,6 +82,16 @@ const encounterShape = z.object({
   ),
 });
 
+export const currentMedication = z.object({
+  drug_name: z.string(),
+  dose_quantity: number,
+  dose_unit: text,
+  dosage_per_time: text,
+  time_slots: z.array(z.string()),
+  end_date: date.nullable(),
+  doctor_name: text,
+});
+
 const summaryShape = z.object({
   health: z.object({
     blood_type: z.enum(enums.blood_type),
@@ -111,17 +121,7 @@ const summaryShape = z.object({
       }),
     ),
   }),
-  current_medications: z.array(
-    z.object({
-      drug_name: z.string(),
-      dose_quantity: number,
-      dose_unit: text,
-      dosage_per_time: text,
-      time_slots: z.array(z.string()),
-      end_date: date.nullable(),
-      doctor_name: text,
-    }),
-  ),
+  current_medications: z.array(currentMedication),
   recent_encounters: z.array(
     z.object({
       appointment_id: z.guid(),

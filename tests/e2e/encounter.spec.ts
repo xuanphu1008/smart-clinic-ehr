@@ -652,7 +652,7 @@ test('ky benh an: thieu chan doan va phan chua luu thi chua ky duoc, canh bao mu
   await dialog.getByRole('button', { name: 'Ký bệnh án' }).click();
 
   await expect(page.getByText('Bệnh án đã ký lúc')).toBeFocused();
-  await expect(page.getByRole('button', { name: /Lưu|Thêm|Ký/ }).filter({ visible: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: /Lưu|Thêm|Ký/ }).filter({ visible: true })).toHaveText(['Thêm dị ứng']);
   await expect(region(page, 'Khám và chẩn đoán')).toContainText('J06.9');
   await expect(region(page, 'Đơn thuốc')).toContainText('Lý do: Da test lay da am tinh');
   expect(visitOf(bookingCode)).toEqual({ status: 'COMPLETED', reason: null, signed: true });
@@ -741,6 +741,7 @@ test('qua 24 gio sau khi ky thi chi xem, khong ke hay doi don duoc', async ({ pa
   await expect(page.getByText('Bệnh án đã ký lúc')).toBeVisible();
   await expect(region(page, 'Đơn thuốc')).toContainText('Không kê đơn thuốc.');
   await expect(region(page, 'Đơn thuốc').getByRole('button')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Thêm dị ứng' })).toHaveCount(0);
 });
 
 test('bac si bi khoa thi quan tri vien huy duoc ca kham do, bat buoc co ly do', async ({ page }) => {
@@ -784,7 +785,7 @@ test('ke don sau khi ky: van thay di ung, benh nen, thuoc dang dung; ly do van k
   const allergies = region(page, 'Dị ứng');
   await expect(allergies.getByRole('listitem').first()).toContainText('Thuoc khang sinh');
   await expect(allergies.getByRole('listitem').first()).toContainText('Nặng');
-  await expect(allergies.getByRole('button')).toHaveCount(0);
+  await expect(allergies.getByRole('button')).toHaveText(['Thêm dị ứng']);
   await expect(region(page, 'Bệnh nền')).toContainText('Chưa khai báo.');
   await expect(region(page, 'Bệnh nền').getByRole('button')).toHaveCount(0);
   await expect(region(page, 'Thuốc đang dùng')).toContainText('Không có đơn nào còn hiệu lực');
@@ -808,6 +809,53 @@ test('ke don sau khi ky: van thay di ung, benh nen, thuoc dang dung; ly do van k
   expect(prescriptionsOf(profileId)).toEqual([
     { status: 'ACTIVE', cancelled: null, override: 'Da test lay da am tinh', drugs: 'Augmentin 500 mg/125 mg, Efferalgan 500 mg' },
   ]);
+});
+
+test('ky xong ghi them di ung: don dang ke lai duoc kiem tra lai ngay, ghi nham thi xoa duoc', async ({ page }) => {
+  const { account, profileId, bookingCode } = await setUp('COMPLETED');
+  signedVisit(bookingCode, 1);
+  await login(page, account, '/doctor');
+  await page.goto(`/doctor/encounters/${appointmentIdOf(bookingCode)}`);
+
+  const allergies = region(page, 'Dị ứng');
+  const panel = region(page, 'Đơn thuốc');
+  await panel.getByRole('button', { name: 'Kê đơn' }).click();
+  await addDrug(page, 'augmentin', /Augmentin/);
+  await fillDrug(page, 'Augmentin 500 mg/125 mg', '1', '2', '5');
+  await expect(panel.getByRole('button', { name: 'Ký đơn mới' })).toBeEnabled();
+  await expect(panel.getByLabel('Lý do vẫn kê')).toHaveCount(0);
+
+  await allergies.getByRole('button', { name: 'Thêm dị ứng' }).click();
+  await field(page, 'Hoạt chất').selectOption({ label: 'amoxicillin' });
+  await field(page, 'Mức độ').selectOption('SEVERE');
+  await allergies.getByRole('button', { name: 'Lưu dị ứng' }).click();
+  await expect(allergies.getByRole('listitem')).toContainText('Bác sĩ ghi');
+  await expect(warningsIn(page).filter({ hasText: 'Người bệnh dị ứng "amoxicillin"' })).toContainText('Mức cao');
+  await expect(drugRow(page, 'Augmentin 500 mg/125 mg').getByLabel('Số ngày dùng')).toHaveValue('5');
+  await panel.getByRole('button', { name: 'Ký đơn mới' }).click();
+  await expect(panel).toContainText('Nhập lý do vẫn kê.');
+  expect(prescriptionsOf(profileId)).toEqual([]);
+
+  await allergies.getByRole('button', { name: 'Xóa dị ứng amoxicillin' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Xóa' }).click();
+  await expect(allergies).toContainText('Chưa khai báo.');
+  await expect(panel.getByLabel('Lý do vẫn kê')).toHaveCount(0);
+  await panel.getByRole('button', { name: 'Ký đơn mới' }).click();
+  await expect(panel.getByRole('button', { name: 'Thay đơn' })).toBeVisible();
+  expect(prescriptionsOf(profileId)).toEqual([
+    { status: 'ACTIVE', cancelled: null, override: null, drugs: 'Augmentin 500 mg/125 mg' },
+  ]);
+});
+
+test('bac si tat nhan lich van goi kham va ky duoc ca dang co', async ({ page }) => {
+  const { account, doctorId, bookingCode } = await setUp();
+  writeDatabase(`update public.doctors set is_active = false where id = '${doctorId}'`);
+  await openVisit(page, account);
+  await diagnose(page, 'J06.9');
+  await region(page, 'Kết thúc ca khám').getByRole('button', { name: 'Ký bệnh án' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Ký bệnh án' }).click();
+  await expect(page.getByText('Bệnh án đã ký lúc')).toBeVisible();
+  expect(visitOf(bookingCode)).toEqual({ status: 'COMPLETED', reason: null, signed: true });
 });
 
 const NOT_SENT = 'Không nhận được phản hồi từ máy chủ.';

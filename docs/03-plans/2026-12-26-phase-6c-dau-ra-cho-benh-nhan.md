@@ -1,7 +1,7 @@
 # Kế hoạch: Phase 6C, đầu ra cho bệnh nhân
 
 - **Ngày**: 2026-12-26
-- **Trạng thái**: đã duyệt (2026-12-26), chưa bắt đầu viết mã
+- **Trạng thái**: đã duyệt (2026-12-26), xong Bước C1 đến C5 (2026-12-26); còn Duyệt 4 (người dùng đi thử rồi gộp)
 - **Liên quan**: FR-01.3, FR-03.5; luồng 1 (UC-07, UC-08), luồng 3 mục 8 đến 10; `database-design.md` mục 3.8, 3.9, 3.14; ADR-0002, 0005, 0006; mục 28, 35, 36 của `docs/90-decisions-pending.md`
 
 ## Context
@@ -71,18 +71,18 @@ Mọi hàm mới: `security definer`, `search_path = ''`, chỉ cấp quyền g�
 
 Làm trên nhánh `feat/phase-6c-dau-ra-cho-benh-nhan`. Mỗi bước viết kiểm thử trước, xem nó hỏng đúng lý do, rồi mới viết mã. Xong mỗi bước thì cập nhật `PROGRESS.md`.
 
-**C1. Mục 35 và 36**
+**C1. Mục 35 và 36** (xong 2026-12-26)
 - Migration: `private.current_doctor_id()` bỏ điều kiện `is_active` của `doctors`. Tài khoản bị khóa vẫn mất quyền qua `app_role()`; `book_appointment` vẫn tự chặn. `record_doctor_allergy` nhận thêm ca đã ký chưa quá 24 giờ.
 - Web: `closed-encounter.tsx` cho thêm và xóa dị ứng trong cửa sổ đó. Biểu mẫu thay đơn (`issue-prescription.tsx`) kiểm tra an toàn lại khi dị ứng đổi; hiện `healthKey` đang để trống.
 - Kiểm: `27_doctor_access_test.sql`; Playwright: ký, ghi dị ứng, thay đơn thì hiện cảnh báo.
 
-**C2. Tầng dữ liệu, `packages/shared`, Edge Function**
+**C2. Tầng dữ liệu, `packages/shared`, Edge Function** (xong 2026-12-26)
 - Migration cho các hàm và cột ở trên; `view_shared_profile` trả thêm thuốc đang dùng (tên, liều, giờ uống, ngày hết).
 - `packages/shared/src/results.ts` mới; `sharing.ts` thêm thuốc và tra cứu đơn; sinh lại kiểu dữ liệu. `supabase/config.jsonc` và `check:functions` thêm function mới.
 - Kiểm: `28_patient_results_test.sql`, `29_prescription_lookup_test.sql`, mở rộng `11` và `22`. Bắt buộc có: chủ hồ sơ, thành viên, người đã bị thu hồi quyền, lễ tân, quản trị viên, bác sĩ khác, ca chưa ký; kết quả trả cho bệnh nhân không chứa lý do vẫn kê.
 - **Duyệt 1:** bạn xem kết quả kiểm quyền.
 
-**C3. Web bệnh nhân, PDF, tra cứu**
+**C3. Web bệnh nhân, PDF, tra cứu** (xong 2026-12-26)
 - **Duyệt 2, trước khi viết mã giao diện:** bạn xem bố cục trang dòng thời gian, trang kết quả, tờ PDF và trang tra cứu.
 - `/patient/profiles/[profileId]/history` (dòng thời gian, thuốc đang dùng); `/patient/appointments/[appointmentId]/result` (chi tiết). Vào từ trang hồ sơ và từ phiếu khám đã hoàn tất.
 - Route PDF cho bệnh nhân và bác sĩ, dùng chung `apps/web/src/lib/prescription-pdf.tsx`. Route mở tệp xét nghiệm cho bệnh nhân.
@@ -93,12 +93,12 @@ Làm trên nhánh `feat/phase-6c-dau-ra-cho-benh-nhan`. Mỗi bước viết ki�
 - `/privacy` cập nhật, `POLICY_VERSION` lên `2026-12.4` trong cùng commit, kèm các kiểm thử đang ghi phiên bản cũ.
 - Kiểm: Playwright cho cả luồng, quyền thành viên, đơn đã hủy; mở PDF thật và quét QR từ PDF.
 
-**C4. App di động**
+**C4. App di động** (xong 2026-12-26)
 - **Duyệt 3, trước khi viết mã:** bạn xem bố cục.
 - `HealthScreen.tsx`: thay "Tính năng đang được xây dựng" bằng thuốc đang dùng và các ca khám; vẫn chỉ tải khi tab đang hiện. Màn hình mới `src/health/VisitResultScreen.tsx` có QR, nút mở tệp xét nghiệm bằng trình duyệt và liên kết sang web để lấy PDF. `TicketScreen.tsx` thêm nút "Xem kết quả khám".
 - Kiểm: `npm test -w @smart-clinic/mobile`, `expo-doctor`, chạy trên máy ảo ở chế độ sáng, tối và cỡ chữ lớn.
 
-**C5. Kiểm cuối và tài liệu**
+**C5. Kiểm cuối và tài liệu** (xong 2026-12-26, trừ Duyệt 4). Đêm 26/12 người dùng giao toàn quyền điều phối nên Duyệt 1 đến 3 do Claude tự kiểm; danh sách quyết định ở `../04-progress/PROGRESS.md`
 - Chạy toàn bộ kiểm tra từ CSDL sạch. Cập nhật SRS 2.6, luồng 1 và 3, `database-design.md`, `docs/06-compliance/`, `docs/05-testing/README.md`, `CLAUDE.md`, mục 28, 35, 36.
 - Ghi cho phần deploy: thêm biến `SITE_URL` và function `verify-prescription`.
 - Rà soát toàn nhánh bằng Opus. **Duyệt 4:** bạn xem kết quả, đi thử một ca, rồi mới gộp vào `main`.

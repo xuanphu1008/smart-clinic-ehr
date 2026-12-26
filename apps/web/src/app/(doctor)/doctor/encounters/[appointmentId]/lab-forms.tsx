@@ -216,7 +216,7 @@ export function CancelLabOrder({ appointmentId, order }: { appointmentId: string
         </Button>
       }
       title={`Hủy chỉ định ${order.test_name}?`}
-      description="Chỉ định vẫn nằm trong bệnh án, kèm lý do hủy."
+      description="Chỉ định vẫn nằm trong bệnh án, kèm lý do hủy. Người bệnh xem được lý do này."
       action={cancelLabOrderAction}
       fields={{ appointmentId, orderId: order.id }}
       submitLabel="Hủy chỉ định"

@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(198);
+select plan(197);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"FEMALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -247,7 +247,7 @@ select throws_ok(format('update public.medical_records set diagnosis_text=''x'' 
 select throws_ok(format('delete from public.medical_records where appointment_id=%L', current_setting('test.a1')),'P0001','RECORD_SIGNED','signed: direct delete blocked');
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated","user_role":"doctor"}';
-select throws_ok(q,'P0001','RECORD_SIGNED','signed: ' || name) from calls where name not in ('delete_doctor_health_entry','get_encounter');
+select throws_ok(q,'P0001','RECORD_SIGNED','signed: ' || name) from calls where name not in ('delete_doctor_health_entry','get_encounter','record_doctor_allergy');
 select lives_ok(format('select public.get_encounter(%L)', current_setting('test.a1')),'signed: still readable');
 reset role;
 

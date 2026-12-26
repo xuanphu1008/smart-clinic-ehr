@@ -42,6 +42,11 @@ export default function Page() {
             Dữ liệu sức khỏe bạn tự khai: nhóm máu, chiều cao, cân nặng, dị ứng,
             bệnh nền.
           </li>
+          <li>
+            Dữ liệu bác sĩ ghi khi khám: triệu chứng, sinh hiệu, chẩn đoán, lời
+            dặn, kết quả xét nghiệm kèm tệp, đơn thuốc, dị ứng và bệnh nền phát
+            hiện khi khám.
+          </li>
           <li>Thời điểm bạn đồng ý và phiên bản chính sách đã đồng ý.</li>
         </ul>
       </Section>
@@ -60,8 +65,15 @@ export default function Page() {
             Nếu tài khoản của chủ hồ sơ bị khóa, thành viên cũng ngừng xem được.
           </li>
           <li>
+            Sau khi bác sĩ ký bệnh án, chủ hồ sơ và thành viên xem được kết quả
+            khám, kết quả xét nghiệm và đơn thuốc, gồm cả đơn đã hủy kèm lý do.
+            Không hiện hai mục: kết quả kiểm tra an toàn thuốc và lý do bác sĩ
+            vẫn kê khi có cảnh báo.
+          </li>
+          <li>
             Bác sĩ có lịch khám với hồ sơ xem được tên và dữ liệu sức khỏe của
-            hồ sơ đó, từ khi lịch được xác nhận đến 24 giờ sau khi khám xong.
+            hồ sơ đó, từ khi lịch được xác nhận đến 24 giờ sau khi khám xong. Bác
+            sĩ khám luôn xem lại được bệnh án và đơn thuốc do mình ký.
           </li>
           <li>
             Lễ tân và quản trị viên không xem dữ liệu sức khỏe. Họ xem được thông
@@ -77,9 +89,15 @@ export default function Page() {
         <p>
           Hồ sơ chỉ được chia sẻ ra ngoài qua liên kết do chủ hồ sơ tạo. Liên kết
           có hiệu lực tối đa 24 giờ và chủ hồ sơ thu hồi được. Ai có liên kết đều
-          xem được bản tóm tắt: họ tên, năm sinh, nhóm máu, dị ứng, bệnh nền. Bạn
-          tạo, xem số lượt mở và thu hồi liên kết trong trang Thành viên và chia
-          sẻ.
+          xem được bản tóm tắt: họ tên, năm sinh, nhóm máu, dị ứng, bệnh nền,
+          thuốc đang dùng. Bạn tạo, xem số lượt mở và thu hồi liên kết trong trang
+          Thành viên và chia sẻ.
+        </p>
+        <p>
+          Đơn thuốc có mã QR để nhà thuốc kiểm tra. Ai có mã này đều xem được tình
+          trạng đơn, ngày kê, tên bác sĩ, tên thuốc và số lượng, chữ cái đầu họ tên
+          và năm sinh của người bệnh; không thấy chẩn đoán. Mã đi theo đơn và không
+          thu hồi riêng được, nên chỉ đưa đơn cho người bạn muốn cho xem.
         </p>
         <p>
           Chức năng AI chưa hoạt động. Khi có, chức năng này cần bạn đồng ý riêng;
@@ -89,8 +107,9 @@ export default function Page() {
       <Section title="5. Nhật ký">
         <p>
           Mọi lần đọc và thay đổi dữ liệu sức khỏe qua hệ thống đều được ghi lại.
-          Khi có người mở liên kết chia sẻ, hệ thống lưu thời điểm và một mã băm
-          của địa chỉ mạng, không lưu địa chỉ gốc.
+          Khi có người mở liên kết chia sẻ hoặc quét mã QR trên đơn thuốc, hệ
+          thống lưu thời điểm và một mã băm của địa chỉ mạng, không lưu địa chỉ
+          gốc.
         </p>
       </Section>
       <Section title="6. Quyền của bạn">

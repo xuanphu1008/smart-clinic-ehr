@@ -1,7 +1,8 @@
 import { defineConfig, devices } from '@playwright/test';
-import { localStack, REPO_ROOT } from './support/local-stack';
+import { localStack, randomPassword, REPO_ROOT } from './support/local-stack';
 
 process.env.PLAYWRIGHT_NO_COPY_PROMPT = '1';
+process.env.STAFF_TEST_PASSWORD ??= randomPassword();
 
 const { apiUrl, publishableKey } = localStack();
 
@@ -18,6 +19,7 @@ export default defineConfig({
     env: {
       NEXT_PUBLIC_SUPABASE_URL: apiUrl,
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: publishableKey,
+      SITE_URL: 'http://localhost:3000',
       NEXT_TELEMETRY_DISABLED: '1',
     },
   },

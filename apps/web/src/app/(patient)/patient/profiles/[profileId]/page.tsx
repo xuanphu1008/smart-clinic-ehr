@@ -63,13 +63,18 @@ async function ProfileDetail({
         <Badge variant="neutral">
           {profile.isOwner ? RELATIONSHIP_LABELS[profile.relationship] : "Chỉ xem"}
         </Badge>
-        {profile.isOwner && (
-          <Button asChild variant="outline" className="ml-auto">
-            <Link href={`/patient/profiles/${profile.id}/sharing`}>
-              Thành viên và chia sẻ
-            </Link>
+        <div className="flex flex-wrap gap-3 sm:ml-auto">
+          <Button asChild variant="outline">
+            <Link href={`/patient/profiles/${profile.id}/history`}>Kết quả khám và thuốc</Link>
           </Button>
-        )}
+          {profile.isOwner && (
+            <Button asChild variant="outline">
+              <Link href={`/patient/profiles/${profile.id}/sharing`}>
+                Thành viên và chia sẻ
+              </Link>
+            </Button>
+          )}
+        </div>
       </div>
       <HealthSections
         health={health}

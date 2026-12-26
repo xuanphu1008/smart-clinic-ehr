@@ -116,8 +116,8 @@ async function Sharing({
             <h2 className="text-xl font-semibold">Liên kết cho bác sĩ tuyến ngoài</h2>
             <p className="text-sm text-muted-foreground">
               Bác sĩ không cần tài khoản. Họ mở liên kết hoặc quét mã QR để xem bản
-              tóm tắt gồm họ tên, năm sinh, nhóm máu, dị ứng và bệnh nền. Liên kết
-              hết hạn sau 30 phút hoặc 24 giờ, bạn thu hồi được bất cứ lúc nào.
+              tóm tắt gồm họ tên, năm sinh, nhóm máu, dị ứng, bệnh nền và thuốc đang
+              dùng. Liên kết hết hạn sau 30 phút hoặc 24 giờ, bạn thu hồi được bất cứ lúc nào.
             </p>
             <ShareLinkForm
               profileId={profile.id}

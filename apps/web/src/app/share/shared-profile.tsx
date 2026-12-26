@@ -7,136 +7,50 @@ import {
   sameName,
   SEVERITY_LABELS,
   viewSharedProfile,
-  type SharedProfile,
   type SharedProfileResult,
 } from "@smart-clinic/shared";
-import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
-import { flushSync } from "react-dom";
+import { useEffect, useMemo, useRef } from "react";
 import { Row } from "@/components/detail-row";
-import { PageSkeleton } from "@/components/page-skeleton";
+import { HashLookup } from "@/components/hash-lookup";
+import { MedicationList } from "@/components/medication-list";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { useExpiry } from "@/components/use-expiry";
 
-const MESSAGES = {
-  INVALID:
-    "Liên kết không hợp lệ, đã hết hạn hoặc đã bị thu hồi. Vui lòng xin người bệnh liên kết mới.",
-  RATE_LIMITED:
-    "Mạng của bạn đã thử sai quá nhiều lần. Vui lòng thử lại sau 15 phút.",
-  UNAVAILABLE: "Chưa tải được lúc này. Vui lòng thử lại.",
-};
-
 const WRAP = "whitespace-normal text-left [overflow-wrap:anywhere]";
 
-const subscribe = (onChange: () => void) => {
-  window.addEventListener("hashchange", onChange);
-  return () => window.removeEventListener("hashchange", onChange);
-};
-const readHash = () => window.location.hash.slice(1);
-const beforeHydration = () => null;
+const lookup = (token: string) =>
+  viewSharedProfile({
+    supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    publishableKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
+    token,
+  });
 
 export function SharedProfileView() {
-  const hash = useSyncExternalStore(subscribe, readHash, beforeHydration);
-
-  if (hash === null) return <PageSkeleton />;
-  return <Viewer key={hash} token={hash} />;
-}
-
-function Viewer({ token }: { token: string }) {
-  const [result, setResult] = useState<SharedProfileResult | null>(null);
-  const [pending, setPending] = useState(false);
-  const busy = useRef(false);
-  const messageRef = useRef<HTMLParagraphElement>(null);
-  const generation = useRef(0);
-  const countdown = useMemo(
-    () => (result?.status === "OK" ? { seconds: result.expiresInSeconds } : null),
-    [result],
-  );
-
-  useExpiry(countdown, () => setResult({ status: "INVALID" }));
-
-  useEffect(() => {
-    const clear = () => {
-      generation.current += 1;
-      busy.current = false;
-      flushSync(() => {
-        setResult(null);
-        setPending(false);
-      });
-    };
-    window.addEventListener("pagehide", clear);
-    return () => window.removeEventListener("pagehide", clear);
-  }, []);
-
-  useEffect(() => {
-    if (result && result.status !== "OK") messageRef.current?.focus();
-  }, [result]);
-
-  async function load() {
-    if (busy.current) return;
-    busy.current = true;
-    setPending(true);
-    const mine = generation.current;
-    const answer = await viewSharedProfile({
-      supabaseUrl: process.env.NEXT_PUBLIC_SUPABASE_URL!,
-      publishableKey: process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY!,
-      token,
-    });
-    if (mine !== generation.current) return;
-    setResult(answer);
-    setPending(false);
-    busy.current = false;
-  }
-
-  if (result?.status === "OK") {
-    return <Summary profile={result.profile} expiresAt={result.expiresAt} />;
-  }
-
-  const status = isShareToken(token) ? result?.status : "INVALID";
-  const message = status ? MESSAGES[status] : "";
-
   return (
-    <div className="flex flex-col gap-4">
-      {message && (
-        <p
-          ref={messageRef}
-          tabIndex={-1}
-          role="alert"
-          className="text-destructive outline-none"
-        >
-          {message}
-        </p>
-      )}
-      {status !== "INVALID" && (
-        <>
-          {!message && (
-            <p>
-              Bạn được chia sẻ bản tóm tắt hồ sơ sức khỏe của một người bệnh.
-              Mỗi lần bấm nút dưới đây được ghi nhận là một lượt xem.
-            </p>
-          )}
-          <div>
-            <Button size="lg" onClick={load} disabled={pending}>
-              Xem hồ sơ
-            </Button>
-          </div>
-          <p role="status" className="text-sm text-muted-foreground">
-            {pending && "Đang tải…"}
-          </p>
-        </>
-      )}
-    </div>
+    <HashLookup
+      isValid={isShareToken}
+      lookup={lookup}
+      invalidMessage="Liên kết không hợp lệ, đã hết hạn hoặc đã bị thu hồi. Vui lòng xin người bệnh liên kết mới."
+      intro="Bạn được chia sẻ bản tóm tắt hồ sơ sức khỏe của một người bệnh. Mỗi lần bấm nút dưới đây được ghi nhận là một lượt xem."
+      buttonLabel="Xem hồ sơ"
+    >
+      {(result, invalidate) => <Summary result={result} onExpire={invalidate} />}
+    </HashLookup>
   );
 }
 
 function Summary({
-  profile,
-  expiresAt,
+  result,
+  onExpire,
 }: {
-  profile: SharedProfile;
-  expiresAt: string;
+  result: Extract<SharedProfileResult, { status: "OK" }>;
+  onExpire: () => void;
 }) {
+  const { profile, expiresAt, expiresInSeconds } = result;
+  const countdown = useMemo(() => ({ seconds: expiresInSeconds }), [expiresInSeconds]);
+  useExpiry(countdown, onExpire);
+
   const heading = useRef<HTMLHeadingElement>(null);
   useEffect(() => {
     heading.current?.focus();
@@ -233,6 +147,18 @@ function Summary({
           Thông tin do người bệnh tự khai, chưa được cơ sở y tế xác nhận.
         </p>
       )}
+      <Section title="Thuốc đang dùng">
+        {profile.medications.length === 0 ? (
+          <p>Không có đơn nào còn hiệu lực trong hệ thống.</p>
+        ) : (
+          <>
+            <p className="mb-3 text-sm text-muted-foreground">
+              Chỉ gồm thuốc trong đơn của phòng khám, có thể chưa đủ.
+            </p>
+            <MedicationList medications={profile.medications} />
+          </>
+        )}
+      </Section>
       <p className="text-sm text-muted-foreground">
         Hết hạn lúc {formatVietnamTime(expiresAt)}
       </p>

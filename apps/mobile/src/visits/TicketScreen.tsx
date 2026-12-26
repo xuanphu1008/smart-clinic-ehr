@@ -16,7 +16,7 @@ import { upcomingReminders } from '../settings/reminders';
 import { fonts, radius, space, text } from '../theme';
 import { themed, useColors } from '../themed';
 import { Avatar } from '../ui/Avatar';
-import { BackButton, PrimaryButton, TextButton } from '../ui/buttons';
+import { BackButton, PrimaryButton, SecondaryButton, TextButton } from '../ui/buttons';
 import { Card, Screen } from '../ui/Card';
 import { EmptyState, LoadError } from '../ui/EmptyState';
 import { Icon } from '../ui/Icon';
@@ -212,7 +212,16 @@ export function TicketScreen() {
           <Text style={styles.hint}>Hủy được khi còn hơn 2 giờ tới giờ hẹn.</Text>
         </View>
       ) : null}
-      {visit && !upcoming && patient?.isOwner && doctor?.isActive ? <PrimaryButton icon="calendar" label="Đặt lại với bác sĩ này" onPress={bookAgain} /> : null}
+      {visit?.status === 'COMPLETED' ? (
+        <PrimaryButton icon="note" label="Xem kết quả khám" onPress={() => navigate('VisitResult', { appointmentId: visit.id })} />
+      ) : null}
+      {visit && !upcoming && patient?.isOwner && doctor?.isActive ? (
+        visit.status === 'COMPLETED' ? (
+          <SecondaryButton icon="calendar" label="Đặt lại với bác sĩ này" onPress={bookAgain} />
+        ) : (
+          <PrimaryButton icon="calendar" label="Đặt lại với bác sĩ này" onPress={bookAgain} />
+        )
+      ) : null}
       {visit && cancelling ? <CancelSheet visit={visit} patient={patient?.fullName ?? ''} onClose={() => setCancelling(false)} onChanged={reload} onCancelled={cancelled} /> : null}
     </Screen>
   );

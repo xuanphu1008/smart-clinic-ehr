@@ -34,7 +34,7 @@
 | Xem nhóm máu, chiều cao, cân nặng, dị ứng, bệnh nền, bệnh án, xét nghiệm, đơn thuốc | có | có | có | không |
 | Ghi nhóm máu, chiều cao, cân nặng **tự khai** | có | không | không | không |
 | Thêm, sửa dị ứng và bệnh nền **tự khai** | có | không | không | không |
-| Tạo mục dị ứng, bệnh nền nguồn **`DOCTOR`**; xóa mục do chính mình ghi | không | không | có, trong phiên khám đang mở; xóa được khi còn đang điều trị | không |
+| Tạo mục dị ứng, bệnh nền nguồn **`DOCTOR`**; xóa mục do chính mình ghi | không | không | có, trong phiên khám đang mở, riêng dị ứng thì cả trong 24 giờ sau ký; xóa được khi còn đang điều trị | không |
 | Sửa dữ liệu bác sĩ đã ký | không | không | không | không |
 | Xác nhận "Đã uống" / "Bỏ qua" | có | có | không | không |
 | Nhận thông báo | có | có | không | không |
@@ -89,11 +89,11 @@ Ngoại lệ: email không có tài khoản và email của nhân viên cùng tr
 Hồ sơ đang xem nằm trong đường dẫn `/patient/profiles/[profileId]`, giao diện không giữ trạng thái chọn hồ sơ; mọi truy vấn kèm `profile_id`; RLS chỉ trả dữ liệu hồ sơ người dùng có quyền. Hồ sơ của người khác, hoặc không có, đều hiện "Không tìm thấy". Chỉ mở một hồ sơ mới ghi nhật ký đọc; mở danh sách `/patient` thì không.
 
 ### UC-07 Dòng thời gian y tế (FR-01.3)
-Hàm `get_medical_timeline(profile_id)` kiểm tra quyền, ghi `audit_logs`, trả sự kiện theo thời gian: lượt khám đã ký, kết quả xét nghiệm, đơn thuốc, tài liệu số hóa.
+Hàm `get_medical_timeline(profile_id)` kiểm tra quyền, ghi `audit_logs`, trả thuốc đang dùng và các lượt khám đã ký, mới nhất trước. Mỗi mục là một lượt khám, tên xét nghiệm và mã đơn nằm bên trong (quyết định 2026-12-26), thay cho ba loại sự kiện rời; trường `kind` để thêm tài liệu số hóa ở phase OCR.
 
 ### UC-08 Chia sẻ hồ sơ an toàn (FR-01.4)
 1. Chủ hồ sơ chọn thời hạn 30 phút hoặc 24 giờ. Hệ thống sinh mã ngẫu nhiên, chỉ lưu bản băm, trả liên kết và mã QR; mã đặt sau dấu `#` (`/share#<mã>`), nên không vào log máy chủ và header `Referer`. Liên kết và mã QR chỉ hiện một lần, và ẩn khi hết hạn hoặc bị thu hồi.
-2. Người xem mở liên kết và bấm nút mới tải dữ liệu, nên bộ xem trước liên kết không làm tăng số lượt xem. Edge Function kiểm tra mã còn hạn, chưa thu hồi, giới hạn số lần thử; trả bản tóm tắt (họ tên, năm sinh, nhóm máu, dị ứng, bệnh nền, thuốc đang dùng); ghi `audit_logs`. "Thuốc đang dùng" thêm ở phase kê đơn, hiện bản tóm tắt chưa có phần này. Bản tóm tắt ghi rõ thông tin do người bệnh tự khai, nêu cả tên hoạt chất của dị ứng khi khác với mô tả, và hiện "Chưa khai báo" khi chưa có dị ứng hay bệnh nền. Thời gian còn lại đếm từ giá trị máy chủ gửi (`expires_in_seconds`), không so với đồng hồ thiết bị; khi hết thì trang xóa nội dung.
+2. Người xem mở liên kết và bấm nút mới tải dữ liệu, nên bộ xem trước liên kết không làm tăng số lượt xem. Edge Function kiểm tra mã còn hạn, chưa thu hồi, giới hạn số lần thử; trả bản tóm tắt (họ tên, năm sinh, nhóm máu, dị ứng, bệnh nền, thuốc đang dùng); ghi `audit_logs`. "Thuốc đang dùng" gồm tên, liều, giờ uống, ngày hết; trang `/share` hiện ở mục riêng, ghi rõ là từ đơn của phòng khám. Bản tóm tắt ghi rõ thông tin do người bệnh tự khai, nêu cả tên hoạt chất của dị ứng khi khác với mô tả, và hiện "Chưa khai báo" khi chưa có dị ứng hay bệnh nền. Thời gian còn lại đếm từ giá trị máy chủ gửi (`expires_in_seconds`), không so với đồng hồ thiết bị; khi hết thì trang xóa nội dung.
 3. Chủ hồ sơ thu hồi bất cứ lúc nào. Liên kết cũng không dùng được khi chủ hồ sơ bị khóa hoặc không còn là bệnh nhân, hoặc khi hồ sơ bị xóa mềm.
 4. Chủ hồ sơ xem số lượt mở của từng liên kết và thu hồi trong trang Thành viên và chia sẻ. Trang người xem đã mở không đóng khi liên kết bị thu hồi: nội dung chỉ mất khi hết hạn, khi rời trang, hoặc ở lần tải kế tiếp.
 5. Liên kết có thật nhưng đã hết hạn hoặc thu hồi không tính là lần dùng mã sai; nhật ký ghi đó là liên kết nào. Mã không có thật mới tính.

@@ -12,7 +12,7 @@
     "typecheck": "npm run typecheck --workspaces --if-present && tsc -p tests/e2e --noEmit",
     "lint": "npm run lint --workspaces --if-present",
     "check:theme": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/check-theme.mjs",
-    "check:functions": "npx --yes deno@2.1.4 check --no-lock --config supabase/functions/view-shared-profile/deno.json supabase/functions/view-shared-profile/index.ts",
+    "check:functions": "npx --yes deno@2.1.4 check --no-lock --config supabase/functions/view-shared-profile/deno.json supabase/functions/view-shared-profile/index.ts && npx --yes deno@2.1.4 check --no-lock --config supabase/functions/verify-prescription/deno.json supabase/functions/verify-prescription/index.ts",
     "test:e2e": "playwright test -c tests/e2e",
     "db:start": "supabase start",
     "db:stop": "supabase stop",
@@ -27,6 +27,8 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
-    "supabase": "^3.6.0"
+    "jsqr": "^1.4.0",
+    "supabase": "^3.6.0",
+    "unpdf": "^3.1.0"
   }
 }

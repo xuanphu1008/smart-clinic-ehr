@@ -7,10 +7,13 @@ import { chunkedStorage } from '../auth/chunkedStorage';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
+const web = process.env.EXPO_PUBLIC_WEB_URL;
 
-if (!url || !key) throw new Error('Thiếu EXPO_PUBLIC_SUPABASE_URL hoặc EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY trong apps/mobile/.env');
+if (!url || !key || !web) {
+  throw new Error('Thiếu EXPO_PUBLIC_SUPABASE_URL, EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY hoặc EXPO_PUBLIC_WEB_URL trong apps/mobile/.env');
+}
 
-export const webUrl = process.env.EXPO_PUBLIC_WEB_URL ?? 'http://127.0.0.1:3000';
+export const webUrl = web;
 
 export const supabase = createClient<Database>(url, key, {
   auth: {

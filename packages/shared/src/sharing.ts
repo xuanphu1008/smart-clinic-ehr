@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { z } from 'zod';
 import { Constants, type Database } from './database.types';
+import { currentMedication } from './encounters';
 
 export type ShareLink = {
   id: string;
@@ -26,13 +27,20 @@ export type SharedProfile = {
     icd10Code: string | null;
     source: Database['public']['Enums']['record_source'];
   }[];
+  medications: z.output<typeof sharedMedication>[];
 };
 
 export type SharedProfileResult =
   | { status: 'OK'; expiresAt: string; expiresInSeconds: number; profile: SharedProfile }
   | { status: 'INVALID' | 'RATE_LIMITED' | 'UNAVAILABLE' };
 
+export type PrescriptionLookup = z.output<typeof prescriptionLookupShape>;
+export type PrescriptionLookupResult =
+  | { status: 'OK'; prescription: PrescriptionLookup }
+  | { status: 'INVALID' | 'RATE_LIMITED' | 'UNAVAILABLE' };
+
 const TOKEN_FORMAT = /^[A-Za-z0-9_-]{43}$/;
+const PRESCRIPTION_LOOKUP_FORMAT = /^RX[0-9A-F]{10}\.[A-Za-z0-9_-]{43}$/;
 const REQUEST_TIMEOUT_MS = 15_000;
 
 export const isShareToken = (value: unknown): value is string => typeof value === 'string' && TOKEN_FORMAT.test(value);
@@ -50,6 +58,8 @@ const linkRows = z.array(
 );
 
 const createdRows = z.tuple([z.object({ id: z.guid(), token: z.string().regex(TOKEN_FORMAT), expires_at: isoTime })]);
+
+const sharedMedication = currentMedication.omit({ doctor_name: true });
 
 const sharedShape = z.object({
   expires_at: isoTime,
@@ -74,7 +84,17 @@ const sharedShape = z.object({
         source: z.enum(Constants.public.Enums.record_source),
       }),
     ),
+    medications: z.array(sharedMedication),
   }),
+});
+
+const prescriptionLookupShape = z.object({
+  status: z.enum(['VALID', 'CANCELLED', 'EXPIRED']),
+  issued_on: z.iso.date(),
+  doctor_name: z.string(),
+  patient_initials: z.string(),
+  birth_year: z.number().int(),
+  items: z.array(z.object({ drug_name: z.string(), total_quantity: z.number(), unit: z.string() })),
 });
 
 const vietnamTime = new Intl.DateTimeFormat('vi-VN', {
@@ -139,6 +159,43 @@ async function errorCode(response: Response) {
   }
 }
 
+async function callPublicLookup<Shape extends z.ZodType>({
+  url,
+  publishableKey,
+  body,
+  shape,
+  invalidError,
+  rateLimitedError,
+}: {
+  url: string;
+  publishableKey: string;
+  body: object;
+  shape: Shape;
+  invalidError: string;
+  rateLimitedError: string;
+}): Promise<{ status: 'OK'; data: z.output<Shape> } | { status: 'INVALID' | 'RATE_LIMITED' | 'UNAVAILABLE' }> {
+  try {
+    const response = await fetch(url, {
+      method: 'POST',
+      headers: { apikey: publishableKey, 'content-type': 'application/json' },
+      body: JSON.stringify(body),
+      cache: 'no-store',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    });
+
+    if (response.status === 404 && (await errorCode(response)) === invalidError) return { status: 'INVALID' };
+    if (response.status === 429 && (await errorCode(response)) === rateLimitedError) return { status: 'RATE_LIMITED' };
+    if (response.status !== 200) return { status: 'UNAVAILABLE' };
+
+    const parsed = shape.safeParse(await response.json());
+    return parsed.success ? { status: 'OK', data: parsed.data } : { status: 'UNAVAILABLE' };
+  } catch {
+    return { status: 'UNAVAILABLE' };
+  }
+}
+
 export async function viewSharedProfile({
   supabaseUrl,
   publishableKey,
@@ -150,49 +207,66 @@ export async function viewSharedProfile({
 }): Promise<SharedProfileResult> {
   if (!isShareToken(token)) return { status: 'INVALID' };
 
-  try {
-    const response = await fetch(`${supabaseUrl}/functions/v1/view-shared-profile`, {
-      method: 'POST',
-      headers: { apikey: publishableKey, 'content-type': 'application/json' },
-      body: JSON.stringify({ token }),
-      cache: 'no-store',
-      credentials: 'omit',
-      referrerPolicy: 'no-referrer',
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
+  const result = await callPublicLookup({
+    url: `${supabaseUrl}/functions/v1/view-shared-profile`,
+    publishableKey,
+    body: { token },
+    shape: sharedShape,
+    invalidError: 'SHARE_LINK_INVALID',
+    rateLimitedError: 'SHARE_RATE_LIMITED',
+  });
+  if (result.status !== 'OK') return result;
 
-    if (response.status === 404 && (await errorCode(response)) === 'SHARE_LINK_INVALID') return { status: 'INVALID' };
-    if (response.status === 429 && (await errorCode(response)) === 'SHARE_RATE_LIMITED') {
-      return { status: 'RATE_LIMITED' };
-    }
-    if (response.status !== 200) return { status: 'UNAVAILABLE' };
+  const { profile } = result.data;
+  return {
+    status: 'OK',
+    expiresAt: result.data.expires_at,
+    expiresInSeconds: result.data.expires_in_seconds,
+    profile: {
+      fullName: profile.full_name,
+      birthYear: profile.birth_year,
+      bloodType: profile.blood_type,
+      allergies: profile.allergies.map((a) => ({
+        allergenText: a.allergen_text,
+        reaction: a.reaction,
+        severity: a.severity,
+        source: a.source,
+        ingredientName: a.ingredient_name,
+      })),
+      conditions: profile.conditions.map((c) => ({
+        conditionText: c.condition_text,
+        icd10Code: c.icd10_code,
+        source: c.source,
+      })),
+      medications: profile.medications,
+    },
+  };
+}
 
-    const parsed = sharedShape.safeParse(await response.json());
-    if (!parsed.success) return { status: 'UNAVAILABLE' };
-    const { profile } = parsed.data;
-    return {
-      status: 'OK',
-      expiresAt: parsed.data.expires_at,
-      expiresInSeconds: parsed.data.expires_in_seconds,
-      profile: {
-        fullName: profile.full_name,
-        birthYear: profile.birth_year,
-        bloodType: profile.blood_type,
-        allergies: profile.allergies.map((a) => ({
-          allergenText: a.allergen_text,
-          reaction: a.reaction,
-          severity: a.severity,
-          source: a.source,
-          ingredientName: a.ingredient_name,
-        })),
-        conditions: profile.conditions.map((c) => ({
-          conditionText: c.condition_text,
-          icd10Code: c.icd10_code,
-          source: c.source,
-        })),
-      },
-    };
-  } catch {
-    return { status: 'UNAVAILABLE' };
-  }
+export function isPrescriptionLookup(value: string): boolean {
+  return PRESCRIPTION_LOOKUP_FORMAT.test(value);
+}
+
+export async function lookupPrescription({
+  supabaseUrl,
+  publishableKey,
+  code,
+  token,
+}: {
+  supabaseUrl: string;
+  publishableKey: string;
+  code: string;
+  token: string;
+}): Promise<PrescriptionLookupResult> {
+  if (!isPrescriptionLookup(`${code}.${token}`)) return { status: 'INVALID' };
+
+  const result = await callPublicLookup({
+    url: `${supabaseUrl}/functions/v1/verify-prescription`,
+    publishableKey,
+    body: { code, token },
+    shape: prescriptionLookupShape,
+    invalidError: 'PRESCRIPTION_LOOKUP_INVALID',
+    rateLimitedError: 'PRESCRIPTION_LOOKUP_RATE_LIMITED',
+  });
+  return result.status === 'OK' ? { status: 'OK', prescription: result.data } : result;
 }

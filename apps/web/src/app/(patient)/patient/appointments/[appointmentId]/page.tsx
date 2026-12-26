@@ -12,6 +12,7 @@ import { Suspense } from "react";
 import { Row } from "@/components/detail-row";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { StatusBadge } from "@/components/status-badge";
+import { Button } from "@/components/ui/button";
 import { requireRole } from "@/lib/auth";
 import { formatDate, formatTime, weekdayOf } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
@@ -93,6 +94,11 @@ async function AppointmentDetail({
           <Row label="Ghi chú triệu chứng" value={appointment.symptomsNote || "Không có"} />
           {appointment.cancelReason && <Row label="Lý do hủy" value={appointment.cancelReason} />}
         </dl>
+        {appointment.status === "COMPLETED" && (
+          <Button asChild className="w-fit">
+            <Link href={`/patient/appointments/${appointment.id}/result`}>Xem kết quả khám</Link>
+          </Button>
+        )}
         {upcoming && appointment.status === "CONFIRMED" && (
           <div>
             <CancelAppointmentButton appointmentId={appointment.id} />

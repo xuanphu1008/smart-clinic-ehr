@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(107);
+select plan(109);
 delete from public.icd10_codes;
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
@@ -95,7 +95,7 @@ set local request.jwt.claims = '{"role":"service_role"}';
 select is(public.view_shared_profile(current_setting('test.t1'),'h1'),
 jsonb_build_object('status','OK','expires_at',(current_setting('test.l1')::jsonb->>'expires_at')::timestamptz,'profile',jsonb_build_object('full_name','Con A','birth_year',2015,'blood_type','O_POS',
 'allergies',jsonb_build_array(jsonb_build_object('allergen_text','Phấn hoa','reaction',null,'severity',null,'source','SELF_REPORTED','ingredient_name',null),jsonb_build_object('allergen_text','ibuprofen','reaction','Nổi mẩn','severity','SEVERE','source','DOCTOR','ingredient_name','Ibuprofen thử')),
-'conditions',jsonb_build_array(jsonb_build_object('condition_text','Cận thị','icd10_code',null,'source','SELF_REPORTED'),jsonb_build_object('condition_text','Hen','icd10_code','J45','source','DOCTOR')))),'view_exact_shape: full profile, deleted rows left out');
+'conditions',jsonb_build_array(jsonb_build_object('condition_text','Cận thị','icd10_code',null,'source','SELF_REPORTED'),jsonb_build_object('condition_text','Hen','icd10_code','J45','source','DOCTOR')),'medications','[]'::jsonb)),'view_exact_shape: full profile, deleted rows left out');
 reset role;
 select is((select count(*)::int from pg_locks where locktype='advisory' and pid=pg_backend_pid()),1,'view holds one advisory lock until the transaction ends');
 select results_eq($$select view_count||'/'||(last_viewed_at is not null)::text from public.profile_share_links where id=(current_setting('test.l1')::jsonb->>'id')::uuid$$,array['1/true'],'view_counts_and_audits: count and time');
@@ -103,8 +103,19 @@ select is((select view_count from public.profile_share_links where id=(current_s
 select results_eq($$select actor_user_id, actor_role, entity, entity_id, profile_id, metadata from public.audit_logs where action='SHARE_VIEW'$$,$$select null::uuid, null::text, 'profile_share_links'::text, current_setting('test.l1')::jsonb->>'id', current_setting('test.a_child')::uuid, '{"result":"OK","ip_hash":"h1"}'::jsonb$$,'view_counts_and_audits: exactly one audit row');
 
 set local role service_role;
-select is(public.view_shared_profile(current_setting('test.t3'),'h1')->'profile','{"full_name":"Nguoi Dung A","birth_year":1990,"blood_type":"UNKNOWN","allergies":[],"conditions":[]}'::jsonb,'view_exact_shape: profile without health data');
+select is(public.view_shared_profile(current_setting('test.t3'),'h1')->'profile','{"full_name":"Nguoi Dung A","birth_year":1990,"blood_type":"UNKNOWN","allergies":[],"conditions":[],"medications":[]}'::jsonb,'view_exact_shape: profile without health data');
 reset role;
+with rx as (
+  insert into public.prescriptions (profile_id,source_type,status,start_date,end_date)
+  select current_setting('test.a_child')::uuid,'OCR_EXTERNAL',v.status::public.prescription_status,(now() at time zone 'Asia/Ho_Chi_Minh')::date-9,(now() at time zone 'Asia/Ho_Chi_Minh')::date+v.d
+  from (values ('ACTIVE',2),('ACTIVE',-1),('DRAFT',3)) v(status,d) returning id,end_date,status
+)
+insert into public.prescription_items (prescription_id,position,drug_name_raw,dose_quantity,dose_unit,frequency_per_day,time_slots,notes)
+select id,1,status::text||(end_date-(now() at time zone 'Asia/Ho_Chi_Minh')::date),1,'viên',2,array['08:00','20:00']::time[],'GHI-CHU-RIENG' from rx;
+set local role service_role;
+select is(public.view_shared_profile(current_setting('test.t2'),'h1')->'profile'->'medications',jsonb_build_array(jsonb_build_object('drug_name','ACTIVE2','dose_quantity',1,'dose_unit','viên','dosage_per_time',null,'time_slots',array['08:00','20:00'],'end_date',(now() at time zone 'Asia/Ho_Chi_Minh')::date+2)),'medications: only the ones in use, without notes or doctor');
+reset role;
+select is((select view_count from public.profile_share_links where id=(current_setting('test.l2')::jsonb->>'id')::uuid),1,'medications: the view is counted once');
 
 update public.profile_share_links set expires_at=clock_timestamp() where id=(current_setting('test.l3')::jsonb->>'id')::uuid;
 set local role authenticated;
@@ -152,7 +163,7 @@ select is(public.view_shared_profile(current_setting('test.t2'),'h2'),'{"status"
 select is(public.view_shared_profile(repeat('0',64),E' h2\n'),'{"status":"RATE_LIMITED"}'::jsonb,'rate_limit: padding the ip hash does not escape');
 reset role;
 select is((select count(*)::text from public.audit_logs),current_setting('test.logs'),'rate_limit: refused tries add no audit row');
-select is((select view_count from public.profile_share_links where id=(current_setting('test.l2')::jsonb->>'id')::uuid),1,'rate_limit: refused tries do not count as views');
+select is((select view_count from public.profile_share_links where id=(current_setting('test.l2')::jsonb->>'id')::uuid),2,'rate_limit: refused tries do not count as views');
 set local role service_role;
 select is((select count(*)::int from generate_series(1,11) where public.view_shared_profile(current_setting('test.t2'),'h3')->>'status'='OK'),11,'rate_limit: h3 is free and successful views are not counted');
 reset role;

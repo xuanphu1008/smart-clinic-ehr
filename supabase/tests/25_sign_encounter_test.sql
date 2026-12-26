@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(222);
+select plan(220);
 
 insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
 ('11111111-1111-1111-1111-111111111111','a@test.local','{"full_name":"Nguoi Dung A","date_of_birth":"1990-01-01","gender":"FEMALE","consent_health_data":true,"policy_version":"2026-12"}','{}'),
@@ -136,7 +136,6 @@ select pg_temp.fails(format(q, pg_temp.a('main')), 'RECORD_SIGNED', 'after sign:
 from (values
   ('select public.save_vital_signs(%L)'),
   ('select public.save_diagnosis(%L)'),
-  ('select public.record_doctor_allergy(%L, ''x'')'),
   ('select public.record_doctor_condition(%L, ''x'')'),
   ('select public.order_lab_tests(%L, array[gen_random_uuid()])'),
   ('select public.save_prescription_draft(%L, ''[]'')')

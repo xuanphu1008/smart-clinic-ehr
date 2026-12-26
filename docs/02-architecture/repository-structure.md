@@ -13,7 +13,7 @@ smart-clinic-ehr/
 │   └── config/           cấu hình TypeScript, lint dùng chung
 ├── supabase/             bố cục Supabase CLI
 │   ├── migrations/       bảng, ràng buộc, hàm nghiệp vụ (RPC), RLS
-│   ├── functions/        Edge Functions: view-shared-profile; push, cron, webhook ở phase sau
+│   ├── functions/        Edge Functions: view-shared-profile, verify-prescription, _shared/ (mã dùng chung); push, cron, webhook ở phase sau
 │   ├── templates/        mẫu thư của Supabase Auth
 │   ├── tests/            pgTAP cho hàm CSDL và RLS
 │   └── seed.sql          dữ liệu giả lập, chỉ nạp trên máy (hiện có 34 mã ICD-10 tạm)
@@ -72,6 +72,8 @@ Giao diện web theo hệ thống của app (2026-12-25, đã gộp vào `main`)
 Phase 6A (2026-12-25, đã gộp vào `main`): migration `medical_records`, `lab_orders`, `drug_catalog`, `drug_catalog_data`, `locked_staff_guard`, `prescriptions`, `sign_encounter`; `scripts/concurrent-signing.mjs`.
 
 Phase 6B (2026-12-25, đã gộp vào `main` 2026-12-26): trang khám `(doctor)/doctor/encounters/[appointmentId]` và phần hủy ca của bác sĩ bị khóa ở `(admin)/admin/doctors` trong `apps/web`; `packages/shared` thêm `encounters`, `prescriptions`; migration `encounter_gate` (xóa `complete_appointment`); `apps/web/src/lib/keep-on-failure.ts` (bọc action của biểu mẫu: mất kết nối thì báo tại chỗ và giữ chữ đã gõ).
+
+Phase 6C (2026-12-26, nhánh `feat/phase-6c-dau-ra-cho-benh-nhan`): trong `apps/web` có trang kết quả khám, dòng thời gian, `/verify`, route PDF của đơn thuốc; `src/assets/fonts/` là phông nhúng vào PDF (Be Vietnam Pro; DejaVu Sans cho ký tự Be Vietnam Pro không có như μ, →, β; giấy phép để cạnh tệp; khai báo ở `outputFileTracingIncludes`); phần chỉ đọc dùng chung giữa cổng bác sĩ và bệnh nhân chuyển sang `src/components/` (`lab-result`, `medication-list`, `prescription-items`, `vital-signs`, `panel`), `hash-lookup` dùng cho `/share` và `/verify`. `packages/shared` thêm `results` và `visit-text` (câu chữ về liều, chỉ số, sinh hiệu dùng chung cho web, PDF và app). `apps/mobile` thêm `src/health/VisitResultScreen.tsx`.
 
 ## Chưa làm
 Dự án Python (`services/ai`), các Edge Function gửi thông báo đẩy và việc theo lịch, Supabase Realtime và client trong trình duyệt (phase di động).

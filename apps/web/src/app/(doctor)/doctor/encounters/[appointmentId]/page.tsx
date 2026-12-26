@@ -14,6 +14,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
+import { Panel } from "@/components/panel";
 import { StatusBadge } from "@/components/status-badge";
 import { requireRole } from "@/lib/auth";
 import { ageLabel, formatDate, formatTime } from "@/lib/format";
@@ -24,7 +25,14 @@ import { EncounterStateProvider } from "./encounter-state";
 import { FinishVisit } from "./finish-visit";
 import { LabPanel } from "./lab-panel";
 import { PrescriptionForm } from "./prescription-form";
-import { AllergyPanel, ConditionPanel, HistoryPanel, MeasurePanel, MedicationPanel, Panel } from "./summary";
+import {
+  AllergyPanel,
+  ConditionPanel,
+  healthKeyOf,
+  HistoryPanel,
+  MeasurePanel,
+  MedicationPanel,
+} from "./summary";
 import { VitalsForm } from "./vitals-form";
 
 export const metadata: Metadata = {
@@ -156,7 +164,7 @@ async function EncounterPage({ params }: Pick<Props, "params">) {
           <PrescriptionForm
             appointmentId={appointment.id}
             initial={encounter.prescription?.items ?? []}
-            healthKey={[...summary.health.allergies, ...summary.health.conditions].map(({ id }) => id).join(",")}
+            healthKey={healthKeyOf(summary.health)}
           />
         </Panel>
         <Panel title="Kết thúc ca khám">

@@ -72,9 +72,10 @@ Ký là đường duy nhất để hoàn tất ca. Hàm `sign_encounter(appointm
 
 Sau khi ký, mọi dữ liệu của phiên bị khóa sửa. Bệnh án không sửa được (giới hạn phạm vi, SRS mục 9). Trong 24 giờ sau ký, bác sĩ của ca:
 - hủy đơn kèm lý do (`cancel_prescription`), hoặc thay bằng đơn mới trong một giao dịch (`replace_prescription`, `replaces_prescription_id`); các lượt nhắc uống chưa tới của đơn cũ chuyển hủy;
-- kê đơn mới khi ca không còn đơn hiệu lực, dù đơn cũ đã hủy hay do quên kê (`prescribe_after_signing`); có đơn đã hủy thì đơn mới trỏ về đơn hủy gần nhất.
+- kê đơn mới khi ca không còn đơn hiệu lực, dù đơn cũ đã hủy hay do quên kê (`prescribe_after_signing`); có đơn đã hủy thì đơn mới trỏ về đơn hủy gần nhất;
+- ghi thêm dị ứng vào hồ sơ (`record_doctor_allergy`, chốt 2026-12-26), để lần kiểm tra an toàn của đơn mới biết phản ứng vừa xảy ra. Bệnh nền thì không.
 
-Thay đơn và kê đơn sau ký kiểm tra an toàn như khi ký. Trong 24 giờ đó trang của ca vẫn hiện dị ứng, bệnh nền và thuốc đang dùng ở dạng chỉ xem, nên mỗi lần mở ghi thêm một dòng `READ`; quá hạn thì không đọc nữa.
+Thay đơn và kê đơn sau ký kiểm tra an toàn như khi ký. Trong 24 giờ đó trang của ca vẫn hiện dị ứng (thêm và xóa mục mình ghi được), bệnh nền và thuốc đang dùng (chỉ xem), nên mỗi lần mở ghi thêm một dòng `READ`; quá hạn thì không đọc nữa.
 
 ### Kết thúc ca khi chưa ký
 - Bệnh nhân bỏ về khi đang khám hoặc chờ xét nghiệm: bác sĩ của ca chuyển lịch sang `CANCELLED` bằng `cancel_appointment`, bắt buộc có lý do. Bệnh án giữ ở dạng nháp, không sửa được nữa; chỉ định đang chờ bị hủy theo.
@@ -83,11 +84,14 @@ Thay đơn và kê đơn sau ký kiểm tra an toàn như khi ký. Trong 24 gi�
 
 ## 8. Xuất phiếu khám và đơn thuốc (FR-03.5)
 - Tạo PDF ở tầng ứng dụng (route máy chủ của Next.js) từ dữ liệu đã ký, khi người có quyền yêu cầu; không lưu file PDF (tránh bản sao lệch dữ liệu). Mỗi lần xuất ghi `audit_logs` (`EXPORT`).
-- Nội dung: thông tin phòng khám, họ tên và năm sinh bệnh nhân, chẩn đoán, danh sách thuốc và cách dùng, lời dặn, ngày tái khám, bác sĩ, thời điểm ký, mã QR. QR chứa mã đơn và mã xác thực ngẫu nhiên (chỉ lưu bản băm); trang tra cứu công khai chỉ hiện tình trạng đơn (hợp lệ, đã hủy, hết hạn), ngày kê, tên bác sĩ, danh sách thuốc, chữ cái đầu họ tên và năm sinh; mỗi lần tra cứu ghi `audit_logs`.
+- Nội dung: thông tin phòng khám, họ tên và năm sinh bệnh nhân, chẩn đoán, danh sách thuốc và cách dùng, lời dặn, ngày tái khám, bác sĩ, thời điểm ký, mã QR. QR chứa mã đơn và mã xác thực ngẫu nhiên (lưu mã gốc, mỗi đơn một mã cố định, để in lại đơn vẫn ra cùng mã QR; quyết định 2026-12-26); trang tra cứu công khai chỉ hiện tình trạng đơn (hợp lệ, đã hủy, hết hạn), ngày kê, tên bác sĩ, danh sách thuốc, chữ cái đầu họ tên và năm sinh; mỗi lần tra cứu ghi `audit_logs`.
 - Ghi rõ trên phiếu: không có chữ ký số CA (SRS mục 9).
 
 ## 9. Bệnh nhân xem kết quả
 Bệnh án, đơn thuốc và kết quả xét nghiệm hiện trên dòng thời gian của hồ sơ sau khi bác sĩ ký phiên khám.
+- Web: `/patient/profiles/<hồ sơ>/history` (thuốc đang dùng, các lần khám) và `/patient/appointments/<lịch hẹn>/result` (chi tiết), vào được từ phiếu khám đã hoàn tất. App: tab Sức khỏe và màn kết quả khám, có mã QR; tệp PDF mở trên web.
+- Bệnh nhân thấy cả đơn đã hủy và xét nghiệm đã hủy kèm lý do, nên các biểu mẫu của bác sĩ nhắc "Người bệnh xem được lý do này". Không trả kết quả kiểm tra an toàn thuốc và lý do vẫn kê (quyết định 2026-12-26).
+- Mỗi lần mở trang kết quả ghi một dòng nhật ký đọc; trang không tự tải lại.
 
 ## 10. Kiểm thử bắt buộc
 - pgTAP: chỉ bác sĩ của lịch hẹn ghi được bệnh án; bệnh án đã ký không sửa được; ký thiếu chẩn đoán chính bị từ chối; mã ICD-10 không được làm bệnh chính bị từ chối; sinh hiệu ngoài ngưỡng bị từ chối.
@@ -106,7 +110,7 @@ Bệnh án, đơn thuốc và kết quả xét nghiệm hiện trên dòng thờ
 | 5 | Ký khi còn chỉ định chờ | Không; bác sĩ nhập kết quả hoặc hủy chỉ định (`CANCELLED`, lý do bắt buộc) khi bệnh nhân không thực hiện tại phòng khám |
 | 6 | Bệnh nhân thấy kết quả | Sau khi bác sĩ ký phiên khám |
 | 7 | Sửa sau khi ký | Bệnh án không sửa; đơn thuốc hủy và kê thay thế trong 24 giờ; ca không còn đơn hiệu lực thì kê được đơn mới cũng trong 24 giờ (bổ sung 2026-12-25) |
-| 8 | QR trên phiếu | Mã đơn + mã xác thực (lưu băm); trang tra cứu chỉ hiện thông tin tối thiểu, ghi nhật ký |
+| 8 | QR trên phiếu | Mã đơn + mã xác thực (lưu mã gốc, đổi 2026-12-26); trang tra cứu chỉ hiện thông tin tối thiểu, ghi nhật ký |
 | 9 | Liều dùng | `dose_quantity` + `dose_unit`; giữ `dosage_per_time` cho đơn OCR |
 | 10 | Khung giờ gợi ý | Theo số lần mỗi ngày (mục 6), sửa được |
 | 11 | Ngưỡng hợp lệ sinh hiệu | Như mục 3; không trường nào bắt buộc |
