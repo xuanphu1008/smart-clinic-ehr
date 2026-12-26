@@ -1,7 +1,7 @@
 # Kế hoạch: Phase 6C, đầu ra cho bệnh nhân
 
 - **Ngày**: 2026-12-26
-- **Trạng thái**: đã duyệt (2026-12-26), xong Bước C1 đến C5 (2026-12-26); còn Duyệt 4 (người dùng đi thử rồi gộp)
+- **Trạng thái**: đã duyệt (2026-12-26), xong Bước C1 đến C5, Duyệt 4 đạt, đã gộp vào `main` (2026-12-26)
 - **Liên quan**: FR-01.3, FR-03.5; luồng 1 (UC-07, UC-08), luồng 3 mục 8 đến 10; `database-design.md` mục 3.8, 3.9, 3.14; ADR-0002, 0005, 0006; mục 28, 35, 36 của `docs/90-decisions-pending.md`
 
 ## Context
@@ -98,7 +98,7 @@ Làm trên nhánh `feat/phase-6c-dau-ra-cho-benh-nhan`. Mỗi bước viết ki�
 - `HealthScreen.tsx`: thay "Tính năng đang được xây dựng" bằng thuốc đang dùng và các ca khám; vẫn chỉ tải khi tab đang hiện. Màn hình mới `src/health/VisitResultScreen.tsx` có QR, nút mở tệp xét nghiệm bằng trình duyệt và liên kết sang web để lấy PDF. `TicketScreen.tsx` thêm nút "Xem kết quả khám".
 - Kiểm: `npm test -w @smart-clinic/mobile`, `expo-doctor`, chạy trên máy ảo ở chế độ sáng, tối và cỡ chữ lớn.
 
-**C5. Kiểm cuối và tài liệu** (xong 2026-12-26, trừ Duyệt 4). Đêm 26/12 người dùng giao toàn quyền điều phối nên Duyệt 1 đến 3 do Claude tự kiểm; danh sách quyết định ở `../04-progress/PROGRESS.md`
+**C5. Kiểm cuối và tài liệu** (xong 2026-12-26). Đêm 26/12 người dùng giao toàn quyền điều phối nên Duyệt 1 đến 3 do Claude tự kiểm; danh sách quyết định ở `../04-progress/PROGRESS.md`
 - Chạy toàn bộ kiểm tra từ CSDL sạch. Cập nhật SRS 2.6, luồng 1 và 3, `database-design.md`, `docs/06-compliance/`, `docs/05-testing/README.md`, `CLAUDE.md`, mục 28, 35, 36.
 - Ghi cho phần deploy: thêm biến `SITE_URL` và function `verify-prescription`.
 - Rà soát toàn nhánh bằng Opus. **Duyệt 4:** bạn xem kết quả, đi thử một ca, rồi mới gộp vào `main`.
