@@ -40,7 +40,11 @@ export default function Page() {
           </li>
           <li>
             Dữ liệu sức khỏe bạn tự khai: nhóm máu, chiều cao, cân nặng, dị ứng,
-            bệnh nền.
+            bệnh nền, ghi chú triệu chứng khi đặt lịch.
+          </li>
+          <li>
+            Lịch uống thuốc theo đơn và các lần bạn ghi đã uống hoặc bỏ qua trong
+            ứng dụng.
           </li>
           <li>
             Dữ liệu bác sĩ ghi khi khám: triệu chứng, sinh hiệu, chẩn đoán, lời
@@ -52,8 +56,9 @@ export default function Page() {
       </Section>
       <Section title="2. Mục đích">
         <p>
-          Dữ liệu dùng để đặt khám, quản lý hồ sơ sức khỏe và nhắc thuốc. Chức
-          năng nhắc thuốc đang được xây dựng, chưa hoạt động.
+          Dữ liệu dùng để đặt khám, quản lý hồ sơ sức khỏe và nhắc uống thuốc.
+          Nhắc uống thuốc chỉ chạy trên máy mà bạn tự bật. Thông báo hiện giờ
+          uống, tên gọi của người bệnh và số thuốc, không hiện tên thuốc.
         </p>
       </Section>
       <Section title="3. Ai xem được">
@@ -73,7 +78,8 @@ export default function Page() {
           <li>
             Bác sĩ có lịch khám với hồ sơ xem được tên và dữ liệu sức khỏe của
             hồ sơ đó, từ khi lịch được xác nhận đến 24 giờ sau khi khám xong. Bác
-            sĩ khám luôn xem lại được bệnh án và đơn thuốc do mình ký.
+            sĩ khám luôn xem lại được bệnh án và đơn thuốc do mình ký. Dữ liệu
+            này gồm tỷ lệ uống thuốc trong 30 ngày gần nhất.
           </li>
           <li>
             Lễ tân và quản trị viên không xem dữ liệu sức khỏe. Họ xem được thông
@@ -106,7 +112,10 @@ export default function Page() {
       </Section>
       <Section title="5. Nhật ký">
         <p>
-          Mọi lần đọc và thay đổi dữ liệu sức khỏe qua hệ thống đều được ghi lại.
+          Mọi lần đọc và thay đổi dữ liệu sức khỏe qua hệ thống đều được ghi lại,
+          gồm cả từng lần mở tệp xét nghiệm từ hệ thống. Riêng ghi chú triệu chứng bạn nhập
+          khi đặt lịch hiện trong danh sách khám của bác sĩ, hệ thống không ghi
+          từng lần xem ghi chú này.
           Khi có người mở liên kết chia sẻ hoặc quét mã QR trên đơn thuốc, hệ
           thống lưu thời điểm và một mã băm của địa chỉ mạng, không lưu địa chỉ
           gốc.

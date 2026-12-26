@@ -110,13 +110,16 @@ async function submitException(
 }
 
 export async function addExceptionAction(
-  _previous: ExceptionFormState,
+  previous: ExceptionFormState,
   formData: FormData,
 ): Promise<ExceptionFormState> {
   await requireRole("admin");
   const doctorId = String(formData.get("doctorId") ?? "");
-  const cancelConfirmed = formData.get("cancelConfirmed") === "true";
-  return submitException(doctorId, readExceptionValues(formData), cancelConfirmed);
+  const values = readExceptionValues(formData);
+  const { exceptionDate, startTime, endTime } = previous.values;
+  const unchanged = values.exceptionDate === exceptionDate && values.startTime === startTime && values.endTime === endTime;
+  const cancelConfirmed = formData.get("cancelConfirmed") === "true" && previous.needsConfirm && unchanged;
+  return submitException(doctorId, values, cancelConfirmed);
 }
 
 export async function deleteExceptionAction(_previous: DeleteState, formData: FormData): Promise<DeleteState> {

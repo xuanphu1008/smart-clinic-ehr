@@ -24,7 +24,7 @@ import { useProfiles } from '../profiles/ProfilesProvider';
 import { ProfileSwitcher } from '../profiles/ProfileSwitcher';
 import { fonts, radius, space, text } from '../theme';
 import { themed, useColors } from '../themed';
-import { WebLink } from '../ui/buttons';
+import { SecondaryButton, WebLink } from '../ui/buttons';
 import { Screen, Section } from '../ui/Card';
 import { LoadError } from '../ui/EmptyState';
 import { Icon } from '../ui/Icon';
@@ -136,6 +136,9 @@ function Timeline({ profile }: { profile: ProfileSummary }) {
             <ListRow title="Không có đơn nào còn hiệu lực" />
           )}
         </List>
+        {data.current_medications.length || data.visits.length ? (
+          <SecondaryButton icon="bell" label="Lịch uống và nhắc giờ" onPress={() => navigate('Medications', { profileId: profile.id })} />
+        ) : null}
       </Section>
       <Section title="Kết quả khám">
         {data.visits.length ? (

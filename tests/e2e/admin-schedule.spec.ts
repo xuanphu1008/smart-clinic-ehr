@@ -197,8 +197,20 @@ test('thêm ngày nghỉ đụng lịch đã đặt phải xác nhận mới h�
   await field(page, 'Lý do', true).fill('Nghỉ phép đột xuất');
   await page.getByRole('button', { name: 'Thêm ngày nghỉ' }).click();
   await expect(page.getByText(EXCEPTION_CONFLICT, { exact: true })).toBeVisible();
+  await expect(page.getByText('Hệ thống chưa gửi thông báo cho bệnh nhân')).toBeVisible();
 
-  await page.getByRole('button', { name: 'Xác nhận hủy các lịch đã đặt và lưu ngày nghỉ' }).click();
+  const otherDate = new Date(Date.parse(appointmentDate) + 7 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const otherCode = insertConfirmedAppointment(doctorId, otherDate, '08:00', '08:30');
+  const confirm = page.getByRole('button', { name: 'Xác nhận hủy các lịch đã đặt và lưu ngày nghỉ' });
+  await field(page, 'Ngày', true).fill(otherDate);
+  await confirm.click();
+  await expect(field(page, 'Ngày', true)).toBeEnabled();
+  expect(readDatabase(`select status from public.appointments where booking_code = '${otherCode}'`)[0].status).toBe('CONFIRMED');
+  await field(page, 'Ngày', true).fill(appointmentDate);
+  await confirm.click();
+  await expect(field(page, 'Ngày', true)).toBeEnabled();
+  expect(readDatabase(`select status from public.appointments where booking_code = '${bookingCode}'`)[0].status).toBe('CONFIRMED');
+  await confirm.click();
   await expect(page.getByText(appointmentDate.split('-').reverse().join('/'))).toBeVisible();
 
   const cancelled = readDatabase(

@@ -6,7 +6,7 @@ import {
   LAB_STATUS_LABELS,
   type LabOrder,
   metricReference,
-  signLabFileUrl,
+  openLabFile,
   type VisitResult,
   vitalSignRows,
 } from '@smart-clinic/shared';
@@ -176,11 +176,11 @@ function LabCard({ order }: { order: LabOrder }) {
   const [opening, setOpening] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  async function open(path: string) {
+  async function open() {
     setOpening(true);
     setFailed(false);
     try {
-      const url = await signLabFileUrl(supabase, path);
+      const url = await openLabFile(supabase, order.id);
       if (!url) throw new Error('LAB_FILE_UNAVAILABLE');
       await Linking.openURL(url);
     } catch (error) {
@@ -220,7 +220,7 @@ function LabCard({ order }: { order: LabOrder }) {
           label={opening ? 'Đang mở' : 'Mở tệp kết quả'}
           accessibilityLabel={`Mở tệp kết quả ${order.test_name}`}
           disabled={opening}
-          onPress={() => open(order.attachment_path!)}
+          onPress={open}
         />
       ) : null}
       {failed ? (

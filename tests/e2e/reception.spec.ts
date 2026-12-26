@@ -160,6 +160,8 @@ test('dat ho cho ho so san co', async ({ page }) => {
   await page.goto('/reception/book');
   await field(page, 'Họ tên hoặc số điện thoại').fill(profileName);
   await page.getByRole('button', { name: 'Tìm' }).click();
+  await expect(page.getByRole('link', { name: profileName, exact: false })).toBeVisible();
+  await expect(page).toHaveURL('/reception/book');
   await page.getByRole('link', { name: profileName, exact: false }).click();
   await expect(page).toHaveURL(`/reception/book?profile=${profileId}`);
 
@@ -210,4 +212,31 @@ test('benh nhan khong vao duoc cong le tan', async ({ page }) => {
   await login(page, patient, '/patient');
   await page.goto('/reception');
   await expect(page).toHaveURL('/patient');
+});
+
+test('tim ho so co ky tu dac biet khong hong va khong khop tat ca', async ({ page }) => {
+  const name = `Le Thi (Ba), "Hai" ${randomCode()}`;
+  insertExistingProfile(name, '0911111112');
+  await login(page, await staff('receptionist'), '/reception');
+  await page.goto('/reception/book');
+  for (const [query, found] of [[name, true], ['%', false], ['_', false], ['*', false], ['a\\,phone.ilike.*', false]] as const) {
+    await field(page, 'Họ tên hoặc số điện thoại').fill(query);
+    await page.getByRole('button', { name: 'Tìm' }).click();
+    if (found) await expect(page.getByRole('link', { name })).toBeVisible();
+    else await expect(page.getByText('Không tìm thấy hồ sơ nào.')).toBeVisible();
+  }
+});
+
+test('nguoi da check-in tu hom truoc van hien de huy', async ({ page }) => {
+  const patient = await createPatient();
+  const { doctorId } = createTestDoctor();
+  const bookingCode = insertTodayAppointment(selfProfileId(patient.id), doctorId, 'CHECKED_IN');
+  writeDatabase(`update public.appointments set appointment_date = appointment_date - 1 where booking_code = '${bookingCode}'`);
+
+  await login(page, await staff('receptionist'), '/reception');
+  const leftovers = page.getByRole('region', { name: 'Đã check-in từ ngày trước, chưa khám' });
+  await leftovers.getByRole('listitem').filter({ hasText: bookingCode }).getByRole('button', { name: 'Hủy' }).click();
+  await field(page, 'Lý do hủy').fill('Khong kham hom qua');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Hủy' }).click();
+  await expect(leftovers.getByText(bookingCode)).toHaveCount(0);
 });

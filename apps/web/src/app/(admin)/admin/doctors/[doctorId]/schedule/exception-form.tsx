@@ -128,7 +128,8 @@ function AddExceptionFields({ doctorId }: { doctorId: string }) {
         {state.needsConfirm && (
           <div role="alert" className="flex flex-col gap-2 rounded-lg border border-destructive bg-destructive-soft p-4">
             <p className="text-sm">
-              Các lịch hẹn đã xác nhận rơi vào khoảng nghỉ này sẽ chuyển sang hủy và bệnh nhân sẽ nhận được thông báo.
+              Các lịch hẹn đã xác nhận rơi vào khoảng nghỉ này sẽ chuyển sang hủy. Hệ
+              thống chưa gửi thông báo cho bệnh nhân, phòng khám cần tự báo cho họ.
             </p>
             <Button
               type="submit"

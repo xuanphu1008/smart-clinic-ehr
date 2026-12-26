@@ -415,7 +415,9 @@ export async function cancelLabOrder(client: Client, orderId: string, reason: st
   if (error) throw error;
 }
 
-export async function signLabFileUrl(client: Client, path: string): Promise<string | null> {
-  const { data } = await client.storage.from('medical-files').createSignedUrl(path, 15 * 60);
+export async function openLabFile(client: Client, orderId: string): Promise<string | null> {
+  const { data: path } = await client.rpc('open_lab_file', { p_order_id: orderId });
+  if (!path) return null;
+  const { data } = await client.storage.from('medical-files').createSignedUrl(path, 60);
   return data?.signedUrl ?? null;
 }

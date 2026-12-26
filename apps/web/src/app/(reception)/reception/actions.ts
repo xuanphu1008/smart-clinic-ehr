@@ -12,7 +12,7 @@ import { revalidatePath } from "next/cache";
 import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 
-export type CheckInResult = { profileFullName: string; doctorFullName: string; queueNumber: number | null };
+export type CheckInResult = { profileFullName?: string; doctorFullName?: string; queueNumber: number | null };
 export type CheckInState = { message: string; result: CheckInResult | null };
 
 export async function checkInAction(_previous: CheckInState, formData: FormData): Promise<CheckInState> {
@@ -21,24 +21,24 @@ export async function checkInAction(_previous: CheckInState, formData: FormData)
   if (!code) return { message: "Vui lòng nhập mã phiếu khám.", result: null };
 
   const supabase = await createClient();
+  let transition: Awaited<ReturnType<typeof checkIn>>;
   try {
-    const transition = await checkIn(supabase, code);
-    const list = await fetchReceptionAppointments(supabase, todayInVietnam());
-    const match = list.find((appointment) => appointment.id === transition.id);
-    revalidatePath("/reception");
-    return {
-      message: "",
-      result: match
-        ? {
-            profileFullName: match.profileFullName,
-            doctorFullName: match.doctorFullName,
-            queueNumber: transition.queueNumber,
-          }
-        : null,
-    };
+    transition = await checkIn(supabase, code);
   } catch (error) {
     return { message: errorMessage(error), result: null };
   }
+
+  revalidatePath("/reception");
+  const list = await fetchReceptionAppointments(supabase, todayInVietnam()).catch(() => []);
+  const match = list.find((appointment) => appointment.id === transition.id);
+  return {
+    message: "",
+    result: {
+      profileFullName: match?.profileFullName,
+      doctorFullName: match?.doctorFullName,
+      queueNumber: transition.queueNumber,
+    },
+  };
 }
 
 export type ActionState = { message: string };

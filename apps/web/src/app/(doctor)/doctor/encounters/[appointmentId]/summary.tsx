@@ -1,4 +1,6 @@
 import {
+  type Adherence,
+  adherenceSummary,
   BLOOD_TYPE_LABELS,
   formatDecimal,
   type PatientSummary,
@@ -139,7 +141,13 @@ export function ConditionPanel({
   );
 }
 
-export function MedicationPanel({ medications }: { medications: PatientSummary["current_medications"] }) {
+export function MedicationPanel({
+  medications,
+  adherence,
+}: {
+  medications: PatientSummary["current_medications"];
+  adherence?: Adherence;
+}) {
   return (
     <Panel title="Thuốc đang dùng">
       <h2 className="text-xl font-semibold">Thuốc đang dùng</h2>
@@ -147,6 +155,13 @@ export function MedicationPanel({ medications }: { medications: PatientSummary["
         <p>Không có đơn nào còn hiệu lực trong hệ thống.</p>
       ) : (
         <MedicationList medications={medications} />
+      )}
+      {adherence && (
+        <div>
+          <h3 className="font-semibold">Uống thuốc 30 ngày qua</h3>
+          <p>{adherenceSummary(adherence)}</p>
+          <p className="text-sm text-muted-foreground">Người bệnh tự ghi trong ứng dụng.</p>
+        </div>
       )}
     </Panel>
   );

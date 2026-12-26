@@ -1,8 +1,8 @@
 export type LockAfter = 0 | 60 | 300;
 
-export type Preferences = { lock: boolean; lockAfter: LockAfter; hide: boolean; remindDay: boolean; remindHours: boolean };
+export type Preferences = { lock: boolean; lockAfter: LockAfter; hide: boolean; remindDay: boolean; remindHours: boolean; remindDoses: string[] };
 
-export const DEFAULTS: Preferences = { lock: false, lockAfter: 60, hide: false, remindDay: false, remindHours: false };
+export const DEFAULTS: Preferences = { lock: false, lockAfter: 60, hide: false, remindDay: false, remindHours: false, remindDoses: [] };
 
 const LOCK_AFTER: unknown[] = [0, 60, 300];
 
@@ -23,6 +23,7 @@ export function parsePreferences(raw: string | null): Preferences {
     hide: flag('hide'),
     remindDay: flag('remindDay'),
     remindHours: flag('remindHours'),
+    remindDoses: Array.isArray(saved.remindDoses) ? saved.remindDoses.filter((id) => typeof id === 'string') : DEFAULTS.remindDoses,
   };
 }
 

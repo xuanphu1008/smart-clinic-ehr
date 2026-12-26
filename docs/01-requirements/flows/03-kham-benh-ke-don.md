@@ -1,7 +1,7 @@
 # Luồng 3: Phiên khám, sinh hiệu, chẩn đoán ICD-10, chỉ định và kê đơn (FR-03, AI-04 phần A)
 
 - **Ngày**: 2026-12-12
-- **Trạng thái**: **đã chốt** (người dùng duyệt 2026-12-12, theo mặc định cả 12 câu, kèm 2 ghi chú); cập nhật 2026-12-25 theo kế hoạch Phase 6 và mục 24, 31, 32 của `../../90-decisions-pending.md`. Mục 8 và 9 chưa xây (Phase 6C)
+- **Trạng thái**: **đã chốt** (người dùng duyệt 2026-12-12, theo mặc định cả 12 câu, kèm 2 ghi chú); cập nhật 2026-12-25 theo kế hoạch Phase 6 và mục 24, 31, 32 của `../../90-decisions-pending.md`. Mục 8 và 9 xây ở Phase 6C (2026-12-26)
 - **Căn cứ**: SRS 1.6 (FR-03.1 đến FR-03.5, AI-04 phần A, mục 5, mục 7), ADR-0002, luồng 1 và 2 đã chốt
 - **Ngoài phạm vi luồng này**: OCR và các tính năng AI (luồng AI), chi tiết sinh và gửi nhắc uống thuốc (luồng 4)
 - **Tiêu chí SRS**: bác sĩ hoàn tất một ca từ lúc gọi số đến khi ký đơn; bệnh án, kết quả xét nghiệm, đơn thuốc tự vào hồ sơ sức khỏe điện tử của bệnh nhân.

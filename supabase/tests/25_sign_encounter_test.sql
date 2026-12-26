@@ -51,8 +51,6 @@ create function pg_temp.rx(k text, p_days int, variadic p text[]) returns void l
   'select public.save_prescription_draft(pg_temp.a(k), pg_temp.items(p_days, variadic p))';
 create function pg_temp.rxid(k text, p_status text default 'ACTIVE') returns uuid language sql as
   'select p.id from public.prescriptions p join public.medical_records m on m.id = p.medical_record_id where m.appointment_id = pg_temp.a(k) and p.status::text = p_status';
-create function pg_temp.passed() returns int language sql as
-  'select count(*)::int from unnest(array[''00:00'',''12:00'',''23:59'']::time[]) t where (((now() at time zone ''Asia/Ho_Chi_Minh'')::date + t) at time zone ''Asia/Ho_Chi_Minh'') <= now()';
 create function pg_temp.snap() returns text language sql as
   'select md5(concat(
     (select string_agg(t::text, '''' order by t.id) from public.medical_records t),
@@ -122,11 +120,11 @@ select is((current_setting('test.res')::jsonb->>'signed_at')::timestamptz,now(),
 select is((select status::text || (completed_at = now())::text from public.appointments where id=pg_temp.a('main')),'COMPLETEDtrue','sign: appointment completed');
 select is((select signed_at from public.medical_records where appointment_id=pg_temp.a('main')),now(),'sign: record signed');
 select is((select concat_ws(';', status, signed_at = now(), start_date = (now() at time zone 'Asia/Ho_Chi_Minh')::date, end_date - start_date, max_warning_severity, override_warning_reason, safety_check_result->>'max_severity', jsonb_array_length(safety_check_result->'warnings')) from public.prescriptions where id=pg_temp.rxid('main')),
-  'ACTIVE;t;t;2;HIGH;SECRET-OVERRIDE;HIGH;1','sign: prescription issued with snapshot');
-select is((select count(*)::int from public.medication_logs where profile_id=pg_temp.profile('main') and status='PENDING'), 2 * (9 - pg_temp.passed()), 'logs: every future slot of 2 items x 3 days x 3 slots');
+  'ACTIVE;t;t;3;HIGH;SECRET-OVERRIDE;HIGH;1','sign: prescription issued with snapshot');
+select is((select count(*)::int from public.medication_logs where profile_id=pg_temp.profile('main') and status='PENDING'), 18, 'logs: 2 items x 3 days x 3 slots, passed slots moved to the end');
 select is((select count(*)::int from public.medication_logs where scheduled_at <= now()),0,'logs: nothing in the past');
 select is((select count(*)::int from public.medication_logs where (scheduled_at at time zone 'Asia/Ho_Chi_Minh')::time not in ('00:00','12:00','23:59')),0,'logs: Vietnam slot times');
-select is((select max((scheduled_at at time zone 'Asia/Ho_Chi_Minh')::date) - (now() at time zone 'Asia/Ho_Chi_Minh')::date from public.medication_logs),2,'logs: last day');
+select is((select max((scheduled_at at time zone 'Asia/Ho_Chi_Minh')::date) - (now() at time zone 'Asia/Ho_Chi_Minh')::date from public.medication_logs),3,'logs: last day');
 select is((select count(*)::int from public.notification_outbox where profile_id=pg_temp.profile('main') and payload->>'status'='COMPLETED'),1,'sign: one completion notification');
 select is((select count(*)::int from public.notification_outbox where kind='PRESCRIPTION_CHANGED'),0,'sign: no prescription notification');
 select is((select string_agg(entity, ',' order by entity) from public.audit_logs where action='SIGN' and profile_id=pg_temp.profile('main')),'medical_records,prescriptions','sign: audit');
@@ -214,8 +212,8 @@ select is(current_setting('test.res')::jsonb->>'max_severity',null,'replace: old
 select is((select status::text || cancelled_reason from public.prescriptions where id=current_setting('test.old')::uuid),'CANCELLEDSECRET-REASON','replace: old cancelled');
 select is((select status::text || (replaces_prescription_id = current_setting('test.old')::uuid)::text || (prescription_code <> (select prescription_code from public.prescriptions where id=current_setting('test.old')::uuid))::text from public.prescriptions where id=current_setting('test.new')::uuid),'ACTIVEtruetrue','replace: new issued');
 select is((select jsonb_array_length(safety_check_result->'warnings') from public.prescriptions where id=current_setting('test.new')::uuid),0,'replace: snapshot without the old one');
-select is((select count(*)::int from public.medication_logs l join public.prescription_items i on i.id=l.prescription_item_id where i.prescription_id=current_setting('test.new')::uuid),6 - pg_temp.passed(),'replace: new logs');
-select is((select count(*)::int from public.medication_logs l join public.prescription_items i on i.id=l.prescription_item_id where i.prescription_id=current_setting('test.old')::uuid and l.status='CANCELLED' and l.status_changed_at=now()),9 - pg_temp.passed() - 1,'replace: future pending cancelled');
+select is((select count(*)::int from public.medication_logs l join public.prescription_items i on i.id=l.prescription_item_id where i.prescription_id=current_setting('test.new')::uuid),6,'replace: new logs');
+select is((select count(*)::int from public.medication_logs l join public.prescription_items i on i.id=l.prescription_item_id where i.prescription_id=current_setting('test.old')::uuid and l.status='CANCELLED' and l.status_changed_at=now()),8,'replace: future pending cancelled');
 select is((select string_agg(l.status::text, ',' order by l.status::text) from public.medication_logs l join public.prescription_items i on i.id=l.prescription_item_id where i.prescription_id=current_setting('test.old')::uuid and l.status<>'CANCELLED'),'PENDING,TAKEN','replace: taken and past doses kept');
 select is((select count(*)::int from public.notification_outbox where kind='PRESCRIPTION_CHANGED' and profile_id=pg_temp.profile('rep')),1,'replace: exactly one notification');
 select is((select payload from public.notification_outbox where kind='PRESCRIPTION_CHANGED' and profile_id=pg_temp.profile('rep')),jsonb_build_object('prescription_id', current_setting('test.new'), 'status', 'ACTIVE'),'replace: payload');
@@ -274,7 +272,7 @@ select is((select array_agg(k order by k) from jsonb_object_keys(current_setting
 select is((select array_agg(k order by k) from jsonb_object_keys(current_setting('test.ehr')::jsonb->'health') k),array['allergies','blood_type','bmi','conditions','height_cm','weight_kg'],'ehr: health keys');
 select is((current_setting('test.ehr')::jsonb->'health'->>'bmi')::numeric,22.0,'ehr: bmi');
 select is(current_setting('test.ehr')::jsonb->'health'->'allergies'->0->>'allergen_text','Tom','ehr: allergies');
-select is((select string_agg((m->>'drug_name') || ':' || ((m->>'end_date')::date - (m->>'start_date')::date), ',' order by o) from jsonb_array_elements(current_setting('test.ehr')::jsonb->'current_medications') with ordinality x(m,o)),'Panadol 500 mg:4,Losec 20 mg:0','ehr: active medications with their own end date, draft left out');
+select is((select string_agg((m->>'drug_name') || ':' || ((m->>'end_date')::date - (m->>'start_date')::date), ',' order by o) from jsonb_array_elements(current_setting('test.ehr')::jsonb->'current_medications') with ordinality x(m,o)),'Panadol 500 mg:5,Losec 20 mg:1','ehr: active medications with their own end date, draft left out');
 select is((select array_agg(k order by k) from jsonb_object_keys(current_setting('test.ehr')::jsonb->'current_medications'->0) k),array['doctor_name','dosage_per_time','dose_quantity','dose_unit','drug_name','end_date','meal_relation','source_type','start_date','time_slots'],'ehr: medication keys');
 select is(current_setting('test.ehr')::jsonb->'current_medications'->0->'time_slots','["00:00","12:00","23:59"]'::jsonb,'ehr: HH:MM');
 select is((select string_agg(e->>'diagnosis_text', ',' order by o) from jsonb_array_elements(current_setting('test.ehr')::jsonb->'recent_encounters') with ordinality x(e,o) where o > 2),'Ngay 1,Ngay 2,Ngay 3','ehr: newest five signed');
@@ -422,7 +420,7 @@ select pg_temp.fails(format('select public.prescribe_after_signing(%L, %L)', pg_
 select pg_temp.fails(format('select public.prescribe_after_signing(%L, %L, ''ly do'')', pg_temp.a('rs'), pg_temp.items(2, 'Coumadin', 'Aspirin')), 'SAFETY_WARNINGS_CHANGED', 'late: missing signature');
 select set_config('test.late', public.prescribe_after_signing(pg_temp.a('rs'), pg_temp.items(2, 'Efferalgan'))->>'prescription_id', true);
 select is((select concat_ws('/', status, replaces_prescription_id = current_setting('test.new')::uuid) from public.prescriptions where id = current_setting('test.late')::uuid), 'ACTIVE/t', 'late: follows the last cancelled one');
-select is((select count(*)::int from public.medication_logs l join public.prescription_items i on i.id = l.prescription_item_id where i.prescription_id = current_setting('test.late')::uuid and l.status = 'PENDING'), 6 - pg_temp.passed(), 'late: reminders');
+select is((select count(*)::int from public.medication_logs l join public.prescription_items i on i.id = l.prescription_item_id where i.prescription_id = current_setting('test.late')::uuid and l.status = 'PENDING'), 6, 'late: reminders');
 select is((select count(*)::int from public.notification_outbox where kind = 'PRESCRIPTION_CHANGED' and payload = jsonb_build_object('prescription_id', current_setting('test.late'), 'status', 'ACTIVE')), 1, 'late: one notification');
 select ok(exists (select 1 from public.audit_logs where entity_id = current_setting('test.late') and action = 'SIGN'), 'late: signing is logged');
 select pg_temp.fails(format('select public.prescribe_after_signing(%L, %L)', pg_temp.a('rs'), pg_temp.items(2, 'Efferalgan')), 'PRESCRIPTION_ALREADY_ISSUED', 'late: one issued prescription at a time');

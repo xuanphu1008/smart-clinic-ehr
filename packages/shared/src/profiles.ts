@@ -145,14 +145,15 @@ export async function searchProfilesForReception(
   client: SupabaseClient<Database>,
   query: string,
 ): Promise<ProfileSummary[]> {
-  const term = query.trim();
+  const term = query.replaceAll('*', '').trim();
   if (term.length === 0) return [];
+  const pattern = JSON.stringify(`%${term.replace(/[\\%_]/g, '\\$&')}%`);
 
   const { data, error } = await client
     .from('family_profiles')
     .select(COLUMNS)
     .is('deleted_at', null)
-    .or(`full_name.ilike.%${term}%,phone.ilike.%${term}%`)
+    .or(`full_name.ilike.${pattern},phone.ilike.${pattern}`)
     .order('full_name')
     .limit(20);
   if (error) throw error;

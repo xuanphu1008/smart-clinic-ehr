@@ -63,7 +63,7 @@ async function openVisit(page: Page, account: Parameters<typeof login>[1]) {
 
 const region = (page: Page, name: string) => page.getByRole('region', { name, exact: true }).filter({ visible: true });
 
-test('goi vao kham mo trang kham, di ung nang dung dau, moi lan mo ghi hai dong nhat ky', async ({ page }) => {
+test('goi vao kham mo trang kham, di ung nang dung dau, moi lan mo ghi ba dong nhat ky', async ({ page }) => {
   const { account, patientName, profileId } = await setUp();
   declareAllergies(profileId);
 
@@ -77,10 +77,10 @@ test('goi vao kham mo trang kham, di ung nang dung dau, moi lan mo ghi hai dong 
   await expect(items.first()).toContainText('Kho tho');
   await expect(items.last()).toContainText('Chưa đối chiếu được');
   await expect(region(page, 'Dị ứng').getByRole('button', { name: /Xóa/ })).toHaveCount(0);
-  expect(readsOf(profileId)).toBe(2);
+  expect(readsOf(profileId)).toBe(3);
 
   await page.waitForTimeout(6000);
-  expect(readsOf(profileId)).toBe(2);
+  expect(readsOf(profileId)).toBe(3);
 });
 
 test('chua khai di ung thi noi ro khong co nghia la khong di ung', async ({ page }) => {
@@ -119,7 +119,7 @@ test('sinh hieu: sai nguong thi giu chu da go, luu xong khong tai lai trang, mo 
   expect(recordOf(bookingCode).vital_signs).toEqual({
     pulse: 82, systolic: 120, diastolic: 80, temperature: 37.5, weight_kg: 60, height_cm: 160,
   });
-  expect(readsOf(profileId)).toBe(2);
+  expect(readsOf(profileId)).toBe(3);
 
   await page.reload();
   await expect(field(page, 'Nhiệt độ')).toHaveValue('37,5');

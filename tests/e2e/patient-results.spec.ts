@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { exportPrescription, fetchMedicalTimeline, fetchVisitResult, signLabFileUrl } from '@smart-clinic/shared';
+import { exportPrescription, fetchMedicalTimeline, fetchVisitResult, openLabFile } from '@smart-clinic/shared';
 import jsQR from 'jsqr';
 import { extractImages, extractText, getDocumentProxy } from 'unpdf';
 import { login } from './support/doctor';
@@ -21,7 +21,9 @@ test('ký xong bệnh nhân đọc được kết quả, đơn thuốc và mở 
   expect(document.prescription).toEqual(prescription);
   expect(await exportPrescription(doctor, prescription.id)).toEqual(document);
 
-  const url = await signLabFileUrl(owner, attachment);
+  const files = owner.storage.from('medical-files');
+  expect((await files.createSignedUrl(attachment, 60)).data).toBeNull();
+  const url = await openLabFile(owner, visit!.lab_orders[0]!.id);
   expect(await (await fetch(url!)).text()).toBe('%PDF-1.4 ket qua');
 });
 
@@ -31,7 +33,8 @@ test('người ngoài, lễ tân, quản trị viên không đọc được kế
     const client = await apiClient(account);
     expect(await fetchVisitResult(client, appointmentId)).toBeNull();
     expect(await fetchMedicalTimeline(client, profileId)).toBeNull();
-    expect(await signLabFileUrl(client, attachment)).toBeNull();
+    expect(await openLabFile(client, attachment.split('/')[2]!)).toBeNull();
+    expect((await client.storage.from('medical-files').createSignedUrl(attachment, 60)).data).toBeNull();
   }
 });
 

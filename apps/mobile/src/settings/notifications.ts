@@ -3,24 +3,29 @@ import { Platform } from 'react-native';
 
 import type { Reminder } from './reminders';
 
-const CHANNEL = 'reminders';
+const VISITS = 'reminders';
+const DOSES = 'doses';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
 });
 
-async function ensureChannel() {
+const CHANNELS = { [VISITS]: 'Nhắc lịch khám', [DOSES]: 'Nhắc uống thuốc' };
+
+async function prepare() {
+  await Notifications.setNotificationCategoryAsync(DOSES, [
+    { identifier: 'TAKEN', buttonTitle: 'Đã uống' },
+    { identifier: 'SKIPPED', buttonTitle: 'Bỏ qua' },
+  ]).catch(console.warn);
   if (Platform.OS !== 'android') return;
-  try {
-    await Notifications.setNotificationChannelAsync(CHANNEL, { name: 'Nhắc lịch khám', importance: Notifications.AndroidImportance.HIGH });
-  } catch (error) {
-    console.warn(error);
+  for (const [id, name] of Object.entries(CHANNELS)) {
+    await Notifications.setNotificationChannelAsync(id, { name, importance: Notifications.AndroidImportance.HIGH }).catch(console.warn);
   }
 }
 
 export async function allowReminders() {
   try {
-    await ensureChannel();
+    await prepare();
     if ((await Notifications.getPermissionsAsync()).granted) return true;
     return (await Notifications.requestPermissionsAsync()).granted;
   } catch (error) {
@@ -38,6 +43,27 @@ export async function remindersAllowed() {
   }
 }
 
+export async function exactTimesAllowed() {
+  try {
+    return Platform.OS !== 'android' || (await Notifications.getExactAlarmPermissionsAsync()).granted;
+  } catch (error) {
+    console.warn(error);
+    return true;
+  }
+}
+
+export async function allowExactTimes() {
+  try {
+    const { granted } = await Notifications.requestExactAlarmPermissionsAsync();
+    if (granted) void syncReminders(latest);
+    return granted;
+  } catch (error) {
+    console.warn(error);
+    return false;
+  }
+}
+
+let latest: Reminder[] = [];
 let queue = Promise.resolve();
 
 function enqueue(run: () => Promise<void>) {
@@ -46,19 +72,22 @@ function enqueue(run: () => Promise<void>) {
 }
 
 export function syncReminders(list: Reminder[]) {
+  latest = list;
   return enqueue(async () => {
-    await ensureChannel();
+    await prepare();
     await Notifications.cancelAllScheduledNotificationsAsync();
-    for (const { appointmentId, at, body } of list) {
+    for (const { at, body, ...data } of list) {
+      const dose = 'doseIds' in data;
       await Notifications.scheduleNotificationAsync({
-        content: { title: 'Smart Clinic', body, data: { appointmentId } },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL },
+        content: { title: 'Smart Clinic', body, data, ...(dose && { categoryIdentifier: DOSES }) },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: dose ? DOSES : VISITS },
       });
     }
   });
 }
 
 export function clearReminders() {
+  latest = [];
   return enqueue(async () => {
     Notifications.clearLastNotificationResponse();
     await Notifications.cancelAllScheduledNotificationsAsync();

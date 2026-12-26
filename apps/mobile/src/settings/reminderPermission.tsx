@@ -5,7 +5,7 @@ import { AccessibilityInfo, AppState, Linking } from 'react-native';
 import { SecondaryButton } from '../ui/buttons';
 import { Notice } from '../ui/Notice';
 import { useLock } from './LockProvider';
-import { allowReminders, remindersAllowed } from './notifications';
+import { allowExactTimes, allowReminders, exactTimesAllowed, remindersAllowed } from './notifications';
 
 const BLOCKED = 'Máy đang chặn thông báo của ứng dụng.';
 
@@ -13,6 +13,7 @@ export function useReminderPermission() {
   const { hold } = useLock();
   const [allowed, setAllowed] = useState(true);
   const [refused, setRefused] = useState(false);
+  const [exact, setExact] = useState(true);
 
   useFocusEffect(
     useCallback(() => {
@@ -20,6 +21,7 @@ export function useReminderPermission() {
         const granted = await remindersAllowed();
         setAllowed(granted);
         if (granted) setRefused(false);
+        setExact(await exactTimesAllowed());
       }
       void check();
       const subscription = AppState.addEventListener('change', (state) => {
@@ -42,7 +44,9 @@ export function useReminderPermission() {
     return granted;
   }
 
-  return { allowed, refused, ask, forget };
+  const askExact = async () => setExact(await hold(allowExactTimes));
+
+  return { allowed, refused, exact, ask, askExact, forget };
 }
 
 export function BlockedNotice() {

@@ -44,16 +44,19 @@ export {
   fetchDoctorRecord,
   fetchDoctors,
   fetchExceptions,
+  fetchLeftoverCheckIns,
   fetchMyDoctor,
   fetchReceptionAppointments,
   fetchSchedules,
   fetchSpecialties,
+  fetchStaffAccounts,
   fetchStaffInvitations,
   fetchStuckVisits,
   inviteStaff,
   revokeStaffInvitation,
   saveDoctorSchedule,
   scheduleExceptionSchema,
+  setStaffActive,
   scheduleSchema,
   sendToTesting,
   staffInviteSchema,
@@ -102,7 +105,7 @@ export {
   saveVitalSigns,
   searchIcd10Codes,
   signingBlockers,
-  signLabFileUrl,
+  openLabFile,
   uploadLabFile,
   vitalSignsSchema,
 } from './encounters';
@@ -136,6 +139,15 @@ export {
   suggestedTotal,
 } from './prescriptions';
 export type { DrugMatch, Prescription, PrescriptionItemInput, PrescriptionSafety } from './prescriptions';
+export {
+  adherenceSummary,
+  confirmDoses,
+  doseSummary,
+  fetchAdherence,
+  fetchMedicationDay,
+  fetchReminderSchedule,
+} from './medications';
+export type { Adherence, Dose, DoseAnswer, DoseSlot, MedicationDay } from './medications';
 export { fetchInvitations, fetchMembers, inviteMember, respondInvitation, revokeMember } from './members';
 export type { Invitation, Member } from './members';
 export {

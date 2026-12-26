@@ -3,12 +3,14 @@ import { type Appointment, APPOINTMENT_STATUS_LABELS, DAY_OF_WEEK_LABELS, fetchD
 import { useCallback } from 'react';
 import { Text, View } from 'react-native';
 
+import { useDoses } from '../doses/DosesProvider';
 import { formatTime, givenName, relativeDay, weekdayOf } from '../lib/format';
 import { supabase } from '../lib/supabase';
 import { useLoad } from '../lib/useLoad';
 import type { AppNavigation } from '../nav/Tabs';
 import { toneColors } from '../profiles/personTone';
 import { useProfiles, useReloadOnFocus } from '../profiles/ProfilesProvider';
+import { vietnamClock } from '../settings/reminders';
 import { fonts, radius, space, text } from '../theme';
 import { themed, useColors } from '../themed';
 import { Avatar } from '../ui/Avatar';
@@ -16,6 +18,7 @@ import { PrimaryButton, RoundButton, SecondaryButton } from '../ui/buttons';
 import { Card, Screen, Section } from '../ui/Card';
 import { LoadError } from '../ui/EmptyState';
 import { Icon } from '../ui/Icon';
+import { List, ListRow } from '../ui/List';
 import { PressScale } from '../ui/PressScale';
 import { Skeleton } from '../ui/Skeleton';
 import { nextVisit } from '../visits/visits';
@@ -58,6 +61,7 @@ export function HomeScreen() {
         <Skeleton label="Đang tải lịch khám" height={HERO_HEIGHT} />
       )}
       {visits && !next ? null : <SecondaryButton icon="plus" label="Đặt lịch khám" onPress={book} />}
+      <NextDoses today={today} />
       {visits && profiles && profiles.length > 1 ? (
         <Section title="Cả nhà">
           <View style={styles.grid}>
@@ -79,6 +83,35 @@ export function HomeScreen() {
         </Section>
       ) : null}
     </Screen>
+  );
+}
+
+function NextDoses({ today }: { today: string }) {
+  const colors = useColors();
+  const { profiles } = useProfiles();
+  const { slots } = useDoses();
+  const { navigate } = useNavigation<AppNavigation>();
+  if (!slots?.length || !profiles) return null;
+
+  return (
+    <Section title="Thuốc sắp uống">
+      <List>
+        {slots.slice(0, 3).map(({ profileId, at, doseIds }) => {
+          const { date, time } = vietnamClock(Date.parse(at));
+          const day = relativeDay(date, today) || `${date.slice(8)}/${date.slice(5, 7)}`;
+          return (
+            <ListRow
+              key={`${profileId}${at}`}
+              title={`${time} · ${givenName(profiles.find(({ id }) => id === profileId)?.fullName ?? '')}`}
+              detail={`${Date.parse(at) <= Date.now() ? 'Đến giờ uống' : day} · ${doseIds.length} thuốc`}
+              leading={<Icon name="clock" color={colors.ink} size={22} />}
+              trailing={<Icon name="next" color={colors.muted} />}
+              onPress={() => navigate('Medications', { profileId, date })}
+            />
+          );
+        })}
+      </List>
+    </Section>
   );
 }
 

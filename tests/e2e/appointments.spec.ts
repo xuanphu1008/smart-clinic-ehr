@@ -96,6 +96,20 @@ test('xem danh sách và phiếu khám', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Hủy lịch hẹn' })).toBeVisible();
 });
 
+test('thành viên chỉ xem thấy phiếu khám mà không có nút hủy', async ({ page }) => {
+  const owner = await createPatient();
+  const member = await createPatient();
+  const profileId = selfProfileId(owner.id);
+  const bookingCode = insertFarAppointment(profileId, createTestDoctor().doctorId);
+  writeDatabase(`insert into public.profile_members (profile_id, user_id, status) values ('${profileId}', '${member.id}', 'ACTIVE')`);
+  const [{ id }] = readDatabase(`select id from public.appointments where booking_code = '${bookingCode}'`);
+
+  await login(page, member);
+  await page.goto(`/patient/appointments/${id}`);
+  await expect(page.getByText(bookingCode)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Hủy lịch hẹn' })).toHaveCount(0);
+});
+
 test('hủy lịch còn hơn 2 giờ thì thành công', async ({ page }) => {
   const account = await createPatient();
   const { doctorId } = createTestDoctor();

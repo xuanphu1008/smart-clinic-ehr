@@ -8,7 +8,7 @@ const LOGIN_ERRORS: Partial<Record<string, string>> = {
   invalid_credentials: 'Email hoặc mật khẩu không đúng.',
   email_not_confirmed: 'Email chưa được xác nhận. Vui lòng kiểm tra hộp thư.',
 };
-const LOGIN_UNAVAILABLE = 'Không đăng nhập được lúc này. Vui lòng thử lại sau.';
+export const LOGIN_UNAVAILABLE = 'Không đăng nhập được lúc này. Vui lòng thử lại sau.';
 const SESSION_ENDED = 'Phiên đăng nhập đã hết. Vui lòng đăng nhập lại.';
 export const LOCKED = 'Tài khoản đã bị khóa. Vui lòng liên hệ phòng khám.';
 const NOT_PATIENT = 'Ứng dụng này dành cho bệnh nhân. Nhân viên phòng khám vui lòng dùng trang web.';

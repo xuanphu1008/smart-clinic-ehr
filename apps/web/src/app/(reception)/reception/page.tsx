@@ -1,4 +1,4 @@
-import { fetchDoctors, fetchReceptionAppointments, todayInVietnam, type ReceptionAppointment } from "@smart-clinic/shared";
+import { fetchDoctors, fetchLeftoverCheckIns, fetchReceptionAppointments, todayInVietnam, type ReceptionAppointment } from "@smart-clinic/shared";
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
@@ -6,7 +6,7 @@ import { RefreshEvery } from "@/components/refresh-every";
 import { RowItem, RowList } from "@/components/row-list";
 import { StatusBadge } from "@/components/status-badge";
 import { requireRole } from "@/lib/auth";
-import { formatTime } from "@/lib/format";
+import { formatDate, formatTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
 import { CallPatientButton, CancelAtDeskButton } from "./appointment-actions";
 import { CheckInForm } from "./check-in-form";
@@ -133,8 +133,10 @@ async function ReceptionPage({
   const params = await searchParams;
   const code = typeof params.code === "string" ? params.code : undefined;
   const supabase = await createClient();
-  const [appointments, doctors] = await Promise.all([
-    fetchReceptionAppointments(supabase, todayInVietnam()),
+  const today = todayInVietnam();
+  const [appointments, leftovers, doctors] = await Promise.all([
+    fetchReceptionAppointments(supabase, today),
+    fetchLeftoverCheckIns(supabase, today),
     fetchDoctors(supabase),
   ]);
 
@@ -170,6 +172,27 @@ async function ReceptionPage({
             groups.map((group) => (
               <DoctorSection key={group.doctorId} {...group} roomNumber={roomByDoctorId.get(group.doctorId) ?? null} />
             ))
+          )}
+          {leftovers.length > 0 && (
+            <section aria-labelledby="leftovers" className="flex flex-col gap-2">
+              <h2 id="leftovers" className="text-xl font-semibold">
+                Đã check-in từ ngày trước, chưa khám
+              </h2>
+              <RowList>
+                {leftovers.map((appointment) => (
+                  <RowItem key={appointment.id}>
+                    <span className="min-w-0 flex-1 basis-40 [overflow-wrap:anywhere]">
+                      <span className="block font-medium">{appointment.profileFullName}</span>
+                      <span className="block text-sm text-muted-foreground">
+                        {formatTime(appointment.slotStartTime)} ngày {formatDate(appointment.appointmentDate)} ·{" "}
+                        {appointment.doctorFullName} · {appointment.bookingCode}
+                      </span>
+                    </span>
+                    <CancelAtDeskButton appointmentId={appointment.id} />
+                  </RowItem>
+                ))}
+              </RowList>
+            </section>
           )}
         </div>
       </div>

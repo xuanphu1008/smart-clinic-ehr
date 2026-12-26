@@ -66,7 +66,7 @@ Quên mật khẩu: trang `/forgot-password` nhận email và luôn hiện cùng
 Web điều hướng theo `user_role` vào `(patient)`, `(reception)`, `(doctor)`, `(admin)`. App di động chỉ cho `patient`. Tài khoản `is_active = false` bị chặn bởi RLS; web hiện "Tài khoản đã bị khóa. Vui lòng liên hệ phòng khám." và xóa phiên, kể cả khi bị khóa giữa phiên. Tài khoản bị đổi vai trò giữa phiên cũng thấy thông báo này cho tới khi đăng nhập lại.
 
 ### UC-03 Quản trị viên tạo tài khoản nhân viên
-Quản trị viên nhập email, họ tên, vai trò (`receptionist` hoặc `doctor`); bác sĩ kèm chuyên khoa, học vị, số chứng chỉ hành nghề, phòng. Edge Function (khóa `service_role`, chỉ khi người gọi là `admin`) mời qua email và tạo dòng `doctors`. Email đã có tài khoản thì từ chối (mỗi tài khoản một vai trò).
+Quản trị viên nhập email, họ tên, vai trò (`receptionist`, `doctor` hoặc `admin`) ở `/admin/staff`. Hàm `invite_staff` lưu lời mời có hạn; **không gửi email**, quản trị viên tự báo cho người được mời. Người đó đăng ký bằng đúng email này thì nhận vai trò đã mời (từ Phase 4, thay cho cách mời bằng Edge Function trong thiết kế đầu). Hồ sơ bác sĩ (chuyên khoa, học vị, số chứng chỉ hành nghề, phòng) tạo ở `/admin/doctors` sau khi có tài khoản. Email đã có tài khoản thì từ chối (mỗi tài khoản một vai trò). Cùng trang này khóa, mở khóa tài khoản nhân viên được (từ 2026-12-26); không tự khóa mình.
 
 ### UC-04 Quản lý hồ sơ thành viên (FR-01.2)
 1. Chủ tài khoản thêm hồ sơ: họ tên, ngày sinh, giới tính, quan hệ, số BHYT, SĐT. Nhóm máu, chiều cao, cân nặng khai riêng, lưu ở bảng `profile_health_info`. Sửa họ tên của hồ sơ `self` thì `users.full_name` đổi theo, vì tên ở đầu trang và trong lời mời lấy từ đó.

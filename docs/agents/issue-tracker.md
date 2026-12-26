@@ -1,6 +1,6 @@
 # Issue tracker: Markdown cục bộ trong `docs/03-plans/`
 
-Dự án chưa có GitHub/GitLab, nên việc cần làm và đặc tả được ghi bằng file Markdown ngay trong `docs/03-plans/`. Muốn đổi sang GitHub Issues sau này: chạy `/setup-matt-pocock-skills`.
+Repo ở GitHub (`xuanphu1008/smart-clinic-ehr`) nhưng việc cần làm và đặc tả vẫn được ghi bằng file Markdown ngay trong `docs/03-plans/`. Muốn đổi sang GitHub Issues sau này: chạy `/setup-matt-pocock-skills`.
 
 ## Quy ước
 - Mỗi hạng mục là một kế hoạch: `docs/03-plans/<ten-hang-muc>.md`, theo `docs/03-plans/_TEMPLATE-plan.md`. File này đóng vai trò **spec** của hạng mục.

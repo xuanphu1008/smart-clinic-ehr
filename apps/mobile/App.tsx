@@ -12,7 +12,7 @@ import { AccessibilityInfo, ActivityIndicator, Appearance, Keyboard, KeyboardAvo
 import Animated, { FadeIn, FadeOut } from 'react-native-reanimated';
 import { SafeAreaProvider, SafeAreaView } from 'react-native-safe-area-context';
 
-import { LOCKED, restore, signOutLocal } from './src/auth/actions';
+import { LOCKED, LOGIN_UNAVAILABLE, restore, signOutLocal } from './src/auth/actions';
 import { CheckEmailSlip } from './src/auth/CheckEmailSlip';
 import { LoginForm } from './src/auth/LoginForm';
 import { nextPhase } from './src/auth/phase';
@@ -20,6 +20,8 @@ import { RegisterForm } from './src/auth/RegisterForm';
 import { Sheet } from './src/auth/Sheet';
 import { useBack } from './src/auth/useBack';
 import { Welcome } from './src/auth/Welcome';
+import { DosesProvider } from './src/doses/DosesProvider';
+import { keepOpenedAnswer, pendingAnswers } from './src/doses/pendingAnswers';
 import { supabase } from './src/lib/supabase';
 import { Tabs } from './src/nav/Tabs';
 import { ProfilesProvider } from './src/profiles/ProfilesProvider';
@@ -61,14 +63,16 @@ export default function App() {
   }, []);
 
   useEffect(() => {
-    restore().then((result) => {
+    const kept = keepOpenedAnswer();
+    restore().then(async (result) => {
       if (result && 'user' in result) {
         setRestored(true);
         setUser(result.user);
         dispatch('signedIn');
         return;
       }
-      setNotice(result?.message ?? '');
+      const message = result?.message ?? '';
+      setNotice(message === LOGIN_UNAVAILABLE && (await kept) ? `${message} Câu trả lời về thuốc được giữ trên máy và gửi khi bạn vào lại.` : message);
       dispatch('noSession');
       if (!result) {
         supabase.auth.getSession().then(({ data, error }) => {
@@ -80,6 +84,7 @@ export default function App() {
       if (event !== 'SIGNED_OUT') return;
       dispatch('logout');
       void clearReminders();
+      void pendingAnswers.clear();
     });
     return () => {
       data.subscription.unsubscribe();
@@ -111,8 +116,10 @@ export default function App() {
           <PreferencesProvider key={user.id} userId={user.id}>
             <LockProvider restored={restored}>
               <ProfilesProvider user={user} onLocked={lock}>
-                <ReminderSync />
-                <Tabs />
+                <DosesProvider>
+                  <ReminderSync />
+                  <Tabs />
+                </DosesProvider>
               </ProfilesProvider>
             </LockProvider>
           </PreferencesProvider>

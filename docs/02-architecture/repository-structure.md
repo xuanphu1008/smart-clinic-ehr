@@ -39,7 +39,7 @@ smart-clinic-ehr/
 2. Dữ liệu chỉ lấy qua RLS hoặc RPC, bằng phiên của người đang xem.
 3. Không đặt thông tin nhạy cảm trong phần tĩnh của trang (chữ viết sẵn, hằng số, dữ liệu nhúng lúc build).
 
-Lý do: chặn ở layout chỉ để điều hướng, không ngăn nội dung trang được gửi đi. Đã kiểm ở Phase 2: `GET /admin` khi chưa đăng nhập vẫn trả 200 và HTML có tiêu đề "Cổng quản trị"; lệnh chuyển về trang đăng nhập đến sau, trong phần stream. Hiện các trang này chỉ có chữ cố định, không có dữ liệu, nên chưa lộ gì.
+Lý do: chặn ở layout chỉ để điều hướng, không ngăn nội dung trang được gửi đi. Đã kiểm ở Phase 2: `GET /admin` khi chưa đăng nhập vẫn trả 200 và HTML có tiêu đề "Cổng quản trị"; lệnh chuyển về trang đăng nhập đến sau, trong phần stream. Từ Phase 3 các trang trong cổng có hiển thị dữ liệu người dùng, nên quy tắc 1 là bắt buộc.
 
 ## Đặt tên
 - Thư mục, tệp tài liệu: `kebab-case`.

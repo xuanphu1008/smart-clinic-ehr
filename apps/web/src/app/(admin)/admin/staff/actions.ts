@@ -6,6 +6,7 @@ import {
   inviteStaff,
   isProfileId,
   revokeStaffInvitation,
+  setStaffActive,
   staffInviteSchema,
 } from "@smart-clinic/shared";
 import { revalidatePath } from "next/cache";
@@ -42,6 +43,18 @@ export async function inviteStaffAction(
 
   revalidatePath("/admin/staff");
   return { message: "", errors: {}, values: { email: "", role: "", fullName: "" }, sentTo: input.data.email };
+}
+
+export async function setStaffActiveAction(_previous: RevokeState, formData: FormData): Promise<RevokeState> {
+  await requireRole("admin");
+  try {
+    await setStaffActive(await createClient(), String(formData.get("userId")), formData.get("isActive") === "true");
+  } catch (error) {
+    return { message: errorMessage(error) };
+  } finally {
+    revalidatePath("/admin/staff");
+  }
+  return { message: "" };
 }
 
 export async function revokeInvitationAction(_previous: RevokeState, formData: FormData): Promise<RevokeState> {

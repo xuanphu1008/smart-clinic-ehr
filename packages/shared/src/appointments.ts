@@ -579,6 +579,30 @@ export async function fetchStaffInvitations(client: SupabaseClient<Database>): P
   }));
 }
 
+export type StaffAccount = { id: string; fullName: string; email: string; role: AppRole; isActive: boolean };
+
+export async function fetchStaffAccounts(client: SupabaseClient<Database>): Promise<StaffAccount[]> {
+  const { data, error } = await client
+    .from('users')
+    .select('id, full_name, email, role, is_active')
+    .neq('role', 'patient')
+    .order('is_active', { ascending: false })
+    .order('full_name');
+  if (error) throw error;
+  return data.map((row) => ({ id: row.id, fullName: row.full_name, email: row.email, role: row.role, isActive: row.is_active }));
+}
+
+export async function setStaffActive(client: SupabaseClient<Database>, userId: string, isActive: boolean): Promise<void> {
+  const { data, error } = await client
+    .from('users')
+    .update({ is_active: isActive })
+    .eq('id', userId)
+    .neq('role', 'patient')
+    .select('id');
+  if (error) throw error;
+  if (data.length === 0) throw new Error('STAFF_NOT_FOUND');
+}
+
 export async function inviteStaff(
   client: SupabaseClient<Database>,
   input: { email: string; role: AppRole; fullName: string },
@@ -683,6 +707,18 @@ export async function fetchReceptionAppointments(
   return data.map(toReceptionAppointment);
 }
 
+export async function fetchLeftoverCheckIns(client: SupabaseClient<Database>, today: string): Promise<ReceptionAppointment[]> {
+  const { data, error } = await client
+    .from('appointments_for_reception')
+    .select(RECEPTION_COLUMNS)
+    .eq('status', 'CHECKED_IN')
+    .lt('appointment_date', today)
+    .order('appointment_date')
+    .order('slot_start_time');
+  if (error) throw error;
+  return data.map(toReceptionAppointment);
+}
+
 export async function fetchStuckVisits(client: SupabaseClient<Database>): Promise<ReceptionAppointment[]> {
   const locked = await client.from('doctors').select('id, users!inner(is_active)').eq('users.is_active', false);
   if (locked.error) throw locked.error;
@@ -717,6 +753,7 @@ export async function fetchDoctorQueue(
   doctorId: string,
   date: string,
 ): Promise<DoctorQueueEntry[]> {
+  const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
   const { data, error } = await client
     .from('appointments')
     .select(
@@ -724,7 +761,7 @@ export async function fetchDoctorQueue(
     )
     .eq('doctor_id', doctorId)
     .or(
-      `and(appointment_date.eq.${date},status.in.(CHECKED_IN,IN_CONSULTATION,TESTING,COMPLETED)),and(appointment_date.lt.${date},status.in.(IN_CONSULTATION,TESTING))`,
+      `and(appointment_date.eq.${date},status.in.(CHECKED_IN,IN_CONSULTATION,TESTING,COMPLETED)),and(appointment_date.lt.${date},status.in.(IN_CONSULTATION,TESTING)),and(appointment_date.lt.${date},status.eq.COMPLETED,completed_at.gt.${dayAgo})`,
     )
     .order('appointment_date', { ascending: true })
     .order('queue_number', { ascending: true, nullsFirst: false })
