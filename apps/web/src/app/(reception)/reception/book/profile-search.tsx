@@ -4,6 +4,7 @@ import { useActionState } from "react";
 import { FreshOnVisit } from "@/components/fresh-on-visit";
 import { RowItem, RowLink, RowList } from "@/components/row-list";
 import { SubmitButton } from "@/components/submit-button";
+import { Badge } from "@/components/ui/badge";
 import { Field } from "@/components/ui/field";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -51,6 +52,7 @@ function ProfileSearchFields() {
                     {formatDate(profile.dateOfBirth)} · {profile.phone ?? "Chưa có số điện thoại"}
                   </span>
                 </span>
+                {profile.isWalkIn && <Badge variant="neutral">Vãng lai</Badge>}
               </RowLink>
             ))
           )}

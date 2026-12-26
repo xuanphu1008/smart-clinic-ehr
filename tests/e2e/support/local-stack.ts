@@ -74,7 +74,9 @@ export function randomPassword() {
   return randomBytes(18).toString('base64url');
 }
 
-export async function createPatient(): Promise<Account & { id: string }> {
+export async function createPatient(
+  details: { full_name?: string; date_of_birth?: string } = {},
+): Promise<Account & { id: string }> {
   const email = randomEmail();
   const password = randomPassword();
   const { id } = await adminRequest('POST', '/auth/v1/admin/users', {
@@ -87,6 +89,7 @@ export async function createPatient(): Promise<Account & { id: string }> {
       gender: 'MALE',
       consent_health_data: true,
       policy_version: '2026-12.6',
+      ...details,
     },
   });
   return { email, password, id };

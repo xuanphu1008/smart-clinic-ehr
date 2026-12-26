@@ -3,6 +3,7 @@ import {
   fetchDoctor,
   fetchDoctors,
   fetchProfile,
+  fetchRecentlyLinkedProfiles,
   fetchSpecialties,
 } from "@smart-clinic/shared";
 import type { Metadata } from "next";
@@ -16,6 +17,7 @@ import { requireRole } from "@/lib/auth";
 import { createClient } from "@/lib/supabase/server";
 import { bookForPatientAction } from "./actions";
 import { ProfileSearchForm } from "./profile-search";
+import { RecentlyLinked } from "./recently-linked";
 import { WalkInForm } from "./walk-in-form";
 
 export const metadata: Metadata = {
@@ -54,6 +56,7 @@ async function ReceptionBookPage({
           <ProfileSearchForm />
           <WalkInForm />
         </div>
+        <RecentlyLinked profiles={await fetchRecentlyLinkedProfiles(supabase)} />
       </div>
     );
   }
@@ -70,6 +73,11 @@ async function ReceptionBookPage({
           <p className="text-sm text-muted-foreground">Bước 1/3</p>
           <h2 className="text-xl font-semibold">Chọn chuyên khoa</h2>
         </div>
+        {profile.isWalkIn && (
+          <Link href={`/reception/link?profile=${profileId}`} className="text-sm underline">
+            Gắn vào tài khoản
+          </Link>
+        )}
         <RowList>
           {specialties.map((specialty) => (
             <RowLink key={specialty.id} href={`/reception/book?profile=${profileId}&specialty=${specialty.id}`}>

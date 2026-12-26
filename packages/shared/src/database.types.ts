@@ -563,9 +563,11 @@ export type Database = {
           gender: Database["public"]["Enums"]["gender"];
           id: string;
           insurance_number: string | null;
+          linked_at: string | null;
           owner_user_id: string | null;
           phone: string | null;
           relationship: Database["public"]["Enums"]["relationship"];
+          replaced_profile_id: string | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -578,9 +580,11 @@ export type Database = {
           gender: Database["public"]["Enums"]["gender"];
           id?: string;
           insurance_number?: string | null;
+          linked_at?: string | null;
           owner_user_id?: string | null;
           phone?: string | null;
           relationship: Database["public"]["Enums"]["relationship"];
+          replaced_profile_id?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -592,12 +596,21 @@ export type Database = {
           gender?: Database["public"]["Enums"]["gender"];
           id?: string;
           insurance_number?: string | null;
+          linked_at?: string | null;
           owner_user_id?: string | null;
           phone?: string | null;
           relationship?: Database["public"]["Enums"]["relationship"];
+          replaced_profile_id?: string | null;
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "family_profiles_replaced_profile_id_fkey";
+            columns: ["replaced_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "family_profiles";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "family_profiles_created_by_fkey";
             columns: ["created_by"];
@@ -2048,6 +2061,14 @@ export type Database = {
         Args: { p_accept: boolean; p_member_id: string };
         Returns: Database["public"]["Enums"]["member_status"];
       };
+      link_walk_in_profile: {
+        Args: {
+          p_profile_id: string;
+          p_relationship: Database["public"]["Enums"]["relationship"];
+          p_self_profile_id: string;
+        };
+        Returns: Database["public"]["Enums"]["relationship"];
+      };
       revoke_profile_member: { Args: { p_member_id: string }; Returns: undefined };
       revoke_share_link: { Args: { p_link_id: string }; Returns: undefined };
       revoke_staff_invitation: { Args: { p_id: string }; Returns: undefined };
@@ -2177,6 +2198,7 @@ export type Database = {
         Returns: Json;
       };
       soft_delete_profile: { Args: { p_profile_id: string }; Returns: undefined };
+      unlink_walk_in_profile: { Args: { p_phone?: string; p_profile_id: string }; Returns: undefined };
       view_shared_profile: { Args: { p_ip_hash: string; p_token_hash: string }; Returns: Json };
       withdraw_consent: { Args: { p_consent_id: string }; Returns: undefined };
     };

@@ -15,7 +15,18 @@ export type ProfileSummary = {
   phone: string | null;
   insuranceNumber: string | null;
   isOwner: boolean;
+  isWalkIn: boolean;
 };
+
+export type LinkedProfile = {
+  id: string;
+  fullName: string;
+  phone: string | null;
+  relationship: Relationship;
+  accountName: string;
+};
+
+const LINK_UNDO_MS = 24 * 60 * 60 * 1000;
 
 const COLUMNS = 'id, full_name, date_of_birth, gender, relationship, phone, insurance_number, owner_user_id';
 
@@ -61,6 +72,7 @@ function toSummary(
     phone: row.phone,
     insuranceNumber: row.insurance_number,
     isOwner: row.owner_user_id === userId,
+    isWalkIn: row.owner_user_id === null,
   };
 }
 
@@ -144,18 +156,19 @@ export async function createWalkInProfile(
 export async function searchProfilesForReception(
   client: SupabaseClient<Database>,
   query: string,
+  { accountsOnly = false }: { accountsOnly?: boolean } = {},
 ): Promise<ProfileSummary[]> {
   const term = query.replaceAll('*', '').trim();
   if (term.length === 0) return [];
   const pattern = JSON.stringify(`%${term.replace(/[\\%_]/g, '\\$&')}%`);
 
-  const { data, error } = await client
+  let request = client
     .from('family_profiles')
     .select(COLUMNS)
     .is('deleted_at', null)
-    .or(`full_name.ilike.${pattern},phone.ilike.${pattern}`)
-    .order('full_name')
-    .limit(20);
+    .or(`full_name.ilike.${pattern},phone.ilike.${pattern}`);
+  if (accountsOnly) request = request.eq('relationship', 'self').not('owner_user_id', 'is', null);
+  const { data, error } = await request.order('full_name').limit(20);
   if (error) throw error;
 
   return data.map((row) => toSummary(row, ''));
@@ -185,4 +198,54 @@ export async function updateProfile(
 export async function deleteProfile(client: SupabaseClient<Database>, profileId: string): Promise<void> {
   const { error } = await client.rpc('soft_delete_profile', { p_profile_id: profileId });
   if (error) throw error;
+}
+
+export async function linkWalkInProfile(
+  client: SupabaseClient<Database>,
+  input: { profileId: string; accountProfileId: string; relationship: Relationship },
+): Promise<Relationship> {
+  const { data, error } = await client.rpc('link_walk_in_profile', {
+    p_profile_id: input.profileId,
+    p_self_profile_id: input.accountProfileId,
+    p_relationship: input.relationship,
+  });
+  if (error) throw error;
+
+  return data;
+}
+
+export async function unlinkWalkInProfile(
+  client: SupabaseClient<Database>,
+  profileId: string,
+  phone?: string,
+): Promise<void> {
+  const { error } = await client.rpc('unlink_walk_in_profile', { p_profile_id: profileId, p_phone: phone });
+  if (error) throw error;
+}
+
+export async function fetchRecentlyLinkedProfiles(client: SupabaseClient<Database>): Promise<LinkedProfile[]> {
+  const { data, error } = await client
+    .from('family_profiles')
+    .select('id, full_name, phone, relationship, owner_user_id')
+    .gt('linked_at', new Date(Date.now() - LINK_UNDO_MS).toISOString())
+    .order('linked_at', { ascending: false });
+  if (error) throw error;
+  if (data.length === 0) return [];
+
+  const { data: holders, error: holdersError } = await client
+    .from('family_profiles')
+    .select('owner_user_id, full_name')
+    .in('owner_user_id', data.map((row) => row.owner_user_id!))
+    .eq('relationship', 'self')
+    .is('deleted_at', null);
+  if (holdersError) throw holdersError;
+  const names = new Map(holders.map((row) => [row.owner_user_id, row.full_name]));
+
+  return data.map((row) => ({
+    id: row.id,
+    fullName: row.full_name,
+    phone: row.phone,
+    relationship: row.relationship,
+    accountName: names.get(row.owner_user_id) ?? '',
+  }));
 }
