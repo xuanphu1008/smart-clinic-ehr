@@ -175,3 +175,25 @@ test('bac si thay ty le uong thuoc 30 ngay qua cua nguoi benh', async ({ page })
   await page.getByRole('link', { name: 'Mở ca khám' }).click();
   await expect(page.getByText('Đã uống 1/5 liều (20%) · Bỏ qua 0 · Không xác nhận 4')).toBeVisible();
 });
+
+test('ghi chu trieu chung khong hien o hang doi, chi hien trong trang kham', async ({ page }) => {
+  const account = await createDoctorAccount(`Bac Si Ghi Chu ${randomCode()}`);
+  createDoctorProfile(account.email);
+  const doctorId = doctorIdFor(account.email);
+  const note = `Dau nguc ${randomCode()}`;
+  const waitingName = `Benh Nhan Co Ghi Chu ${randomCode()}`;
+  const profileId = createWalkInProfile(waitingName, '0933333308');
+  const bookingCode = insertTodayAppointment(profileId, doctorId, 'CHECKED_IN');
+  writeDatabase(`update public.appointments set symptoms_note = '${note}' where booking_code = '${bookingCode}'`);
+
+  await login(page, account, '/doctor');
+  await expect(page.getByText(waitingName)).toBeVisible();
+  await expect(page.getByText(note).filter({ visible: true })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Gọi vào khám' }).click();
+  await expect(page).toHaveURL(/\/doctor\/encounters\//);
+  await expect(page.getByText(note).filter({ visible: true })).toBeVisible();
+  await page.getByRole('link', { name: 'Hàng đợi' }).click();
+  await expect(page.getByRole('button', { name: 'Chuyển xét nghiệm' })).toBeVisible();
+  await expect(page.getByText(note).filter({ visible: true })).toHaveCount(0);
+});

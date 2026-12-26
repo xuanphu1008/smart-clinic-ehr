@@ -87,13 +87,13 @@ reset role;
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated","user_role":"doctor"}';
-select ok((select count(*) from public.appointments) = 4,'doctor_sees_own_appointments: doctor D1 sees only own appointments');
-select is((select count(*)::int from public.appointments where doctor_id='88888888-8888-8888-8888-888888888888'),0,'doctor_sees_own_appointments: doctor D1 does not see doctor D2 appointments');
+select ok((select count(*) from public.appointments_for_doctor) = 4,'doctor_sees_own_appointments: doctor D1 sees only own appointments');
+select is((select count(*)::int from public.appointments_for_doctor where doctor_id='88888888-8888-8888-8888-888888888888'),0,'doctor_sees_own_appointments: doctor D1 does not see doctor D2 appointments');
 reset role;
 
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"99999999-9999-9999-9999-999999999999","role":"authenticated","user_role":"doctor"}';
-select ok((select count(*) from public.appointments) = 2,'doctor_sees_own_appointments: doctor D2 sees only own appointments');
+select ok((select count(*) from public.appointments_for_doctor) = 2,'doctor_sees_own_appointments: doctor D2 sees only own appointments');
 reset role;
 
 set local role authenticated;

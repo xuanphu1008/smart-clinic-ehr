@@ -1622,6 +1622,68 @@ export type Database = {
       };
     };
     Views: {
+      appointments_for_doctor: {
+        Row: {
+          appointment_date: string;
+          booking_code: string;
+          completed_at: string | null;
+          doctor_id: string;
+          id: string;
+          profile_id: string;
+          queue_number: number | null;
+          slot_end_time: string;
+          slot_start_time: string;
+          status: Database["public"]["Enums"]["appointment_status"];
+        };
+        ComputedFields: never;
+        Insert: {
+          appointment_date?: string | null;
+          booking_code?: string | null;
+          completed_at?: string | null;
+          doctor_id?: string | null;
+          id?: string | null;
+          profile_id?: string | null;
+          queue_number?: number | null;
+          slot_end_time?: string | null;
+          slot_start_time?: string | null;
+          status?: Database["public"]["Enums"]["appointment_status"] | null;
+        };
+        Update: {
+          appointment_date?: string | null;
+          booking_code?: string | null;
+          completed_at?: string | null;
+          doctor_id?: string | null;
+          id?: string | null;
+          profile_id?: string | null;
+          queue_number?: number | null;
+          slot_end_time?: string | null;
+          slot_start_time?: string | null;
+          status?: Database["public"]["Enums"]["appointment_status"] | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "appointments_doctor_id_fkey";
+            columns: ["doctor_id"];
+            isOneToOne: false;
+            referencedRelation: "doctors";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "appointments_doctor_id_fkey";
+            columns: ["doctor_id"];
+            isOneToOne: false;
+            referencedRelation: "doctors_directory";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "appointments_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "family_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       appointments_for_reception: {
         Row: {
           appointment_date: string;

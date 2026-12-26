@@ -86,6 +86,11 @@ export default function Page() {
             tin hành chính của hồ sơ.
           </li>
           <li>
+            Nếu bạn từng khám khi chưa có tài khoản, lễ tân gắn được hồ sơ khám đó
+            vào tài khoản của bạn sau khi đối chiếu trực tiếp. Từ lúc đó bạn xem
+            được kết quả khám cũ.
+          </li>
+          <li>
             Quản trị viên xem được thông tin tài khoản, các lần đồng ý và nhật ký
             truy cập, không xem được dữ liệu sức khỏe.
           </li>
@@ -113,9 +118,7 @@ export default function Page() {
       <Section title="5. Nhật ký">
         <p>
           Mọi lần đọc và thay đổi dữ liệu sức khỏe qua hệ thống đều được ghi lại,
-          gồm cả từng lần mở tệp xét nghiệm từ hệ thống. Riêng ghi chú triệu chứng bạn nhập
-          khi đặt lịch hiện trong danh sách khám của bác sĩ, hệ thống không ghi
-          từng lần xem ghi chú này.
+          gồm cả từng lần mở tệp xét nghiệm từ hệ thống.
           Khi có người mở liên kết chia sẻ hoặc quét mã QR trên đơn thuốc, hệ
           thống lưu thời điểm và một mã băm của địa chỉ mạng, không lưu địa chỉ
           gốc.

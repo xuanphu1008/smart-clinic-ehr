@@ -50,12 +50,6 @@ function ConsultationBlock({ entry }: { entry: DoctorQueueEntry }) {
           {entry.profileFullName !== null && ` · ${entry.bookingCode}`}
         </p>
       </div>
-      {entry.symptomsNote && (
-        <div>
-          <p className="text-sm text-deep-muted">Triệu chứng</p>
-          <p className="text-base">{entry.symptomsNote}</p>
-        </div>
-      )}
       <div className="flex flex-wrap gap-3">
         <OpenEncounterLink entry={entry} variant="mint" />
         <SendToTestingButton appointmentId={entry.id} />
@@ -83,7 +77,6 @@ function QueueRow({ entry, callVariant }: { entry: DoctorQueueEntry; callVariant
         {entry.profileFullName !== null && (
           <span className="block text-sm text-muted-foreground">{entry.bookingCode}</span>
         )}
-        {entry.symptomsNote && <span className="block text-sm text-muted-foreground">{entry.symptomsNote}</span>}
       </span>
       {entry.status === "CHECKED_IN" && <CallPatientButton appointmentId={entry.id} variant={callVariant} />}
       {entry.status === "TESTING" && (

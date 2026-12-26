@@ -56,7 +56,7 @@ set local request.jwt.claims = '{"sub":"44444444-4444-4444-4444-444444444444","r
 select is(private.current_doctor_id(), null, 'locked doctor resolves to no doctor');
 select throws_ok($$select public.get_profile_health('fa222222-2222-2222-2222-222222222222')$$, 'P0001', 'PROFILE_NOT_FOUND', 'locked doctor reads no health data');
 select is_empty($$select id from public.family_profiles$$, 'locked doctor reads no profiles');
-select is_empty($$select id from public.appointments$$, 'locked doctor reads no appointments');
+select is_empty($$select id from public.appointments_for_doctor$$, 'locked doctor reads no appointments');
 select throws_ok($$select public.send_to_testing('aa000000-0000-0000-0000-000000000002')$$, 'P0001', 'NOT_TREATING_DOCTOR', 'locked doctor cannot send to testing');
 select throws_ok($$select public.prescribe_after_signing('aa000000-0000-0000-0000-000000000002','[]')$$, 'P0001', 'NOT_TREATING_DOCTOR', 'locked doctor cannot prescribe');
 select throws_ok($$select public.get_encounter('aa000000-0000-0000-0000-000000000002')$$, 'P0001', 'NOT_TREATING_DOCTOR', 'locked doctor cannot open the encounter');

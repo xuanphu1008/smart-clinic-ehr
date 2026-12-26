@@ -21,7 +21,7 @@ insert into public.appointments (id, booking_code, profile_id, doctor_id, appoin
 set local role authenticated;
 set local request.jwt.claims = '{"sub":"44444444-4444-4444-4444-444444444444","role":"authenticated","user_role":"doctor"}';
 select is(private.current_doctor_id(), '77777777-7777-7777-7777-777777777777'::uuid, 'paused: doctor still resolves to the doctor row');
-select results_eq($$select booking_code from public.appointments$$, array['DA000001'], 'paused: queue is readable');
+select results_eq($$select booking_code from public.appointments_for_doctor$$, array['DA000001'], 'paused: queue is readable');
 select lives_ok($$select public.call_patient('aa000000-0000-0000-0000-000000000001')$$, 'paused: calls the waiting patient');
 select lives_ok($$select public.get_encounter('aa000000-0000-0000-0000-000000000001')$$, 'paused: opens the encounter');
 select lives_ok($$select public.get_patient_ehr('fa111111-1111-1111-1111-111111111111')$$, 'paused: reads the summary');
@@ -30,7 +30,7 @@ select lives_ok($$select public.cancel_lab_order(current_setting('test.lab')::uu
 select lives_ok($$select public.call_patient('aa000000-0000-0000-0000-000000000001')$$, 'paused: calls the patient back');
 select lives_ok($$select public.save_diagnosis('aa000000-0000-0000-0000-000000000001', p_icd10_code => 'T27A')$$, 'paused: saves the diagnosis');
 select lives_ok($$select public.sign_encounter('aa000000-0000-0000-0000-000000000001')$$, 'paused: signs the visit');
-select is((select status::text from public.appointments where booking_code='DA000001'), 'COMPLETED', 'paused: visit is completed');
+select is((select status::text from public.appointments_for_doctor where booking_code='DA000001'), 'COMPLETED', 'paused: visit is completed');
 
 set local request.jwt.claims = '{"sub":"33333333-3333-3333-3333-333333333333","role":"authenticated","user_role":"receptionist"}';
 select throws_ok($$select public.book_appointment('fa111111-1111-1111-1111-111111111111','77777777-7777-7777-7777-777777777777',(now() at time zone 'Asia/Ho_Chi_Minh')::date + 1,'09:00')$$, 'P0001', 'DOCTOR_INACTIVE', 'paused: new bookings are refused');
@@ -91,7 +91,7 @@ set local role authenticated;
 select is(private.current_doctor_id(), null, 'locked: resolves to no doctor');
 select throws_ok($$select public.record_doctor_allergy('aa000000-0000-0000-0000-000000000001', 'x')$$, 'P0001', 'NOT_TREATING_DOCTOR', 'locked: cannot record an allergy');
 select throws_ok($$select public.get_encounter('aa000000-0000-0000-0000-000000000001')$$, 'P0001', 'NOT_TREATING_DOCTOR', 'locked: cannot open the visit');
-select is_empty($$select id from public.appointments$$, 'locked: reads no appointments');
+select is_empty($$select id from public.appointments_for_doctor$$, 'locked: reads no appointments');
 reset role;
 
 select * from finish();
