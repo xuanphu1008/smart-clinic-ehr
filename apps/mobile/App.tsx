@@ -20,6 +20,8 @@ import { RegisterForm } from './src/auth/RegisterForm';
 import { Sheet } from './src/auth/Sheet';
 import { useBack } from './src/auth/useBack';
 import { Welcome } from './src/auth/Welcome';
+import { DosesProvider } from './src/doses/DosesProvider';
+import { pendingAnswers } from './src/doses/pendingAnswers';
 import { supabase } from './src/lib/supabase';
 import { Tabs } from './src/nav/Tabs';
 import { ProfilesProvider } from './src/profiles/ProfilesProvider';
@@ -80,6 +82,7 @@ export default function App() {
       if (event !== 'SIGNED_OUT') return;
       dispatch('logout');
       void clearReminders();
+      void pendingAnswers.clear();
     });
     return () => {
       data.subscription.unsubscribe();
@@ -111,8 +114,10 @@ export default function App() {
           <PreferencesProvider key={user.id} userId={user.id}>
             <LockProvider restored={restored}>
               <ProfilesProvider user={user} onLocked={lock}>
-                <ReminderSync />
-                <Tabs />
+                <DosesProvider>
+                  <ReminderSync />
+                  <Tabs />
+                </DosesProvider>
               </ProfilesProvider>
             </LockProvider>
           </PreferencesProvider>

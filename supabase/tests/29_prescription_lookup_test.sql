@@ -63,11 +63,11 @@ select is(pg_temp.look(1,'h2')->>'status', 'OK', 'limit: works again after 15 mi
 reset role;
 
 alter table public.prescriptions disable trigger user;
-update public.prescriptions set start_date = start_date - 5, end_date = end_date - 5 where id = current_setting('test.id2')::uuid;
+update public.prescriptions set start_date = start_date - 10, end_date = (now() at time zone 'Asia/Ho_Chi_Minh')::date - 1 where id = current_setting('test.id2')::uuid;
 set local role service_role;
 select is(pg_temp.look(2,'h3')->'prescription'->>'status', 'EXPIRED', 'expired: the day after the last day');
 reset role;
-update public.prescriptions set start_date = start_date + 1, end_date = end_date + 1 where id = current_setting('test.id2')::uuid;
+update public.prescriptions set end_date = end_date + 1 where id = current_setting('test.id2')::uuid;
 set local role service_role;
 select is(pg_temp.look(2,'h3')->'prescription'->>'status', 'VALID', 'expired: still valid on the last day');
 reset role;

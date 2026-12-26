@@ -3,16 +3,22 @@ import { Platform } from 'react-native';
 
 import type { Reminder } from './reminders';
 
-const CHANNEL = 'reminders';
+const VISITS = 'reminders';
+const DOSES = 'doses';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
 });
 
-async function ensureChannel() {
-  if (Platform.OS !== 'android') return;
+async function prepare() {
   try {
-    await Notifications.setNotificationChannelAsync(CHANNEL, { name: 'Nhắc lịch khám', importance: Notifications.AndroidImportance.HIGH });
+    await Notifications.setNotificationCategoryAsync(DOSES, [
+      { identifier: 'TAKEN', buttonTitle: 'Đã uống' },
+      { identifier: 'SKIPPED', buttonTitle: 'Bỏ qua' },
+    ]);
+    if (Platform.OS !== 'android') return;
+    await Notifications.setNotificationChannelAsync(VISITS, { name: 'Nhắc lịch khám', importance: Notifications.AndroidImportance.HIGH });
+    await Notifications.setNotificationChannelAsync(DOSES, { name: 'Nhắc uống thuốc', importance: Notifications.AndroidImportance.HIGH });
   } catch (error) {
     console.warn(error);
   }
@@ -20,7 +26,7 @@ async function ensureChannel() {
 
 export async function allowReminders() {
   try {
-    await ensureChannel();
+    await prepare();
     if ((await Notifications.getPermissionsAsync()).granted) return true;
     return (await Notifications.requestPermissionsAsync()).granted;
   } catch (error) {
@@ -47,12 +53,13 @@ function enqueue(run: () => Promise<void>) {
 
 export function syncReminders(list: Reminder[]) {
   return enqueue(async () => {
-    await ensureChannel();
+    await prepare();
     await Notifications.cancelAllScheduledNotificationsAsync();
-    for (const { appointmentId, at, body } of list) {
+    for (const { at, body, ...data } of list) {
+      const dose = 'doseIds' in data;
       await Notifications.scheduleNotificationAsync({
-        content: { title: 'Smart Clinic', body, data: { appointmentId } },
-        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: CHANNEL },
+        content: { title: 'Smart Clinic', body, data, ...(dose && { categoryIdentifier: DOSES }) },
+        trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date: at, channelId: dose ? DOSES : VISITS },
       });
     }
   });

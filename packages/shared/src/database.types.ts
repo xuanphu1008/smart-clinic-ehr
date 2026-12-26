@@ -1841,6 +1841,13 @@ export type Database = {
         Returns: Json;
       };
       complete_account_deletion: { Args: { p_request_id: string }; Returns: undefined };
+      confirm_medication: {
+        Args: { p_dose_ids: string[]; p_status: Database["public"]["Enums"]["medication_status"] };
+        Returns: {
+          id: string;
+          status: Database["public"]["Enums"]["medication_status"];
+        }[];
+      };
       create_share_link: {
         Args: { p_duration_minutes: number; p_profile_id: string };
         Returns: {
@@ -1855,6 +1862,15 @@ export type Database = {
       delete_profile_condition: { Args: { p_id: string }; Returns: undefined };
       delete_schedule_exception: { Args: { p_id: string }; Returns: undefined };
       export_prescription: { Args: { p_prescription_id: string }; Returns: Json };
+      get_adherence: {
+        Args: { p_bucket: string; p_from: string; p_profile_id: string; p_to: string };
+        Returns: {
+          bucket_start: string;
+          missed: number;
+          skipped: number;
+          taken: number;
+        }[];
+      };
       get_available_slots: {
         Args: { p_doctor_id: string; p_from: string; p_to: string };
         Returns: {
@@ -1866,8 +1882,17 @@ export type Database = {
       };
       get_encounter: { Args: { p_appointment_id: string }; Returns: Json };
       get_medical_timeline: { Args: { p_profile_id: string }; Returns: Json };
+      get_medication_day: { Args: { p_date: string; p_profile_id: string }; Returns: Json };
       get_patient_ehr: { Args: { p_profile_id: string }; Returns: Json };
       get_profile_health: { Args: { p_profile_id: string }; Returns: Json };
+      get_reminder_schedule: {
+        Args: { p_profile_ids: string[] };
+        Returns: {
+          dose_ids: string[];
+          profile_id: string;
+          scheduled_at: string;
+        }[];
+      };
       get_visit_result: { Args: { p_appointment_id: string }; Returns: Json };
       invite_profile_member: { Args: { p_email: string; p_profile_id: string }; Returns: string };
       invite_staff: {
@@ -2139,7 +2164,8 @@ export type Database = {
         | "APPOINTMENT_STATUS"
         | "APPOINTMENT_CANCELLED_BY_CLINIC"
         | "QUEUE_CALLED"
-        | "PRESCRIPTION_CHANGED";
+        | "PRESCRIPTION_CHANGED"
+        | "MEDICATION_MISSED";
       prescription_source: "E_PRESCRIPTION" | "OCR_EXTERNAL";
       prescription_status: "DRAFT" | "ACTIVE" | "COMPLETED" | "CANCELLED";
       record_source: "SELF_REPORTED" | "DOCTOR";
@@ -2314,6 +2340,7 @@ export const Constants = {
         "APPOINTMENT_CANCELLED_BY_CLINIC",
         "QUEUE_CALLED",
         "PRESCRIPTION_CHANGED",
+        "MEDICATION_MISSED",
       ],
       prescription_source: ["E_PRESCRIPTION", "OCR_EXTERNAL"],
       prescription_status: ["DRAFT", "ACTIVE", "COMPLETED", "CANCELLED"],

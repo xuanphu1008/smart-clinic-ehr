@@ -136,6 +136,15 @@ export {
   suggestedTotal,
 } from './prescriptions';
 export type { DrugMatch, Prescription, PrescriptionItemInput, PrescriptionSafety } from './prescriptions';
+export {
+  adherenceSummary,
+  confirmDoses,
+  doseSummary,
+  fetchAdherence,
+  fetchMedicationDay,
+  fetchReminderSchedule,
+} from './medications';
+export type { Adherence, Dose, DoseAnswer, DoseSlot, MedicationDay } from './medications';
 export { fetchInvitations, fetchMembers, inviteMember, respondInvitation, revokeMember } from './members';
 export type { Invitation, Member } from './members';
 export {

@@ -2,7 +2,7 @@ import { type BottomTabNavigationProp, createBottomTabNavigator } from '@react-n
 import { type CompositeNavigationProp, DefaultTheme, NavigationContainer, type NavigatorScreenParams, useNavigation } from '@react-navigation/native';
 import { createNativeStackNavigator, type NativeStackNavigationProp } from '@react-navigation/native-stack';
 import type { DoctorDirectoryEntry, Specialty } from '@smart-clinic/shared';
-import { clearLastNotificationResponse, useLastNotificationResponse } from 'expo-notifications';
+import { clearLastNotificationResponse, dismissNotificationAsync, useLastNotificationResponse } from 'expo-notifications';
 import { useEffect } from 'react';
 import { Text, View } from 'react-native';
 import Animated, { useAnimatedStyle, useReducedMotion, useSharedValue, withTiming } from 'react-native-reanimated';
@@ -12,12 +12,16 @@ import { DoctorScreen } from '../booking/DoctorScreen';
 import { ReviewScreen } from '../booking/ReviewScreen';
 import { SlotScreen } from '../booking/SlotScreen';
 import { SpecialtyScreen } from '../booking/SpecialtyScreen';
+import { useDoses } from '../doses/DosesProvider';
+import { MedicationsScreen } from '../doses/MedicationsScreen';
+import { pendingAnswers } from '../doses/pendingAnswers';
 import { HealthScreen } from '../health/HealthScreen';
 import { VisitResultScreen } from '../health/VisitResultScreen';
 import { HomeScreen } from '../home/HomeScreen';
 import { FamilyScreen } from '../profiles/FamilyScreen';
 import { AccessScreen } from '../settings/AccessScreen';
 import { DeletionScreen } from '../settings/DeletionScreen';
+import { openedDose } from '../settings/reminders';
 import { SettingsScreen } from '../settings/SettingsScreen';
 import { fonts, motion, radius, space, text } from '../theme';
 import { themed, useColors } from '../themed';
@@ -31,6 +35,7 @@ export type RootParams = {
   Main: NavigatorScreenParams<TabParams>;
   Ticket: { appointmentId: string; notice?: string };
   VisitResult: { appointmentId: string };
+  Medications: { profileId: string; date?: string; openedAt?: number };
   Specialties: undefined;
   Doctors: { specialty: Specialty };
   Slots: { doctor: DoctorDirectoryEntry; again?: boolean; date?: string; start?: string; changing?: boolean; message?: string };
@@ -75,14 +80,27 @@ function TabBar() {
   const styles = useStyles();
   const { bottom } = useSafeAreaInsets();
   const { navigate } = useNavigation<AppNavigation>();
+  const { reload } = useDoses();
   const response = useLastNotificationResponse();
 
   useEffect(() => {
-    const appointmentId = response?.notification.request.content.data?.appointmentId;
-    if (typeof appointmentId !== 'string') return;
-    clearLastNotificationResponse();
-    navigate('Ticket', { appointmentId });
-  }, [response, navigate]);
+    if (!response) return;
+    const { identifier, content } = response.notification.request;
+    const dose = openedDose(content.data, response.actionIdentifier);
+    const appointmentId = content.data?.appointmentId;
+    if (dose) {
+      clearLastNotificationResponse();
+      if (dose.answer) {
+        void pendingAnswers.add(dose.doseIds, dose.answer);
+        void dismissNotificationAsync(identifier).catch(console.warn);
+        void reload();
+      }
+      navigate('Medications', { profileId: dose.profileId, date: dose.date, openedAt: Date.now() });
+    } else if (typeof appointmentId === 'string') {
+      clearLastNotificationResponse();
+      navigate('Ticket', { appointmentId });
+    }
+  }, [response, navigate, reload]);
 
   return (
     <Tab.Navigator
@@ -134,6 +152,7 @@ export function Tabs() {
         <Stack.Screen name="Main" component={TabBar} />
         <Stack.Screen name="Ticket" component={TicketScreen} getId={({ params }) => params.appointmentId} />
         <Stack.Screen name="VisitResult" component={VisitResultScreen} getId={({ params }) => params.appointmentId} />
+        <Stack.Screen name="Medications" component={MedicationsScreen} getId={({ params }) => params.profileId} />
         <Stack.Screen name="Specialties" component={SpecialtyScreen} />
         <Stack.Screen name="Doctors" component={DoctorScreen} />
         <Stack.Screen name="Slots" component={SlotScreen} />
