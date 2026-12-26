@@ -46,6 +46,6 @@ Thêm ở Phase 7 (2026-12-26):
 Thêm ở đợt việc nhỏ (2026-12-26):
 - **Phân quyền**: bác sĩ chỉ đọc ghi chú triệu chứng trong trang khám, nơi mỗi lần mở có dòng `READ`; máy lễ tân không còn nhận ghi chú này khi check-in, gọi khám hay hủy lịch. Lễ tân gắn hồ sơ vãng lai vào tài khoản sau khi đối chiếu trực tiếp, việc này mở bệnh án đã ký của hồ sơ cho chủ tài khoản; gỡ được trong 24 giờ, nhưng không lấy lại được những gì người đó đã xem.
 - **Mã hóa**: không thêm nơi lưu mới.
-- **Nhật ký**: gắn và gỡ hồ sơ có dòng `MEMBER_CHANGE` kèm mã tài khoản, không kèm tên hay số điện thoại.
+- **Nhật ký**: gắn và gỡ hồ sơ có dòng `MEMBER_CHANGE` kèm mã tài khoản, không kèm tên hay số điện thoại. Chưa ghi nhật ký: chủ hồ sơ và người được mời xem ghi chú triệu chứng trên phiếu khám (`/privacy` mục 5 có nói).
 
 Thêm ở Phase 3: người được mời chỉ đọc được hồ sơ khi chủ hồ sơ còn hoạt động và vẫn là bệnh nhân; hàm đọc danh sách thành viên chỉ trả họ tên sau khi thành viên chấp nhận; trang `/share` lấy mã từ phần sau dấu `#` nên mã không vào log máy chủ hay header `Referer`; trang chứa dữ liệu cá nhân bị xóa khỏi màn hình khi rời khỏi tài liệu (sang trang ngoài ứng dụng) để nút Back không hiện lại dữ liệu cũ; Back trong ứng dụng có thể hiện lại trang đã tải cho tới lần tải kế tiếp, nên một thu hồi quyền có thể chưa hiện ngay; mật khẩu do người đăng ký trước đặt không còn dùng được sau khi chủ email đặt mật khẩu (giới hạn còn lại ở luồng 1 UC-01).

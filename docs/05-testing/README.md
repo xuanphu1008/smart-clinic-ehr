@@ -5,9 +5,9 @@ Cập nhật 2026-12-26 (Phase 7). Trang này chỉ ghi những gì đã có tro
 ## Có gì
 | Loại | Nơi | Số lượng | Lệnh |
 |---|---|---|---|
-| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 32 tệp, 2063 test | `npm run db:test` |
-| Đồng thời (Postgres thật): đặt lịch, ký đơn xung đột | `scripts/concurrent-booking.mjs`, `scripts/concurrent-signing.mjs` | 6 kịch bản | `npm run test:concurrency` |
-| Đầu-cuối (Playwright) | `tests/e2e/` | 16 tệp, 218 test | `npm run test:e2e` |
+| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 36 tệp, 2183 test | `npm run db:test` |
+| Đồng thời (Postgres thật): đặt lịch, ký đơn xung đột | `scripts/concurrent-booking.mjs`, `scripts/concurrent-signing.mjs` | 9 kịch bản | `npm run test:concurrency` |
+| Đầu-cuối (Playwright) | `tests/e2e/` | 16 tệp, 224 test | `npm run test:e2e` |
 | Hàm thuần của app di động | `apps/mobile/src/**/*.test.ts` | 12 tệp, 54 test | `npm test -w @smart-clinic/mobile` |
 | Kiểm kiểu Edge Function (Deno) | `supabase/functions/` | 2 function | `npm run check:functions` |
 | Kiểm kiểu TypeScript | toàn kho | | `npm run typecheck` |
@@ -62,6 +62,13 @@ npm run db:test
 | `27` | Bác sĩ tắt nhận lịch vẫn gọi khám, mở, ký được ca đang có, nhưng không nhận lịch mới; ghi dị ứng trong 24 giờ sau ký: ai được ghi, mốc hết hạn, nhật ký, kiểm tra an toàn thấy ngay; tài khoản bị khóa thì mất hết |
 | `28` | `get_visit_result`, `get_medical_timeline`, `export_prescription`, tệp xét nghiệm: từng vai trò được và không được đọc, ca chưa ký, đúng tập trường, không lộ lý do vẫn kê và kết quả kiểm tra an toàn, đơn hủy và đơn thay, mã QR không đổi được, số dòng nhật ký |
 | `29` | `lookup_prescription`: hợp lệ, đã hủy, hết hạn, mã sai, đơn nháp, hồ sơ đã xóa, chủ bị khóa; giới hạn 10 lần sai chung với liên kết chia sẻ; mã QR không vào nhật ký |
+| `30` | Nhắc uống thuốc: sinh liều, lịch nhắc theo máy, xác nhận, tỷ lệ uống, quyền của từng vai trò |
+| `31` | Đặt lịch chen ngang với đổi ca, thêm ngày nghỉ, đặt trùng |
+| `32` | Mở tệp xét nghiệm có nhật ký; quản trị viên khóa tài khoản nhân viên |
+| `33` | Ghi chú triệu chứng: bác sĩ, lễ tân không đọc được ngoài `get_encounter`; view `appointments_for_doctor` |
+| `34` | `deactivate_doctor_schedule`: còn lịch, hết lịch, sai vai trò, sửa ca đã tắt |
+| `35` | `link_walk_in_profile`, `unlink_walk_in_profile`: hồ sơ trống và không trống, lệch ngày sinh, tài khoản không hợp lệ, trả lại thông tin gốc khi gỡ |
+| `36` | Hồ sơ đã xóa mềm không nhận dữ liệu mới; dị ứng, bệnh nền do bác sĩ ghi vẫn nhận |
 
 ## Playwright
 ```
@@ -84,10 +91,10 @@ npm run test:e2e -- share.spec.ts
 | `admin-account-requests.spec.ts` | 4 | Hoàn tất yêu cầu xóa thì khóa tài khoản và bệnh nhân không đăng nhập được, bị chặn khi có lần khám chưa xong, yêu cầu được rút trong lúc trang đang mở, lễ tân gõ thẳng đường dẫn |
 | `admin-staff.spec.ts` | 4 | Mời nhân viên, đăng ký đúng email vào đúng cổng, mời trùng bị từ chối, thu hồi rồi mời lại, lễ tân gõ thẳng đường dẫn quản trị |
 | `admin-doctors.spec.ts` | 2 | Tạo hồ sơ bác sĩ từ tài khoản đã mời, sửa phòng, tắt nhận lịch, số chứng chỉ trùng bị từ chối |
-| `admin-schedule.spec.ts` | 5 | Thêm ca làm việc, ca chồng giờ, ca không chia hết khung giờ (lỗi chung, không vào trang lỗi), giảm số bệnh nhân mỗi khung giờ dưới số đã đặt, ngày nghỉ đụng lịch đã đặt phải xác nhận mới hủy |
+| `admin-schedule.spec.ts` | 6 | Thêm ca làm việc, ca chồng giờ, ca không chia hết khung giờ (lỗi chung, không vào trang lỗi), giảm số bệnh nhân mỗi khung giờ dưới số đã đặt, ngày nghỉ đụng lịch đã đặt phải xác nhận mới hủy; tắt ca còn lịch bị từ chối, hết lịch thì tắt được |
 | `appointments.spec.ts` | 8 | Bệnh nhân xem danh sách và phiếu khám, hủy khi còn hơn/trong vòng 2 giờ, gõ thẳng đường dẫn phiếu của hồ sơ người khác; đặt lịch đầu-cuối, đặt trùng bác sĩ trong ngày, slot vừa hết chỗ, ghi chú quá dài |
-| `reception.spec.ts` | 8 | Check-in bằng mã: đúng có số thứ tự, mã sai, mã của ngày khác, check-in hai lần; hủy tại quầy kèm lý do; đặt hộ cho hồ sơ sẵn có; tạo hồ sơ vãng lai rồi đặt (kiểm `owner_user_id` rỗng); bệnh nhân gõ thẳng `/reception` bị đẩy về cổng của mình |
-| `doctor-queue.spec.ts` | 5 | Bác sĩ chỉ thấy bệnh nhân của mình; đi hết máy trạng thái gọi vào khám → xét nghiệm (bị chặn khi chưa có chỉ định) → gọi lại; chưa có hồ sơ bác sĩ thì thấy câu nhắc; màn hình phòng chờ hiện số đang gọi, không hiện tên bệnh nhân |
+| `reception.spec.ts` | 14 | Check-in bằng mã: đúng có số thứ tự, mã sai, mã của ngày khác, check-in hai lần; hủy tại quầy kèm lý do; đặt hộ cho hồ sơ sẵn có; tạo hồ sơ vãng lai rồi đặt (kiểm `owner_user_id` rỗng); bệnh nhân gõ thẳng `/reception` bị đẩy về cổng của mình; xem và hủy lịch của ngày khác; gắn hồ sơ vãng lai vào tài khoản, bệnh nhân thấy kết quả cũ, gỡ ra thì mất quyền xem |
+| `doctor-queue.spec.ts` | 8 | Bác sĩ chỉ thấy bệnh nhân của mình; đi hết máy trạng thái gọi vào khám → xét nghiệm (bị chặn khi chưa có chỉ định) → gọi lại; chưa có hồ sơ bác sĩ thì thấy câu nhắc; màn hình phòng chờ hiện số đang gọi, không hiện tên bệnh nhân; hàng đợi không hiện ghi chú triệu chứng, trang khám thì có |
 | `encounter.spec.ts` | 23 | Trang khám: dị ứng nặng đứng đầu, số dòng nhật ký đọc, sinh hiệu sai ngưỡng giữ chữ đã gõ, tìm mã bệnh bằng bàn phím và mã cấm làm bệnh chính, bác sĩ ghi và xóa dị ứng, bệnh nền mà không mất chữ đang gõ, ca chưa ký của ngày trước, bác sĩ khác gõ thẳng đường dẫn; xét nghiệm: chỉ định, cờ cao thấp, tệp đúng 10 MB và quá 10 MB, bác sĩ khác không mở được tệp, hủy có lý do; kê đơn: giờ gợi ý, tổng số lượng, lưu nháp, cảnh báo hiện lại khi đổi thuốc, chẩn đoán, dị ứng, mất mạng thì không báo an toàn, thuốc của đơn khác, thuốc đã ngừng dùng; ký: còn thiếu hay chưa lưu thì chưa ký được, cảnh báo mức cao phải có lý do, cảnh báo đổi thì hiện lại; bỏ về; kê, thay, hủy, kê lại đơn sau ký; kê đơn sau ký vẫn thấy dị ứng, bệnh nền, thuốc đang dùng; ghi thêm dị ứng sau ký thì đơn đang kê được kiểm tra lại ngay; bác sĩ tắt nhận lịch vẫn ký được ca đang có; quá 24 giờ chỉ xem; quản trị viên hủy ca của bác sĩ bị khóa; mất kết nối lúc lưu hay lúc ký thì giữ chữ đã gõ; rời trang khi còn phần chưa lưu thì hỏi trước |
 | `patient-results.spec.ts` | 9 | Bệnh nhân đi từ phiếu khám tới kết quả, mở tệp xét nghiệm, đọc chữ và mã QR trong PDF thật (gồm ký tự μ, →, β; dùng `unpdf` và `jsqr`, chỉ cho test); dòng thời gian ở 375; `/share` hiện thuốc kèm câu có thể chưa đủ; đơn bị hủy thì không mở được PDF và `/verify` báo đã hủy; mã QR không tới máy chủ web; người khác, lễ tân, người chưa đăng nhập gõ thẳng đường dẫn; bác sĩ mở PDF; mã sai dạng. Qua API thật: bác sĩ ký xong thì bệnh nhân đọc được kết quả, dòng thời gian, đơn thuốc, tải được tệp xét nghiệm; người ngoài, lễ tân, quản trị viên không đọc được |
 | `portal.spec.ts` | 16 | Đi lại trong các cổng; nền sáng, tối theo máy; không cuộn ngang ở 375; tải lại định kỳ không đóng hộp hủy, không mất chữ đang gõ; hai bác sĩ trùng tên; trang gia đình hiện lịch gần nhất và không ghi nhật ký đọc; phiếu khám ở 375×812; đặt lịch: thiếu giờ, giờ hoặc ngày vừa hết chỗ, bác sĩ vừa báo nghỉ, chỉ dùng bàn phím |

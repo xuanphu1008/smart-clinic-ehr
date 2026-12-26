@@ -8,7 +8,7 @@
 | ponytail, context-mode | Chờ người dùng tự cài bằng `/plugin` | n/a | `../90-decisions-pending.md` |
 | Git cục bộ (nhánh `main`, `.gitignore`) | Xong (2026-12-12) | n/a | Đã ở GitHub (`origin/main`) |
 | Khung thư mục theo thành phần (`apps/`, `backend/modules/`...) | Xong (2026-12-12), đã thay bằng cấu trúc ở dòng "Chỉnh cấu trúc thư mục"; từ Phase 1 `apps/`, `packages/`, `supabase/` đã có mã | n/a | `../02-architecture/repository-structure.md`; module là giả định, chỉnh khi có đặc tả |
-| Đặc tả yêu cầu | **Đã chốt SRS 2.0** (2026-12-12); bản 2.1 theo kế hoạch Phase 2, bản 2.2 theo kế hoạch Phase 3 (2026-12-13), bản 2.3 và 2.4 theo kế hoạch Cài đặt (2026-12-24), bản 2.5 theo kế hoạch Phase 6 (2026-12-25), bản 2.6 theo kế hoạch Phase 6C (2026-12-26), bản 2.7 theo kế hoạch Phase 7 (2026-12-26, người dùng đã duyệt) | | `../sources/tai-lieu-dac-ta-yeu-cau-he-thong.md` |
+| Đặc tả yêu cầu | **Đã chốt SRS 2.0** (2026-12-12); bản 2.1 theo kế hoạch Phase 2, bản 2.2 theo kế hoạch Phase 3 (2026-12-13), bản 2.3 và 2.4 theo kế hoạch Cài đặt (2026-12-24), bản 2.5 theo kế hoạch Phase 6 (2026-12-25), bản 2.6 theo kế hoạch Phase 6C (2026-12-26), bản 2.7 theo kế hoạch Phase 7, bản 2.8 theo kế hoạch đợt việc nhỏ (2026-12-26, người dùng đã duyệt) | | `../sources/tai-lieu-dac-ta-yeu-cau-he-thong.md` |
 | Chốt tech stack | Xong (2026-12-12): Next.js, React Native + Expo, Supabase, FastAPI | n/a | `../02-architecture/adr/0001-tech-stack.md` |
 | Nơi đặt logic nghiệp vụ | Xong (2026-12-12) | n/a | `../02-architecture/adr/0002-business-logic-placement.md` |
 | Skill vercel-labs (4 skill) | Xong (2026-12-12), đã nằm trong `.claude/skills/` | n/a | `.claude/skills/SOURCES.md` |
@@ -28,7 +28,7 @@
 | Phase 6: khám bệnh, chỉ định, kê đơn, ký bệnh án (6A dữ liệu, 6B màn hình bác sĩ) | 6A xong, đã duyệt, đã gộp vào `main`, đã push (2026-12-25) | `../03-plans/2026-12-24-phase-6-kham-benh-ke-don.md` | 6B xong, người dùng duyệt gộp, đã gộp vào `main`, đã push (2026-12-26). 6C có kế hoạch riêng |
 | Phase 6C: đầu ra cho bệnh nhân (kết quả khám, đơn thuốc PDF, QR tra cứu) | Xong, người dùng duyệt gộp, đã gộp vào `main`, đã push (2026-12-26) | `../03-plans/2026-12-26-phase-6c-dau-ra-cho-benh-nhan.md` | Gồm mục 28, 35, 36 đã chốt ở `../90-decisions-pending.md` |
 | Phase 7: nhắc uống thuốc trong app, kèm sửa các điểm lệch khi đối chiếu toàn dự án | Xong, người dùng duyệt gộp, đã gộp vào `main`, đã push (2026-12-26) | `../03-plans/2026-12-26-phase-7-nhac-uong-thuoc.md` | Quét đơn giấy (OCR), thông báo đẩy và nhắc uống thuốc trên web để phase sau |
-| Đợt việc nhỏ: chọn ngày ở cổng lễ tân, tắt ca, ghi chú triệu chứng, gắn hồ sơ vãng lai | Có kế hoạch, **chờ duyệt**, chưa viết mã (2026-12-26) | `../03-plans/2026-12-26-dot-viec-nho.md` | Mục 43, 44, 45, 47 của `../90-decisions-pending.md` |
+| Đợt việc nhỏ: chọn ngày ở cổng lễ tân, tắt ca, ghi chú triệu chứng, gắn hồ sơ vãng lai | Xong trên nhánh `feat/dot-viec-nho` (2026-12-26), chờ người dùng đi thử, chưa gộp, chưa push | `../03-plans/2026-12-26-dot-viec-nho.md` | Mục 43, 44, 45, 47 của `../90-decisions-pending.md` |
 
 ## Nhật ký
 - **2026-12-12**: soạn skill cấp dự án (đặt tạm ở `_skills-staging/` vì không ghi được vào `.claude`), dựng khung `docs/` và `CLAUDE.md`.
@@ -163,9 +163,12 @@
 - **2026-12-26**: người dùng đồng ý mục 42 và duyệt gộp Phase 7. Đã gộp nhánh `feat/phase-7-nhac-uong-thuoc` vào `main` (commit gộp `859306a`), cây mã giống hệt nhánh đã kiểm. Chạy lại trên `main`: `lint`, `typecheck`, `check:theme`, `check:functions`, kiểm thử app, pgTAP từ CSDL sạch (2063 test) đạt; không chạy lại Playwright. Đã push `main` lên GitHub cùng ngày khi người dùng đồng ý.
 - **2026-12-26**: người dùng chốt mục 43 đến 49 ở `../90-decisions-pending.md` và chọn việc tiếp theo: một đợt việc nhỏ, rồi Phase 8 gợi ý chuyên khoa (AI-02). Chưa viết mã, chưa có kế hoạch.
 - **2026-12-26**: lập kế hoạch đợt việc nhỏ (`../03-plans/2026-12-26-dot-viec-nho.md`), chờ duyệt. Người dùng chốt thêm: hồ sơ "Bản thân" còn trống thì hồ sơ vãng lai thay vào, đã có dữ liệu thì để riêng; lễ tân gỡ được trong 24 giờ. Khi đọc mã thấy `check_in`, `call_patient`, `send_to_testing`, `cancel_appointment` trả cả ghi chú triệu chứng về máy lễ tân, đã đưa vào kế hoạch.
+- **2026-12-26**: người dùng duyệt kế hoạch đợt việc nhỏ. Đã làm trên nhánh `feat/dot-viec-nho`: ghi chú triệu chứng chỉ đọc trong trang khám (mục 45), lễ tân xem và hủy lịch của ngày khác (mục 43), tắt ca làm việc (mục 44), gắn và gỡ hồ sơ vãng lai (UC-09). SRS lên 2.8, `POLICY_VERSION` lên `2026-12.6`.
+- **2026-12-26**: Opus rà soát toàn nhánh, không có lỗi nghiêm trọng, hai điểm quan trọng đã sửa: gỡ hồ sơ gắn nhầm không trả lại họ tên, ngày sinh, giới tính, SĐT, số BHYT người kia đã sửa (nay lưu bản gốc ở `original_details`); lễ tân đặt lịch được vào hồ sơ đã bị thay (nay hồ sơ đã xóa mềm không nhận dữ liệu mới). Sửa thêm: khóa tài khoản trước khi gắn để không chen với xóa tài khoản, danh sách "Vừa gắn" hiện đúng tên tài khoản, `/privacy` mục 5 nói rõ ngoại lệ của ghi chú triệu chứng.
+- **2026-12-26**: kiểm cuối từ CSDL sạch: `lint`, `typecheck`, `check:theme`, `check:functions`, `build` web đạt; pgTAP 36 tệp, 2183 test; `test:concurrency` 9 kịch bản; Playwright 224 test với `--workers=2 --timeout=120000`; app 54 test, `expo-doctor` 20/20. Hai lượt Playwright đầu hỏng do bộ kiểm thử, đã sửa: bài "nhân viên đặt lại mật khẩu" đổi mật khẩu tài khoản lễ tân dùng chung (nay dùng tài khoản riêng), `staff()` đặt lại mật khẩu ở mỗi lần gọi (nay một lần mỗi tiến trình). `concurrent-booking.mjs` đợi lệnh đầu giữ giao dịch thay vì chờ 2,5 giây. Chưa kiểm: app trên điện thoại sau khi gắn hồ sơ, trình đọc màn hình.
 
 ## Việc kế tiếp
-1. Người dùng duyệt `../03-plans/2026-12-26-dot-viec-nho.md` rồi làm đợt việc nhỏ: chọn ngày ở `/reception`, tắt ca làm việc, bỏ ghi chú triệu chứng khỏi hàng đợi, gắn hồ sơ vãng lai vào tài khoản (UC-09). Sau đó lập kế hoạch Phase 8: gợi ý chuyên khoa từ triệu chứng (AI-02).
+1. Người dùng đi thử đợt việc nhỏ (`../03-plans/2026-12-26-dot-viec-nho.md`) rồi duyệt gộp `feat/dot-viec-nho` vào `main`. Sau đó lập kế hoạch Phase 8: gợi ý chuyên khoa từ triệu chứng (AI-02).
 2. Còn chờ ở `../90-decisions-pending.md`: mục 14 cần tệp ICD-10; mục 13, 16, 18, 21, 22, 23, 25, 26, 27, 38, 39, 40, 47 (mục 25: xác nhận lại Realtime khi làm phase di động).
 3. Việc phụ: ponytail, context-mode (xem `../90-decisions-pending.md`).
 
@@ -194,7 +197,7 @@
 - Điện thoại đã đăng ký cho một hồ sơ thì tài khoản khác không đăng ký lại được cho hồ sơ đó (unique `profile_id` + `expo_push_token`); cần RPC `register_device`.
 - `config.jsonc` không tự áp lên môi trường hosted; mật khẩu tối thiểu 8 ký tự, bắt buộc xác nhận email và mẫu thư phải được đặt lại trên môi trường hosted.
 - Sau khi đổi vai trò, người dùng phải làm mới phiên đăng nhập thì mới có quyền mới (claim phải khớp `public.users.role`).
-- Gắn hồ sơ vãng lai vào tài khoản (UC-09) cần một RPC; hiện lễ tân sửa hồ sơ vãng lai nhưng giữ `owner_user_id` rỗng.
+- Chủ hồ sơ tự xóa hồ sơ đúng lúc một lần ghi khác đang chạy thì dòng đó vẫn lọt vào hồ sơ đã xóa (khóa `for key share` chỉ chặn được lúc gắn hồ sơ). Hiếm, chưa sửa.
 - `npm audit` (2026-12-23): 13 cảnh báo (2 moderate, 11 high) qua `@expo/*` (công cụ build di động), tăng so với "3 moderate" ghi trước đây — chưa điều tra, sửa cần nâng bản chính (`npm audit fix --force`), ngoài phạm vi Phase 5A.
 - Tính ngày trong kịch bản Playwright phải dùng toàn bộ hàm UTC (`getUTCDay`/`setUTCDate`), không trộn với `toISOString()` sau khi dùng hàm giờ địa phương (`getDay`/`setDate`) — lệch múi giờ máy chạy test làm sai thứ trong tuần so với Postgres `extract(dow...)`. Fixture thời gian "gần bây giờ" nên né khoảng 1 giờ quanh nửa đêm giờ Việt Nam (xem sửa `16_appointments_rpc_test.sql`).
 - Chuyển trang ngay sau khi `redirect()` tới một route cùng dạng động (ví dụ `/admin/doctors/new` → `/admin/doctors/[id]`) có lúc để lại DOM cũ và mới chồng nhau một khoảnh khắc (PPR). Kịch bản Playwright tra cứu theo nhãn phải lọc `.filter({visible: true})` như `profiles.spec.ts` đã làm, không gọi `getByLabel` trần.
