@@ -240,3 +240,69 @@ test('nguoi da check-in tu hom truoc van hien de huy', async ({ page }) => {
   await page.getByRole('alertdialog').getByRole('button', { name: 'Hủy' }).click();
   await expect(leftovers.getByText(bookingCode)).toHaveCount(0);
 });
+
+test('xem ngay khac, huy lich va khung gio trong lai', async ({ page }) => {
+  test.slow();
+  const patient = await createPatient();
+  const { doctorId } = createTestDoctor();
+  insertScheduleAllDays(doctorId, 1);
+  const bookingCode = insertOtherDayAppointment(selfProfileId(patient.id), doctorId);
+  const [{ date }] = readDatabase(
+    `select appointment_date::text as date from public.appointments where booking_code = '${bookingCode}'`,
+  );
+  const remaining = () =>
+    readDatabase(`select remaining from public.get_available_slots('${doctorId}', '${date}', '${date}') where slot_start = '09:00'`)[0]
+      .remaining;
+  expect(remaining()).toBe(0);
+
+  await login(page, await staff('receptionist'), '/reception');
+  const row = page.locator('li').filter({ hasText: bookingCode });
+  await expect(page.getByRole('button', { name: 'Check-in' })).toBeVisible();
+  await expect(row).toHaveCount(0);
+  await field(page, 'Ngày', true).fill(date);
+  await page.getByRole('button', { name: 'Xem' }).click();
+  await expect(page).toHaveURL(`/reception?date=${date}`);
+  await expect(row).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(date.split('-').reverse().join('/'));
+  await expect(page.getByText('Chỉ dùng cho lịch hẹn hôm nay.')).toBeVisible();
+
+  await row.getByRole('button', { name: 'Hủy' }).click();
+  await field(page, 'Lý do hủy').fill('Bac si ban viec');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Hủy' }).click();
+  await expect(page.getByRole('alertdialog')).not.toBeVisible();
+  await expect(row.getByRole('button', { name: 'Hủy' })).toHaveCount(0);
+  await expect(page).toHaveURL(`/reception?date=${date}`);
+  const [saved] = readDatabase(`select status from public.appointments where booking_code = '${bookingCode}'`);
+  expect(saved.status).toBe('CANCELLED');
+  expect(remaining()).toBe(1);
+
+  await page.getByRole('link', { name: 'Hôm nay' }).click();
+  await expect(page).toHaveURL('/reception');
+  await expect(field(page, 'Ngày', true)).not.toHaveValue(date);
+});
+
+test('ngay khac khong co nut goi vao kham, ngay sai dinh dang ve hom nay', async ({ page }) => {
+  test.slow();
+  const patient = await createPatient();
+  const { doctorId } = createTestDoctor();
+  const bookingCode = insertTodayAppointment(selfProfileId(patient.id), doctorId, 'CHECKED_IN');
+  writeDatabase(`update public.appointments set appointment_date = appointment_date - 1 where booking_code = '${bookingCode}'`);
+  const [{ date, today }] = readDatabase(
+    `select appointment_date::text as date, (appointment_date + 1)::text as today from public.appointments where booking_code = '${bookingCode}'`,
+  );
+
+  await login(page, await staff('receptionist'), '/reception');
+  await page.goto(`/reception?date=${date}`);
+  await expect(page.locator('li').filter({ hasText: bookingCode }).getByRole('button', { name: 'Hủy' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Gọi vào khám' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Đã check-in từ ngày trước, chưa khám' })).toHaveCount(0);
+
+  await page.goto('/reception?date=2000-01-01');
+  await expect(page.getByText('Ngày này chưa có lịch hẹn nào.')).toBeVisible();
+
+  for (const invalid of ['2026-02-31', 'abc']) {
+    await page.goto(`/reception?date=${invalid}`);
+    await expect(field(page, 'Ngày', true)).toHaveValue(today);
+    await expect(page.getByRole('link', { name: 'Hôm nay' })).toHaveCount(0);
+  }
+});

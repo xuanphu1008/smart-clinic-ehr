@@ -19,6 +19,7 @@ export function CheckInForm() {
 function CheckInFields() {
   const [state, formAction, pending] = useActionState(checkInAction, { message: "", result: null });
   const codeId = useId();
+  const hintId = useId();
 
   return (
     <div className="flex flex-col gap-4">
@@ -34,7 +35,11 @@ function CheckInFields() {
             maxLength={8}
             readOnly={pending}
             className="text-xl tracking-wider uppercase"
+            aria-describedby={hintId}
           />
+          <p id={hintId} className="text-sm text-muted-foreground">
+            Chỉ dùng cho lịch hẹn hôm nay.
+          </p>
         </Field>
         <div role="alert" className="text-sm text-destructive">
           {state.message}
