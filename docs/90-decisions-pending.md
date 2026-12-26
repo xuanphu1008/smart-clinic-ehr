@@ -42,7 +42,7 @@ Cập nhật lần cuối: 2026-12-26.
   - **mục 44**: thêm nút tắt ca làm việc, chỉ khi ca không còn lịch sắp tới.
   - **mục 45**: bỏ ghi chú triệu chứng khỏi hàng đợi, bác sĩ chỉ xem trong trang khám. Phải chặn ở CSDL chứ không chỉ ẩn trên giao diện, rồi sửa `/privacy` mục 5 và tăng `POLICY_VERSION`.
   - **mục 46**: giữ quyền check-in, gọi khám, hủy lịch của quản trị viên.
-  - **mục 47**: làm một đợt ngắn gồm mục 43, 44, 45 và gắn hồ sơ vãng lai (UC-09); sau đó Phase 8 là gợi ý chuyên khoa từ triệu chứng (AI-02), kèm dựng `services/ai` và kho tri thức. Phần còn lại vẫn chờ ở mục 47.
+  - **mục 47**: làm một đợt ngắn gồm mục 43, 44, 45 và gắn hồ sơ vãng lai (UC-09); sau đó Phase 8 là gợi ý chuyên khoa từ triệu chứng (AI-02), kèm dựng `services/ai` và kho tri thức. Phần còn lại vẫn chờ ở mục 47. Kế hoạch đợt ngắn: `03-plans/2026-12-26-dot-viec-nho.md`. Hồ sơ vãng lai: hồ sơ "Bản thân" còn trống thì thay vào, đã có dữ liệu thì để riêng, không gộp; lễ tân gỡ được trong 24 giờ.
   - **mục 48**: khóa bác sĩ không tự hủy lịch đã đặt, giữ nguyên.
   - **mục 49**: làm trước khi dùng thật, chuyển thành điểm 18.12.
 - 2026-12-26: **mục 6 (đẩy lên GitHub)**: repo đã ở GitHub, dòng này sót lại. Việc cần làm vẫn ghi ở `docs/03-plans/`.

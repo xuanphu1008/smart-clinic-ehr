@@ -28,6 +28,7 @@
 | Phase 6: khám bệnh, chỉ định, kê đơn, ký bệnh án (6A dữ liệu, 6B màn hình bác sĩ) | 6A xong, đã duyệt, đã gộp vào `main`, đã push (2026-12-25) | `../03-plans/2026-12-24-phase-6-kham-benh-ke-don.md` | 6B xong, người dùng duyệt gộp, đã gộp vào `main`, đã push (2026-12-26). 6C có kế hoạch riêng |
 | Phase 6C: đầu ra cho bệnh nhân (kết quả khám, đơn thuốc PDF, QR tra cứu) | Xong, người dùng duyệt gộp, đã gộp vào `main`, đã push (2026-12-26) | `../03-plans/2026-12-26-phase-6c-dau-ra-cho-benh-nhan.md` | Gồm mục 28, 35, 36 đã chốt ở `../90-decisions-pending.md` |
 | Phase 7: nhắc uống thuốc trong app, kèm sửa các điểm lệch khi đối chiếu toàn dự án | Xong, người dùng duyệt gộp, đã gộp vào `main`, đã push (2026-12-26) | `../03-plans/2026-12-26-phase-7-nhac-uong-thuoc.md` | Quét đơn giấy (OCR), thông báo đẩy và nhắc uống thuốc trên web để phase sau |
+| Đợt việc nhỏ: chọn ngày ở cổng lễ tân, tắt ca, ghi chú triệu chứng, gắn hồ sơ vãng lai | Có kế hoạch, **chờ duyệt**, chưa viết mã (2026-12-26) | `../03-plans/2026-12-26-dot-viec-nho.md` | Mục 43, 44, 45, 47 của `../90-decisions-pending.md` |
 
 ## Nhật ký
 - **2026-12-12**: soạn skill cấp dự án (đặt tạm ở `_skills-staging/` vì không ghi được vào `.claude`), dựng khung `docs/` và `CLAUDE.md`.
@@ -161,9 +162,10 @@
 - **2026-12-26**: kiểm cuối Phase 7 từ CSDL sạch: `lint`, `typecheck`, `check:theme`, `check:functions`, `build` web đạt; pgTAP 32 tệp, 2063 test đạt; `test:concurrency` không có kết quả ngoài dự kiến; Playwright 218 test đạt với `--workers=2` (chạy đủ luồng mặc định lúc máy tải nặng thì nhiều bài quá giờ ở trang đăng nhập); app 54 test đạt, `expo-doctor` 20/20. Chưa kiểm: điện thoại thật, iOS, trình đọc màn hình, bấm nút thông báo khi app đang khóa bằng vân tay hoặc mã, nhắc lâu ngày khi không mở app.
 - **2026-12-26**: người dùng đồng ý mục 42 và duyệt gộp Phase 7. Đã gộp nhánh `feat/phase-7-nhac-uong-thuoc` vào `main` (commit gộp `859306a`), cây mã giống hệt nhánh đã kiểm. Chạy lại trên `main`: `lint`, `typecheck`, `check:theme`, `check:functions`, kiểm thử app, pgTAP từ CSDL sạch (2063 test) đạt; không chạy lại Playwright. Đã push `main` lên GitHub cùng ngày khi người dùng đồng ý.
 - **2026-12-26**: người dùng chốt mục 43 đến 49 ở `../90-decisions-pending.md` và chọn việc tiếp theo: một đợt việc nhỏ, rồi Phase 8 gợi ý chuyên khoa (AI-02). Chưa viết mã, chưa có kế hoạch.
+- **2026-12-26**: lập kế hoạch đợt việc nhỏ (`../03-plans/2026-12-26-dot-viec-nho.md`), chờ duyệt. Người dùng chốt thêm: hồ sơ "Bản thân" còn trống thì hồ sơ vãng lai thay vào, đã có dữ liệu thì để riêng; lễ tân gỡ được trong 24 giờ. Khi đọc mã thấy `check_in`, `call_patient`, `send_to_testing`, `cancel_appointment` trả cả ghi chú triệu chứng về máy lễ tân, đã đưa vào kế hoạch.
 
 ## Việc kế tiếp
-1. Lập kế hoạch đợt việc nhỏ: chọn ngày ở `/reception`, tắt ca làm việc, bỏ ghi chú triệu chứng khỏi hàng đợi, gắn hồ sơ vãng lai vào tài khoản (UC-09). Sau đó lập kế hoạch Phase 8: gợi ý chuyên khoa từ triệu chứng (AI-02).
+1. Người dùng duyệt `../03-plans/2026-12-26-dot-viec-nho.md` rồi làm đợt việc nhỏ: chọn ngày ở `/reception`, tắt ca làm việc, bỏ ghi chú triệu chứng khỏi hàng đợi, gắn hồ sơ vãng lai vào tài khoản (UC-09). Sau đó lập kế hoạch Phase 8: gợi ý chuyên khoa từ triệu chứng (AI-02).
 2. Còn chờ ở `../90-decisions-pending.md`: mục 14 cần tệp ICD-10; mục 13, 16, 18, 21, 22, 23, 25, 26, 27, 38, 39, 40, 47 (mục 25: xác nhận lại Realtime khi làm phase di động).
 3. Việc phụ: ponytail, context-mode (xem `../90-decisions-pending.md`).
 
