@@ -39,7 +39,7 @@ function LinkedRow({ profile }: { profile: LinkedProfile }) {
           </Button>
         }
         title={`Gỡ hồ sơ ${profile.fullName} khỏi tài khoản?`}
-        description="Tài khoản và những người được mời sẽ không xem được hồ sơ này nữa. Những gì họ đã xem thì không lấy lại được."
+        description="Tài khoản và những người được mời sẽ không xem được hồ sơ này nữa. Những gì họ đã xem thì không lấy lại được. Lịch hẹn, dị ứng và bệnh nền họ kịp thêm vẫn nằm trong hồ sơ, hãy báo bác sĩ kiểm tra lại."
         action={unlinkProfileAction}
         fields={{ profileId: profile.id }}
         submitLabel="Gỡ ra"

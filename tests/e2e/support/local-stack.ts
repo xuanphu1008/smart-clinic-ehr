@@ -139,6 +139,7 @@ export function readDatabase(sql: string) {
 }
 
 let staffLoaded = false;
+const staffWithPassword = new Set<StaffRole>();
 
 export async function staff(role: StaffRole): Promise<Account> {
   if (!staffLoaded) {
@@ -146,7 +147,10 @@ export async function staff(role: StaffRole): Promise<Account> {
     staffLoaded = true;
   }
   const password = process.env.STAFF_TEST_PASSWORD!;
-  await adminRequest('PUT', `/auth/v1/admin/users/${STAFF[role].id}`, { password });
+  if (!staffWithPassword.has(role)) {
+    await adminRequest('PUT', `/auth/v1/admin/users/${STAFF[role].id}`, { password });
+    staffWithPassword.add(role);
+  }
   return { email: STAFF[role].email, password };
 }
 

@@ -39,6 +39,18 @@ function runChild(sql) {
   });
 }
 
+async function openAndHold(sql) {
+  const opened = runChild(sql);
+  for (let attempt = 0; attempt < 20; attempt += 1) {
+    const [{ held }] = readJson(`select exists (select 1 from pg_stat_activity where wait_event = 'PgSleep') as held;`);
+    if (held) return { opened };
+    await new Promise((resolve) => setTimeout(resolve, 200));
+  }
+  const { code, stdout } = await opened;
+  console.error(`Lenh dau khong giu giao dich: exit ${code} ${stdout}`);
+  process.exit(1);
+}
+
 function insertAuthUser(id, email, appRole, fullName) {
   write(`insert into auth.users (
     instance_id, id, aud, role, email, email_confirmed_at,
@@ -140,10 +152,9 @@ async function main() {
   const book = (profileId, slot) => `public.book_appointment('${profileId}', '${raceDoctorId}', '${slotDate}', '${slot}', null)`;
 
   async function whileBookingIsOpen(label, profileId, call, role, userId, expected) {
-    const first = runChild(as(receptionistUserId, 'receptionist', `${book(profileId, '08:00:00')}, pg_sleep(6)`));
-    await new Promise((resolve) => setTimeout(resolve, 2500));
+    const first = await openAndHold(as(receptionistUserId, 'receptionist', `${book(profileId, '08:00:00')}, pg_sleep(10)`));
     const second = await runChild(as(userId, role, call));
-    const opened = await first;
+    const opened = await first.opened;
     const message = second.code === 0 ? 'thanh cong' : JSON.parse(second.stdout).error?.message;
     if (opened.code !== 0 || !message?.endsWith(expected)) {
       console.error(`${label}: can ${expected}, nhan duoc ${message}; lan dat dau exit ${opened.code} ${opened.stdout}`);
@@ -160,10 +171,9 @@ async function main() {
   await whileBookingIsOpen('Tat ca lam viec luc dang dat', racer, `public.deactivate_doctor_schedule('${scheduleId}')`, 'admin', adminUserId, 'SCHEDULE_HAS_BOOKINGS');
 
   async function whileFirstIsOpen(label, first, second, expected) {
-    const opening = runChild(first);
-    await new Promise((resolve) => setTimeout(resolve, 2500));
+    const opening = await openAndHold(first);
     const blocked = await runChild(second);
-    const opened = await opening;
+    const opened = await opening.opened;
     const message = blocked.code === 0 ? 'thanh cong' : JSON.parse(blocked.stdout).error?.message;
     if (opened.code !== 0 || !message?.endsWith(expected)) {
       console.error(`${label}: can ${expected}, nhan duoc ${message}; lenh dau exit ${opened.code} ${opened.stdout}`);
@@ -185,7 +195,7 @@ async function main() {
   const saver = linkable('saver');
   await whileFirstIsOpen(
     'Benh nhan luu di ung luc dang gan ho so',
-    as(receptionistUserId, 'receptionist', `${link(profileIds[1], saver.selfId)}, pg_sleep(6)`),
+    as(receptionistUserId, 'receptionist', `${link(profileIds[1], saver.selfId)}, pg_sleep(10)`),
     as(saver.userId, 'patient', `public.save_profile_allergy('${saver.selfId}', 'Kiem thu')`),
     'PROFILE_REMOVED',
   );
@@ -195,7 +205,7 @@ async function main() {
   write(`insert into public.account_deletion_requests (id, user_id) values ('${requestId}', '${leaver.userId}');`);
   await whileFirstIsOpen(
     'Gan ho so luc dang xoa tai khoan',
-    as(adminUserId, 'admin', `public.complete_account_deletion('${requestId}'), pg_sleep(6)`),
+    as(adminUserId, 'admin', `public.complete_account_deletion('${requestId}'), pg_sleep(10)`),
     as(receptionistUserId, 'receptionist', link(profileIds[2], leaver.selfId)),
     'ACCOUNT_NOT_LINKABLE',
   );

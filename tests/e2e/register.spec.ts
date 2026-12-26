@@ -1,6 +1,7 @@
 import { expect, test, type Page, type Response } from '@playwright/test';
 import {
   type Account,
+  createDoctorAccount,
   createPatient,
   emailHtml,
   emailsTo,
@@ -12,7 +13,6 @@ import {
   refreshTokenOf,
   setActive,
   signUpDirect,
-  staff,
 } from './support/local-stack';
 
 const FULL_NAME = 'Trần Đăng Ký';
@@ -279,13 +279,13 @@ test('đặt lại bằng đúng mật khẩu cũ vẫn đăng xuất phiên kh�
 });
 
 test('nhân viên đặt lại mật khẩu', async ({ page }) => {
-  const { email } = await staff('receptionist');
+  const { email } = await createDoctorAccount('Bác Sĩ Quên Mật Khẩu');
   const fresh = randomPassword();
   const before = (await findAccount(email)).consents.length;
 
   await requestReset(page, email);
   await setPassword(page, await linkInEmail(email, RECOVERY_SUBJECT), fresh, 'Đặt mật khẩu');
-  await expect(page).toHaveURL('/reception');
+  await expect(page).toHaveURL('/doctor');
   expect((await findAccount(email)).consents).toHaveLength(before);
   expect(before).toBe(0);
 });
