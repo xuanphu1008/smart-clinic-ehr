@@ -1919,6 +1919,7 @@ export type Database = {
         }[];
       };
       custom_access_token_hook: { Args: { event: Json }; Returns: Json };
+      deactivate_doctor_schedule: { Args: { p_id: string }; Returns: undefined };
       delete_doctor_health_entry: { Args: { p_id: string; p_kind: string }; Returns: undefined };
       delete_profile_allergy: { Args: { p_id: string }; Returns: undefined };
       delete_profile_condition: { Args: { p_id: string }; Returns: undefined };

@@ -157,6 +157,7 @@ async function main() {
   await whileBookingIsOpen('Hai lan dat cung luc cua mot ho so', racer, book(racer, '08:30:00'), 'receptionist', receptionistUserId, 'DUPLICATE_DOCTOR_SAME_DAY');
   await whileBookingIsOpen('Doi do dai luot kham luc dang dat', racer, `public.save_doctor_schedule('${raceDoctorId}', ${dayOfWeek}::smallint, '08:00', '10:00', 20::smallint, 5::smallint, '${scheduleId}')`, 'admin', adminUserId, 'SCHEDULE_CHANGE_BREAKS_BOOKING');
   await whileBookingIsOpen('Them ngay nghi luc dang dat', racer, `public.add_schedule_exception('${raceDoctorId}', '${slotDate}', 'kiem thu')`, 'admin', adminUserId, 'EXCEPTION_CONFLICTS_WITH_BOOKINGS');
+  await whileBookingIsOpen('Tat ca lam viec luc dang dat', racer, `public.deactivate_doctor_schedule('${scheduleId}')`, 'admin', adminUserId, 'SCHEDULE_HAS_BOOKINGS');
 }
 
 main().catch((error) => {

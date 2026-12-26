@@ -14,6 +14,7 @@ import { Label } from "@/components/ui/label";
 import { NativeSelect, NativeSelectOption } from "@/components/ui/native-select";
 import { formatTime } from "@/lib/format";
 import { saveScheduleAction, type ScheduleValues } from "./actions";
+import { DeactivateScheduleButton } from "./deactivate-schedule-button";
 
 const EMPTY_VALUES: ScheduleValues = {
   dayOfWeek: "",
@@ -39,6 +40,7 @@ export function ScheduleManager({ doctorId, schedules }: { doctorId: string; sch
   const [editing, setEditing] = useState<DoctorSchedule | null>(null);
 
   const sectionRef = useRef<HTMLElement>(null);
+  const selected = schedules.some((schedule) => schedule.id === editing?.id) ? editing : null;
 
   function edit(schedule: DoctorSchedule) {
     flushSync(() => setEditing(schedule));
@@ -54,7 +56,8 @@ export function ScheduleManager({ doctorId, schedules }: { doctorId: string; sch
         ) : (
           <RowList>
             {schedules.map((schedule) => {
-              const current = editing?.id === schedule.id;
+              const current = selected?.id === schedule.id;
+              const label = `${DAY_OF_WEEK_LABELS[schedule.dayOfWeek]}: ${formatTime(schedule.startTime)}–${formatTime(schedule.endTime)}`;
               return (
                 <RowItem
                   key={schedule.id}
@@ -62,9 +65,7 @@ export function ScheduleManager({ doctorId, schedules }: { doctorId: string; sch
                   className={`first:rounded-t-xl last:rounded-b-xl ${current ? "bg-secondary text-secondary-foreground" : ""}`}
                 >
                   <span className="min-w-0 flex-1 [overflow-wrap:anywhere]">
-                    <span className="block font-medium">
-                      {`${DAY_OF_WEEK_LABELS[schedule.dayOfWeek]}: ${formatTime(schedule.startTime)}–${formatTime(schedule.endTime)}`}
-                    </span>
+                    <span className="block font-medium">{label}</span>
                     <span className={`block text-sm ${current ? "" : "text-muted-foreground"}`}>
                       Mỗi khung {schedule.slotDurationMinutes} phút, tối đa {schedule.maxPatientsPerSlot} bệnh nhân
                     </span>
@@ -72,16 +73,17 @@ export function ScheduleManager({ doctorId, schedules }: { doctorId: string; sch
                   <Button variant="outline" size="sm" className="text-foreground" onClick={() => edit(schedule)}>
                     Sửa
                   </Button>
+                  <DeactivateScheduleButton doctorId={doctorId} scheduleId={schedule.id} label={label} />
                 </RowItem>
               );
             })}
           </RowList>
         )}
         <ScheduleFormFields
-          key={editing?.id ?? "new"}
+          key={selected?.id ?? "new"}
           doctorId={doctorId}
-          scheduleId={editing?.id}
-          initial={editing ? toValues(editing) : EMPTY_VALUES}
+          scheduleId={selected?.id}
+          initial={selected ? toValues(selected) : EMPTY_VALUES}
           onSaved={() => setEditing(null)}
           onCancel={() => setEditing(null)}
         />

@@ -52,6 +52,7 @@ const MESSAGES: Record<string, string> = {
   NOT_TREATING_DOCTOR: 'Bạn không phải bác sĩ phụ trách lịch khám này.',
   SCHEDULE_OVERLAP: 'Ca làm việc này chồng giờ với một ca khác của bác sĩ.',
   SCHEDULE_NOT_FOUND: GONE,
+  SCHEDULE_HAS_BOOKINGS: 'Ca này còn lịch đã xác nhận. Nhờ lễ tân hủy các lịch đó hoặc chờ khám xong rồi tắt.',
   SCHEDULE_MAX_BELOW_BOOKED: 'Không thể giảm số bệnh nhân mỗi khung giờ xuống dưới số đã đặt.',
   SCHEDULE_CHANGE_BREAKS_BOOKING: 'Đổi giờ này sẽ làm lịch đã đặt rơi ra ngoài ca làm việc.',
   EXCEPTION_CONFLICTS_WITH_BOOKINGS: 'Khoảng nghỉ này đang có lịch đã xác nhận.',

@@ -55,7 +55,6 @@ export type DoctorSchedule = {
   endTime: string;
   slotDurationMinutes: number;
   maxPatientsPerSlot: number;
-  isActive: boolean;
 };
 
 export type ScheduleException = {
@@ -475,8 +474,9 @@ export async function fetchAppointmentIdByBookingCode(client: SupabaseClient<Dat
 export async function fetchSchedules(client: SupabaseClient<Database>, doctorId: string): Promise<DoctorSchedule[]> {
   const { data, error } = await client
     .from('doctor_schedules')
-    .select('id, doctor_id, day_of_week, start_time, end_time, slot_duration_minutes, max_patients_per_slot, is_active')
+    .select('id, doctor_id, day_of_week, start_time, end_time, slot_duration_minutes, max_patients_per_slot')
     .eq('doctor_id', doctorId)
+    .eq('is_active', true)
     .order('day_of_week')
     .order('start_time');
   if (error) throw error;
@@ -488,7 +488,6 @@ export async function fetchSchedules(client: SupabaseClient<Database>, doctorId:
     endTime: row.end_time,
     slotDurationMinutes: row.slot_duration_minutes,
     maxPatientsPerSlot: row.max_patients_per_slot,
-    isActive: row.is_active,
   }));
 }
 
@@ -555,6 +554,11 @@ export async function addScheduleException(
   });
   if (error) throw error;
   return data;
+}
+
+export async function deactivateDoctorSchedule(client: SupabaseClient<Database>, scheduleId: string): Promise<void> {
+  const { error } = await client.rpc('deactivate_doctor_schedule', { p_id: scheduleId });
+  if (error) throw error;
 }
 
 export async function deleteScheduleException(client: SupabaseClient<Database>, exceptionId: string): Promise<void> {

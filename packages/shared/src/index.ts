@@ -31,6 +31,7 @@ export {
   cancelAppointment,
   checkIn,
   createDoctor,
+  deactivateDoctorSchedule,
   deleteScheduleException,
   doctorSchema,
   editDoctorSchema,

@@ -99,7 +99,7 @@ test('thêm ca hợp lệ', async ({ page }) => {
   const doctorId = await createDoctorProfile(page, fullName, account);
 
   await page.goto(`/admin/doctors/${doctorId}/schedule`);
-  await field(page, 'Thứ').selectOption('1');
+  await field(page, 'Thứ', true).selectOption('1');
   await field(page, 'Giờ bắt đầu', true).fill('08:00');
   await field(page, 'Giờ kết thúc', true).fill('12:00');
   await field(page, 'Độ dài mỗi khung giờ').selectOption('30');
@@ -114,7 +114,7 @@ test('ca chồng giờ bị từ chối', async ({ page }) => {
   const doctorId = await createDoctorProfile(page, fullName, account);
 
   await page.goto(`/admin/doctors/${doctorId}/schedule`);
-  await field(page, 'Thứ').selectOption('2');
+  await field(page, 'Thứ', true).selectOption('2');
   await field(page, 'Giờ bắt đầu', true).fill('08:00');
   await field(page, 'Giờ kết thúc', true).fill('12:00');
   await field(page, 'Độ dài mỗi khung giờ').selectOption('30');
@@ -122,7 +122,7 @@ test('ca chồng giờ bị từ chối', async ({ page }) => {
   await page.getByRole('button', { name: 'Lưu' }).click();
   await expect(page.getByText('Thứ Ba: 08:00–12:00')).toBeVisible();
 
-  await field(page, 'Thứ').selectOption('2');
+  await field(page, 'Thứ', true).selectOption('2');
   await field(page, 'Giờ bắt đầu', true).fill('09:00');
   await field(page, 'Giờ kết thúc', true).fill('13:00');
   await field(page, 'Độ dài mỗi khung giờ').selectOption('30');
@@ -137,7 +137,7 @@ test('ca co do dai khong chia het slot bi tu choi, khong vao trang loi', async (
   const doctorId = await createDoctorProfile(page, fullName, account);
 
   await page.goto(`/admin/doctors/${doctorId}/schedule`);
-  await field(page, 'Thứ').selectOption('3');
+  await field(page, 'Thứ', true).selectOption('3');
   await field(page, 'Giờ bắt đầu', true).fill('08:00');
   await field(page, 'Giờ kết thúc', true).fill('08:50');
   await field(page, 'Độ dài mỗi khung giờ').selectOption('30');
@@ -154,7 +154,7 @@ test('giảm số bệnh nhân mỗi khung giờ xuống dưới số đã đặ
   const doctorId = await createDoctorProfile(page, fullName, account);
 
   await page.goto(`/admin/doctors/${doctorId}/schedule`);
-  await field(page, 'Thứ').selectOption('4');
+  await field(page, 'Thứ', true).selectOption('4');
   await field(page, 'Giờ bắt đầu', true).fill('08:00');
   await field(page, 'Giờ kết thúc', true).fill('12:00');
   await field(page, 'Độ dài mỗi khung giờ').selectOption('30');
@@ -181,7 +181,7 @@ test('thêm ngày nghỉ đụng lịch đã đặt phải xác nhận mới h�
   const doctorId = await createDoctorProfile(page, fullName, account);
 
   await page.goto(`/admin/doctors/${doctorId}/schedule`);
-  await field(page, 'Thứ').selectOption('5');
+  await field(page, 'Thứ', true).selectOption('5');
   await field(page, 'Giờ bắt đầu', true).fill('08:00');
   await field(page, 'Giờ kết thúc', true).fill('12:00');
   await field(page, 'Độ dài mỗi khung giờ').selectOption('30');
@@ -221,4 +221,44 @@ test('thêm ngày nghỉ đụng lịch đã đặt phải xác nhận mới h�
     `select kind from public.notification_outbox where payload->>'booking_code' = '${bookingCode}'`,
   );
   expect(notifications.some((row: { kind: string }) => row.kind === 'APPOINTMENT_CANCELLED_BY_CLINIC')).toBe(true);
+});
+
+test('tắt ca bị từ chối khi còn lịch, hết lịch thì tắt được', async ({ page }) => {
+  test.slow();
+  const fullName = 'Bác Sĩ Tắt Ca';
+  const account = await inviteAndRegisterDoctor(page, fullName);
+  const doctorId = await createDoctorProfile(page, fullName, account);
+
+  await page.goto(`/admin/doctors/${doctorId}/schedule`);
+  await field(page, 'Thứ', true).selectOption('6');
+  await field(page, 'Giờ bắt đầu', true).fill('08:00');
+  await field(page, 'Giờ kết thúc', true).fill('12:00');
+  await field(page, 'Độ dài mỗi khung giờ').selectOption('30');
+  await field(page, 'Số bệnh nhân mỗi khung giờ').fill('1');
+  await page.getByRole('button', { name: 'Lưu' }).click();
+  const shift = page.locator('li').filter({ hasText: 'Thứ Bảy: 08:00–12:00' });
+  await expect(shift).toBeVisible();
+  const bookingCode = insertConfirmedAppointment(doctorId, nextDateForDow(6), '08:00', '08:30');
+
+  await shift.getByRole('button', { name: 'Sửa' }).click();
+  await expect(page.getByRole('heading', { name: 'Sửa ca làm việc' })).toBeVisible();
+  const off = shift.getByRole('button', { name: 'Tắt ca Thứ Bảy: 08:00–12:00' });
+  await off.click();
+  const dialog = page.getByRole('alertdialog');
+  await expect(dialog).toContainText('Thứ Bảy: 08:00–12:00');
+  await dialog.getByRole('button', { name: 'Tắt ca' }).click();
+  await expect(dialog.getByRole('alert')).toHaveText(
+    'Ca này còn lịch đã xác nhận. Nhờ lễ tân hủy các lịch đó hoặc chờ khám xong rồi tắt.',
+  );
+
+  writeDatabase(
+    `update public.appointments set status = 'CANCELLED', cancel_reason = 'Fixture', cancelled_by = (select id from public.users where role = 'admin' limit 1) where booking_code = '${bookingCode}'`,
+  );
+  await dialog.getByRole('button', { name: 'Tắt ca' }).click();
+  await expect(dialog).not.toBeVisible();
+  await expect(shift).toHaveCount(0);
+  await expect(page.getByRole('heading', { name: 'Thêm ca làm việc' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Sửa ca làm việc' })).toHaveCount(0);
+  const [row] = readDatabase(`select is_active from public.doctor_schedules where doctor_id = '${doctorId}'`);
+  expect(row.is_active).toBe(false);
 });
