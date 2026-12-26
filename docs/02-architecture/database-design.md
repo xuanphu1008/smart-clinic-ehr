@@ -43,10 +43,13 @@ Hàm `is_treating_doctor` có từ Phase 4 nhưng `family_profiles_select` (RLS)
 | `insurance_number` | text | |
 | `phone` | text | |
 | `created_by` | uuid | FK `users` |
+| `linked_at` | timestamptz | lúc lễ tân gắn hồ sơ vãng lai vào tài khoản; chỉ `link_walk_in_profile`, `unlink_walk_in_profile` ghi |
+| `replaced_profile_id` | uuid | FK `family_profiles`; hồ sơ "Bản thân" trống đã bị hồ sơ vãng lai thay, để lúc gỡ khôi phục đúng hồ sơ đó. Chỉ hai hàm trên ghi |
+| `original_details` | jsonb | họ tên, ngày sinh, giới tính, SĐT, số BHYT của hồ sơ vãng lai lúc gắn, để lúc gỡ trả lại đúng. Chỉ hai hàm trên ghi |
 | `deleted_at` | timestamptz | xóa mềm |
 | `created_at`, `updated_at` | timestamptz | |
 
-Check: `owner_user_id` hoặc `phone` phải có. Chỉ mục duy nhất một phần: mỗi `owner_user_id` một hồ sơ `self` khi `deleted_at` trống. Cột `allergies`, `chronic_conditions` của SRS chuyển sang `profile_allergies`, `profile_conditions`; `blood_type` chuyển sang `profile_health_info` (4.13), nên lễ tân và quản trị viên không đọc được nhóm máu. Sửa `full_name` của hồ sơ `self` thì trigger `family_profiles_sync_self_name` cập nhật luôn `users.full_name`. Trigger của `users` cũng từ chối `full_name` dài quá 200 ký tự khi giá trị đổi (trigger của `family_profiles` kiểm khi thêm mới hoặc đổi tên, được định nghĩa lại ở `health_input_rules`), vì `list_my_invitations` hiện giá trị này cho người được mời.
+Hồ sơ đã xóa mềm không nhận thêm lịch hẹn, chỉ số sức khỏe, dị ứng, bệnh nền, người được mời hay liên kết chia sẻ (trigger, khóa dòng hồ sơ rồi mới kiểm); riêng dị ứng và bệnh nền do bác sĩ ghi thì vẫn nhận. Check: `owner_user_id` hoặc `phone` phải có. Chỉ mục duy nhất một phần: mỗi `owner_user_id` một hồ sơ `self` khi `deleted_at` trống. Cột `allergies`, `chronic_conditions` của SRS chuyển sang `profile_allergies`, `profile_conditions`; `blood_type` chuyển sang `profile_health_info` (4.13), nên lễ tân và quản trị viên không đọc được nhóm máu. Sửa `full_name` của hồ sơ `self` thì trigger `family_profiles_sync_self_name` cập nhật luôn `users.full_name`. Trigger của `users` cũng từ chối `full_name` dài quá 200 ký tự khi giá trị đổi (trigger của `family_profiles` kiểm khi thêm mới hoặc đổi tên, được định nghĩa lại ở `health_input_rules`), vì `list_my_invitations` hiện giá trị này cho người được mời.
 
 ### 3.3 `profile_devices`
 `id`, `profile_id` (FK), `device_name`, `expo_push_token`, `platform` (`device_platform`), `is_active`, `registered_by` (FK `users`), `updated_at`. Unique (`profile_id`, `expo_push_token`) để một máy nhận thông báo của nhiều hồ sơ. `registered_by` quyết định máy nào nhắc từng liều (luồng 4 mục 4): hồ sơ có thành viên liên kết `ACTIVE` thì máy do thành viên đăng ký nhắc liều, máy do chủ hồ sơ đăng ký nhận cảnh báo quên uống; hồ sơ không có thành viên thì máy của chủ hồ sơ nhắc liều. Hàm `get_reminder_schedule(expo_push_token, from, to)` trả các liều máy gọi phải nhắc.
@@ -60,7 +63,7 @@ Check: `owner_user_id` hoặc `phone` phải có. Chỉ mục duy nhất một p
 View `doctors_directory` (thêm Phase 5A): ghép `doctors` với `users.full_name` và `specialties.code`/`name`, không có `license_number`. Tạo với `security_invoker = false` vì bệnh nhân không đọc được `users` của người khác qua RLS; hàng rào duy nhất là `where (select private.app_role()) is not null` (mọi vai trò đã đăng nhập). Dùng cho giao diện chọn bác sĩ khi đặt lịch và trang quản trị bác sĩ; trang quản trị sửa thông tin (cần `license_number`) đọc thẳng bảng `doctors` (đã có quyền `select` đầy đủ cho `authenticated` từ Phase 4) thay vì qua view.
 
 ### 3.6 `doctor_schedules`
-`id`, `doctor_id`, `day_of_week` (0–6), `start_time`, `end_time` (> `start_time`, và `end_time − start_time` chia hết cho `slot_duration_minutes`), `slot_duration_minutes` (15, 20, 30), `max_patients_per_slot` (≥ 1), `is_active`, `updated_at`. Ca của cùng bác sĩ cùng thứ không được chồng giờ (kiểm tra trong hàm quản trị). Sửa ca không được làm lịch `CONFIRMED` trong tương lai rơi ra ngoài ca, không giảm `max_patients_per_slot` dưới số đã đặt.
+`id`, `doctor_id`, `day_of_week` (0–6), `start_time`, `end_time` (> `start_time`, và `end_time − start_time` chia hết cho `slot_duration_minutes`), `slot_duration_minutes` (15, 20, 30), `max_patients_per_slot` (≥ 1), `is_active`, `updated_at`. Ca của cùng bác sĩ cùng thứ không được chồng giờ (kiểm tra trong hàm quản trị). Sửa ca không được làm lịch `CONFIRMED` trong tương lai rơi ra ngoài ca, không giảm `max_patients_per_slot` dưới số đã đặt. `deactivate_doctor_schedule` tắt ca (`is_active = false`) khi ca không còn lịch `CONFIRMED` từ hôm nay trở đi (`SCHEDULE_HAS_BOOKINGS`), dùng chung khóa lịch bác sĩ với đặt lịch; ca đã tắt không sửa được.
 
 ### 3.7 `appointments`
 | Cột | Kiểu | Ràng buộc |
@@ -70,7 +73,7 @@ View `doctors_directory` (thêm Phase 5A): ghép `doctors` với `users.full_nam
 | `profile_id`, `doctor_id` | uuid | FK, not null |
 | `appointment_date` | date | not null |
 | `slot_start_time`, `slot_end_time` | time | not null, end > start |
-| `symptoms_note` | text | lễ tân không thấy; tối đa 500 ký tự (trigger `appointments_guard_note`, thêm Phase 5A) |
+| `symptoms_note` | text | lễ tân không thấy; bác sĩ chỉ đọc qua `get_encounter`; hàm chuyển trạng thái trả về với cột này để trống; tối đa 500 ký tự (trigger `appointments_guard_note`, thêm Phase 5A) |
 | `queue_number` | int | cấp khi check-in; unique (`doctor_id`, `appointment_date`, `queue_number`) |
 | `status` | `appointment_status` | `PENDING` (dự phòng), `CONFIRMED`, `CHECKED_IN`, `IN_CONSULTATION`, `TESTING`, `COMPLETED`, `CANCELLED`, `NO_SHOW` |
 | `booked_by` | uuid | FK `users` |
@@ -84,6 +87,8 @@ Chỉ mục: (`doctor_id`, `appointment_date`, `slot_start_time`) cho lịch hi�
 Hàm: `get_available_slots`, `book_appointment` (khóa tư vấn theo slot), `cancel_appointment`, `check_in` (khóa tư vấn theo bác sĩ và ngày), `call_patient`, `send_to_testing`, `mark_no_shows` (việc `pg_cron` cuối ngày). Hoàn tất ca chỉ qua `sign_encounter`; trong 24 giờ sau ký, ca không còn đơn hiệu lực thì kê được bằng `prescribe_after_signing`. Mọi chuyển trạng thái đi qua một hàm kiểm tra bảng chuyển hợp lệ (luồng 2 mục 4). Hằng số nghiệp vụ: hủy trước 2 giờ, đặt trước tối đa 30 ngày. `book_appointment` kiểm `DOCTOR_INACTIVE` bằng cả `doctors.is_active` và tài khoản (`users.is_active`) của bác sĩ (sửa Phase 5A, phát hiện khi rà soát cuối phase — trước đó chỉ kiểm `doctors.is_active`, nên khóa tài khoản bác sĩ không chặn được lịch mới); `get_available_slots` vẫn chỉ để hiển thị, không kiểm điều kiện này (kiểm tra cuối cùng luôn nằm trong `book_appointment`, theo luồng 2 mục 2).
 
 View `appointments_for_reception`: mọi cột trừ `symptoms_note`, kèm họ tên hồ sơ và bác sĩ; dùng cho lễ tân và quản trị viên. Tạo với `security_invoker = false` (chạy bằng quyền chủ view, bỏ qua RLS của `appointments`), vì lễ tân không có policy đọc `appointments` theo hồ sơ hay theo bác sĩ; hàng rào truy cập duy nhất của view là mệnh đề `where (select private.app_role()) in ('receptionist','admin')` ngay trong định nghĩa view.
+
+View `appointments_for_doctor` (2026-12-26): lịch của chính bác sĩ, chỉ các cột hàng đợi cần, không có `symptoms_note`. Bác sĩ không còn policy đọc thẳng `appointments`. View một bảng với `security_invoker = false` thì ghi xuyên được, nên thu hết quyền rồi chỉ cấp `select`.
 
 Realtime: trigger phát Broadcast rút gọn lên kênh riêng tư `appointment:<id>` và `queue:<doctor_id>:<ngày>` (không tên, không `symptoms_note`); chính sách trên `realtime.messages` cho phép kênh `appointment:` với người xem được hồ sơ, kênh `queue:` với lễ tân và bác sĩ đó. **Chưa xây** (quyết định 2026-12-22): web dùng tải lại định kỳ, Realtime để ở phase di động; xem `../01-requirements/flows/02-dat-lich-hang-doi.md` và `../90-decisions-pending.md`.
 
@@ -309,14 +314,14 @@ Ký hiệu: R đọc, C tạo, U sửa, D xóa; "qua hàm" là chỉ ghi bằng 
 | `users` | R/U dòng của mình (trừ `role`, `is_active`, `email`) | R dòng của mình, họ tên người đặt lịch; không tự sửa | R dòng của mình; không tự sửa | R/U tất cả |
 | `staff_invitations` | không | không | không | R; C/thu hồi qua hàm |
 | `account_deletion_requests` | R dòng của mình; gửi, rút lại qua hàm | không | không | R; hoàn tất qua hàm |
-| `family_profiles` | R hồ sơ xem được; chủ: C/U hành chính, D mềm | R/C/U hành chính (hồ sơ vãng lai); không thấy dữ liệu sức khỏe vì nằm ở bảng khác | R hồ sơ `is_treating_doctor` | R hành chính (không có dữ liệu sức khỏe) |
+| `family_profiles` | R hồ sơ xem được; chủ: C/U hành chính, D mềm | R/C/U hành chính (hồ sơ vãng lai); gắn vào tài khoản và gỡ qua hàm; không thấy dữ liệu sức khỏe vì nằm ở bảng khác | R hồ sơ `is_treating_doctor` | R hành chính (không có dữ liệu sức khỏe) |
 | `profile_members` | chủ: R/C/U qua hàm; thành viên: R dòng của mình, chấp nhận/từ chối qua hàm | không | không | không |
 | `profile_health_info` | R hồ sơ xem được, chủ: C/U; đều qua hàm | không | R `is_treating_doctor`, qua hàm | không |
 | `profile_allergies`, `profile_conditions` | R hồ sơ xem được, chủ: C/U/D mềm mục `SELF_REPORTED`; đều qua hàm | không | R/C `is_treating_doctor`, nguồn `DOCTOR`, qua hàm | không |
 | `profile_devices` | R/C/U/D thiết bị do mình đăng ký, cho hồ sơ xem được | không | không | không |
 | `profile_share_links` | chủ: R (trừ `token_hash`); C/thu hồi qua hàm. Người có liên kết xem bản tóm tắt qua Edge Function | không | không | không |
 | `specialties`, `doctors`, `doctor_schedules`, `doctor_schedule_exceptions` | R | R | R; U `bio` của mình | R/C/U/D |
-| `appointments` | R của hồ sơ xem được; chủ hồ sơ đặt, hủy (trước 2 giờ) qua hàm | R tất cả trừ `symptoms_note` (qua view); đổi trạng thái qua hàm | R lịch của mình; đổi trạng thái qua hàm | R (không có `symptoms_note`); hủy ca đang khám dở của bác sĩ bị khóa tài khoản, qua hàm |
+| `appointments` | R của hồ sơ xem được; chủ hồ sơ đặt, hủy (trước 2 giờ) qua hàm | R tất cả trừ `symptoms_note` (qua view); đổi trạng thái qua hàm | R lịch của mình trừ `symptoms_note` (qua view); đổi trạng thái qua hàm | R (không có `symptoms_note`); hủy ca đang khám dở của bác sĩ bị khóa tài khoản, qua hàm |
 | `medical_records` | R đã ký, của hồ sơ xem được | không | R `is_treating_doctor` hoặc do mình lập; C/U qua hàm, khóa sau `signed_at` | không |
 | `lab_orders_and_results` | R hồ sơ xem được; chủ: C nguồn `OCR_UPLOAD` qua hàm | không | R `is_treating_doctor`; C/U qua hàm | không |
 | `prescriptions`, `prescription_items` | R hồ sơ xem được; chủ: C `OCR_EXTERNAL` qua hàm | không | R `is_treating_doctor`; C qua hàm lưu đơn | không |

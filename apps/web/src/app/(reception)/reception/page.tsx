@@ -1,10 +1,15 @@
 import { fetchDoctors, fetchLeftoverCheckIns, fetchReceptionAppointments, todayInVietnam, type ReceptionAppointment } from "@smart-clinic/shared";
 import type { Metadata } from "next";
+import Link from "next/link";
 import { Suspense } from "react";
 import { PageSkeleton } from "@/components/page-skeleton";
 import { RefreshEvery } from "@/components/refresh-every";
 import { RowItem, RowList } from "@/components/row-list";
 import { StatusBadge } from "@/components/status-badge";
+import { Button } from "@/components/ui/button";
+import { Field } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { requireRole } from "@/lib/auth";
 import { formatDate, formatTime } from "@/lib/format";
 import { createClient } from "@/lib/supabase/server";
@@ -33,6 +38,11 @@ const STATUS_ORDER: Record<ReceptionAppointment["status"], number> = {
   NO_SHOW: 4,
   CANCELLED: 4,
 };
+
+function isDate(value: string): boolean {
+  const parsed = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value && value >= "1900";
+}
 
 function AppointmentRow({
   appointment,
@@ -78,11 +88,13 @@ function DoctorSection({
   doctorFullName,
   roomNumber,
   appointments,
+  isToday,
 }: {
   doctorId: string;
   doctorFullName: string;
   roomNumber: string | null;
   appointments: ReceptionAppointment[];
+  isToday: boolean;
 }) {
   const sorted = [...appointments].sort((a, b) => STATUS_ORDER[a.status] - STATUS_ORDER[b.status]);
   const active = sorted.filter((appointment) => STATUS_ORDER[appointment.status] < STATUS_ORDER.COMPLETED);
@@ -98,7 +110,7 @@ function DoctorSection({
         </h2>
         {roomNumber && <span className="text-sm text-muted-foreground">Phòng {roomNumber}</span>}
         <span className="text-sm text-muted-foreground">
-          {waiting.length > 0 ? `${waiting.length} người chờ` : "Không có người chờ"}
+          {!isToday ? `${active.length} lịch` : waiting.length > 0 ? `${waiting.length} người chờ` : "Không có người chờ"}
         </span>
       </div>
       <RowList>
@@ -106,7 +118,7 @@ function DoctorSection({
           <AppointmentRow
             key={appointment.id}
             appointment={appointment}
-            callVariant={appointment.id === waiting[0]?.id ? "default" : "outline"}
+            callVariant={isToday ? (appointment.id === waiting[0]?.id ? "default" : "outline") : undefined}
           />
         ))}
       </RowList>
@@ -134,9 +146,11 @@ async function ReceptionPage({
   const code = typeof params.code === "string" ? params.code : undefined;
   const supabase = await createClient();
   const today = todayInVietnam();
+  const date = typeof params.date === "string" && isDate(params.date) ? params.date : today;
+  const isToday = date === today;
   const [appointments, leftovers, doctors] = await Promise.all([
-    fetchReceptionAppointments(supabase, today),
-    fetchLeftoverCheckIns(supabase, today),
+    fetchReceptionAppointments(supabase, date),
+    isToday ? fetchLeftoverCheckIns(supabase, today) : [],
     fetchDoctors(supabase),
   ]);
 
@@ -155,7 +169,21 @@ async function ReceptionPage({
   return (
     <div className="flex flex-col gap-6">
       <RefreshEvery seconds={5} />
-      <h1 className="text-title">Cổng lễ tân</h1>
+      <h1 className="text-title">{isToday ? "Cổng lễ tân" : `Cổng lễ tân – lịch ngày ${formatDate(date)}`}</h1>
+      <form key={date} action="/reception" className="flex flex-wrap items-end gap-3">
+        <Field className="w-auto">
+          <Label htmlFor="reception-date">Ngày</Label>
+          <Input id="reception-date" name="date" type="date" required defaultValue={date} />
+        </Field>
+        <Button type="submit" variant="outline">
+          Xem
+        </Button>
+        {!isToday && (
+          <Button asChild variant="ghost">
+            <Link href="/reception">Hôm nay</Link>
+          </Button>
+        )}
+      </form>
       <div className="grid grid-cols-1 gap-8 lg:grid-cols-[20rem_minmax(0,1fr)]">
         <div className="flex flex-col gap-4 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-2rem)] lg:self-start lg:overflow-y-auto">
           {code && (
@@ -167,10 +195,17 @@ async function ReceptionPage({
         </div>
         <div className="flex min-w-0 flex-col gap-8">
           {groups.length === 0 ? (
-            <p className="text-sm text-muted-foreground">Hôm nay chưa có lịch hẹn nào.</p>
+            <p className="text-sm text-muted-foreground">
+              {isToday ? "Hôm nay" : "Ngày này"} chưa có lịch hẹn nào.
+            </p>
           ) : (
             groups.map((group) => (
-              <DoctorSection key={group.doctorId} {...group} roomNumber={roomByDoctorId.get(group.doctorId) ?? null} />
+              <DoctorSection
+                key={group.doctorId}
+                {...group}
+                roomNumber={roomByDoctorId.get(group.doctorId) ?? null}
+                isToday={isToday}
+              />
             ))
           )}
           {leftovers.length > 0 && (

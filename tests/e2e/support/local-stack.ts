@@ -74,7 +74,9 @@ export function randomPassword() {
   return randomBytes(18).toString('base64url');
 }
 
-export async function createPatient(): Promise<Account & { id: string }> {
+export async function createPatient(
+  details: { full_name?: string; date_of_birth?: string } = {},
+): Promise<Account & { id: string }> {
   const email = randomEmail();
   const password = randomPassword();
   const { id } = await adminRequest('POST', '/auth/v1/admin/users', {
@@ -86,7 +88,8 @@ export async function createPatient(): Promise<Account & { id: string }> {
       date_of_birth: '1990-01-01',
       gender: 'MALE',
       consent_health_data: true,
-      policy_version: '2026-12.5',
+      policy_version: '2026-12.6',
+      ...details,
     },
   });
   return { email, password, id };
@@ -136,6 +139,7 @@ export function readDatabase(sql: string) {
 }
 
 let staffLoaded = false;
+const staffWithPassword = new Set<StaffRole>();
 
 export async function staff(role: StaffRole): Promise<Account> {
   if (!staffLoaded) {
@@ -143,7 +147,10 @@ export async function staff(role: StaffRole): Promise<Account> {
     staffLoaded = true;
   }
   const password = process.env.STAFF_TEST_PASSWORD!;
-  await adminRequest('PUT', `/auth/v1/admin/users/${STAFF[role].id}`, { password });
+  if (!staffWithPassword.has(role)) {
+    await adminRequest('PUT', `/auth/v1/admin/users/${STAFF[role].id}`, { password });
+    staffWithPassword.add(role);
+  }
   return { email: STAFF[role].email, password };
 }
 
@@ -201,7 +208,7 @@ export async function signUpDirect({ email, password }: Account) {
       date_of_birth: '1990-01-01',
       gender: 'MALE',
       consent_health_data: true,
-      policy_version: '2026-12.5',
+      policy_version: '2026-12.6',
     },
   });
   if (!response.ok) {

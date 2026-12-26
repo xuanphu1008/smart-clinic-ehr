@@ -2,9 +2,11 @@
 
 import {
   addScheduleException,
+  deactivateDoctorSchedule,
   deleteScheduleException,
   errorMessage,
   fetchExceptions,
+  fetchSchedules,
   isProfileId,
   saveDoctorSchedule,
   scheduleExceptionSchema,
@@ -135,6 +137,27 @@ export async function deleteExceptionAction(_previous: DeleteState, formData: Fo
       return { message: GONE };
     }
     await deleteScheduleException(supabase, exceptionId);
+  } catch (error) {
+    return { message: errorMessage(error) };
+  }
+
+  revalidatePath(`/admin/doctors/${doctorId}/schedule`);
+  return { message: "" };
+}
+
+export async function deactivateScheduleAction(_previous: DeleteState, formData: FormData): Promise<DeleteState> {
+  await requireRole("admin");
+  const supabase = await createClient();
+  const doctorId = String(formData.get("doctorId") ?? "");
+  const scheduleId = formData.get("scheduleId");
+
+  try {
+    const schedules = await fetchSchedules(supabase, doctorId);
+    if (!isProfileId(scheduleId) || !schedules.some((item) => item.id === scheduleId)) {
+      revalidatePath(`/admin/doctors/${doctorId}/schedule`);
+      return { message: GONE };
+    }
+    await deactivateDoctorSchedule(supabase, scheduleId);
   } catch (error) {
     return { message: errorMessage(error) };
   }

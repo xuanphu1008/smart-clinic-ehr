@@ -31,6 +31,7 @@ export {
   cancelAppointment,
   checkIn,
   createDoctor,
+  deactivateDoctorSchedule,
   deleteScheduleException,
   doctorSchema,
   editDoctorSchema,
@@ -170,14 +171,17 @@ export {
   deleteProfile,
   fetchProfile,
   fetchProfiles,
+  fetchRecentlyLinkedProfiles,
   isProfileId,
+  linkWalkInProfile,
   profileSchema,
   searchProfilesForReception,
   selfProfileSchema,
+  unlinkWalkInProfile,
   updateProfile,
   walkInProfileSchema,
 } from './profiles';
-export type { ProfileInput, ProfileSummary, SelfProfileInput, WalkInProfileInput } from './profiles';
+export type { LinkedProfile, ProfileInput, ProfileSummary, SelfProfileInput, WalkInProfileInput } from './profiles';
 export {
   createShareLink,
   fetchShareLinks,

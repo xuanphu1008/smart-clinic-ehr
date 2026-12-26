@@ -41,6 +41,11 @@ Thêm ở Phase 6C (Bước C2): người bệnh và người thân được m�
 Thêm ở Phase 7 (2026-12-26):
 - **Phân quyền**: liều thuốc chỉ đọc và xác nhận qua hàm; chủ hồ sơ và thành viên xem, xác nhận; bác sĩ đang điều trị chỉ xem số liều đã uống, bỏ qua, quên trong 30 ngày gần nhất; lễ tân và quản trị viên không đọc được, kể cả qua bảng thông báo chờ gửi (`notification_outbox`) hay nhật ký (nhật ký chỉ ghi số liều đã trả lời, không ghi uống hay bỏ). Quản trị viên khóa được tài khoản nhân viên, phiên đang mở mất quyền ngay; không tự khóa mình.
 - **Mã hóa**: câu trả lời chờ gửi (mã tài khoản, mã liều, giờ bấm) nằm trong kho mã hóa của máy (`expo-secure-store`). Thông báo đã hẹn (giờ, tên gọi, số thuốc, mã hồ sơ, mã liều) do hệ thống thông báo của máy giữ trong vùng riêng của ứng dụng, không qua kho mã hóa. Không chỗ nào có tên thuốc; đăng xuất thì xóa cả hai.
-- **Nhật ký**: mỗi lần đọc lịch uống, tỷ lệ uống thuốc và mở tệp xét nghiệm có dòng `READ`; xác nhận liều có dòng `STATUS_CHANGE`. Chưa ghi nhật ký: ghi chú triệu chứng khi đặt lịch hiện trong danh sách khám của bác sĩ (mục 45 của `../90-decisions-pending.md`).
+- **Nhật ký**: mỗi lần đọc lịch uống, tỷ lệ uống thuốc và mở tệp xét nghiệm có dòng `READ`; xác nhận liều có dòng `STATUS_CHANGE`.
+
+Thêm ở đợt việc nhỏ (2026-12-26):
+- **Phân quyền**: bác sĩ chỉ đọc ghi chú triệu chứng trong trang khám, nơi mỗi lần mở có dòng `READ`; máy lễ tân không còn nhận ghi chú này khi check-in, gọi khám hay hủy lịch. Lễ tân gắn hồ sơ vãng lai vào tài khoản sau khi đối chiếu trực tiếp, việc này mở bệnh án đã ký của hồ sơ cho chủ tài khoản; gỡ được trong 24 giờ, nhưng không lấy lại được những gì người đó đã xem.
+- **Mã hóa**: không thêm nơi lưu mới.
+- **Nhật ký**: gắn và gỡ hồ sơ có dòng `MEMBER_CHANGE` kèm mã tài khoản, không kèm tên hay số điện thoại. Chưa ghi nhật ký: chủ hồ sơ và người được mời xem ghi chú triệu chứng trên phiếu khám (`/privacy` mục 5 có nói).
 
 Thêm ở Phase 3: người được mời chỉ đọc được hồ sơ khi chủ hồ sơ còn hoạt động và vẫn là bệnh nhân; hàm đọc danh sách thành viên chỉ trả họ tên sau khi thành viên chấp nhận; trang `/share` lấy mã từ phần sau dấu `#` nên mã không vào log máy chủ hay header `Referer`; trang chứa dữ liệu cá nhân bị xóa khỏi màn hình khi rời khỏi tài liệu (sang trang ngoài ứng dụng) để nút Back không hiện lại dữ liệu cũ; Back trong ứng dụng có thể hiện lại trang đã tải cho tới lần tải kế tiếp, nên một thu hồi quyền có thể chưa hiện ngay; mật khẩu do người đăng ký trước đặt không còn dùng được sau khi chủ email đặt mật khẩu (giới hạn còn lại ở luồng 1 UC-01).

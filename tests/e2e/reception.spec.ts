@@ -1,7 +1,9 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test, type Page } from '@playwright/test';
 import { chooseSlot } from './support/actions';
-import { type Account, createPatient, readDatabase, staff, writeDatabase } from './support/local-stack';
+import { createDoctorProfile, createWalkInProfile, doctorIdFor, insertTodayAppointment as insertVisit } from './support/doctor';
+import { type Account, createDoctorAccount, createPatient, readDatabase, staff, writeDatabase } from './support/local-stack';
+import { apiClient } from './support/visit';
 
 const field = (page: Page, label: string, exact = false) => page.getByLabel(label, { exact }).filter({ visible: true });
 
@@ -239,4 +241,179 @@ test('nguoi da check-in tu hom truoc van hien de huy', async ({ page }) => {
   await field(page, 'Lý do hủy').fill('Khong kham hom qua');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Hủy' }).click();
   await expect(leftovers.getByText(bookingCode)).toHaveCount(0);
+});
+
+test('xem ngay khac, huy lich va khung gio trong lai', async ({ page }) => {
+  test.slow();
+  const patient = await createPatient();
+  const { doctorId } = createTestDoctor();
+  insertScheduleAllDays(doctorId, 1);
+  const bookingCode = insertOtherDayAppointment(selfProfileId(patient.id), doctorId);
+  const [{ date }] = readDatabase(
+    `select appointment_date::text as date from public.appointments where booking_code = '${bookingCode}'`,
+  );
+  const remaining = () =>
+    readDatabase(`select remaining from public.get_available_slots('${doctorId}', '${date}', '${date}') where slot_start = '09:00'`)[0]
+      .remaining;
+  expect(remaining()).toBe(0);
+
+  await login(page, await staff('receptionist'), '/reception');
+  const row = page.locator('li').filter({ hasText: bookingCode });
+  await expect(page.getByRole('button', { name: 'Check-in' })).toBeVisible();
+  await expect(row).toHaveCount(0);
+  await field(page, 'Ngày', true).fill(date);
+  await page.getByRole('button', { name: 'Xem' }).click();
+  await expect(page).toHaveURL(`/reception?date=${date}`);
+  await expect(row).toBeVisible();
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(date.split('-').reverse().join('/'));
+  await expect(page.getByText('Chỉ dùng cho lịch hẹn hôm nay.')).toBeVisible();
+
+  await row.getByRole('button', { name: 'Hủy' }).click();
+  await field(page, 'Lý do hủy').fill('Bac si ban viec');
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Hủy' }).click();
+  await expect(page.getByRole('alertdialog')).not.toBeVisible();
+  await expect(row.getByRole('button', { name: 'Hủy' })).toHaveCount(0);
+  await expect(page).toHaveURL(`/reception?date=${date}`);
+  const [saved] = readDatabase(`select status from public.appointments where booking_code = '${bookingCode}'`);
+  expect(saved.status).toBe('CANCELLED');
+  expect(remaining()).toBe(1);
+
+  await page.getByRole('link', { name: 'Hôm nay' }).click();
+  await expect(page).toHaveURL('/reception');
+  await expect(field(page, 'Ngày', true)).not.toHaveValue(date);
+});
+
+test('ngay khac khong co nut goi vao kham, ngay sai dinh dang ve hom nay', async ({ page }) => {
+  test.slow();
+  const patient = await createPatient();
+  const { doctorId } = createTestDoctor();
+  const bookingCode = insertTodayAppointment(selfProfileId(patient.id), doctorId, 'CHECKED_IN');
+  writeDatabase(`update public.appointments set appointment_date = appointment_date - 1 where booking_code = '${bookingCode}'`);
+  const [{ date, today }] = readDatabase(
+    `select appointment_date::text as date, (appointment_date + 1)::text as today from public.appointments where booking_code = '${bookingCode}'`,
+  );
+
+  await login(page, await staff('receptionist'), '/reception');
+  await page.goto(`/reception?date=${date}`);
+  await expect(page.locator('li').filter({ hasText: bookingCode }).getByRole('button', { name: 'Hủy' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Gọi vào khám' })).toHaveCount(0);
+  await expect(page.getByRole('region', { name: 'Đã check-in từ ngày trước, chưa khám' })).toHaveCount(0);
+
+  await page.goto('/reception?date=2000-01-01');
+  await expect(page.getByText('Ngày này chưa có lịch hẹn nào.')).toBeVisible();
+
+  for (const invalid of ['2026-02-31', 'abc']) {
+    await page.goto(`/reception?date=${invalid}`);
+    await expect(field(page, 'Ngày', true)).toHaveValue(today);
+    await expect(page.getByRole('link', { name: 'Hôm nay' })).toHaveCount(0);
+  }
+});
+
+async function signedWalkInVisit() {
+  const doctorAccount = await createDoctorAccount(`Bac Si Gan ${randomCode()}`);
+  createDoctorProfile(doctorAccount.email);
+  const walkInName = `Khach Can Gan ${randomCode()}`;
+  const profileId = createWalkInProfile(walkInName, '0933333901');
+  const bookingCode = insertVisit(profileId, doctorIdFor(doctorAccount.email), 'CHECKED_IN');
+  const appointmentId: string = readDatabase(`select id from public.appointments where booking_code = '${bookingCode}'`)[0].id;
+  const doctor = await apiClient(doctorAccount);
+  for (const call of [
+    () => doctor.rpc('call_patient', { p_id: appointmentId }),
+    () => doctor.rpc('save_diagnosis', { p_appointment_id: appointmentId, p_icd10_code: 'I10' }),
+    () => doctor.rpc('sign_encounter', { p_appointment_id: appointmentId }),
+  ]) {
+    expect((await call()).error).toBeNull();
+  }
+  return { walkInName, profileId, appointmentId };
+}
+
+async function openLinkPage(page: Page, walkInName: string, profileId: string) {
+  await page.goto('/reception/book');
+  await field(page, 'Họ tên hoặc số điện thoại').fill(walkInName);
+  await page.getByRole('button', { name: 'Tìm' }).click();
+  const result = page.getByRole('link', { name: walkInName, exact: false });
+  await expect(result).toContainText('Vãng lai');
+  await result.click();
+  await page.getByRole('link', { name: 'Gắn vào tài khoản' }).click();
+  await expect(page).toHaveURL(`/reception/link?profile=${profileId}`);
+}
+
+async function linkAsSelf(page: Page, accountName: string) {
+  const search = page.getByRole('combobox', { name: 'Tìm tài khoản theo họ tên hoặc số điện thoại' });
+  await search.fill(accountName);
+  await expect(page.getByRole('option', { name: accountName })).toBeVisible();
+  await search.press('ArrowDown');
+  await search.press('Enter');
+  await field(page, 'Người trong hồ sơ vãng lai là gì của chủ tài khoản').selectOption('self');
+  await expect(page.getByRole('region', { name: 'Chủ tài khoản' })).toContainText(accountName);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Gắn hồ sơ' }).click();
+}
+
+const linkedRow = (page: Page, walkInName: string) =>
+  page.getByRole('region', { name: 'Vừa gắn trong 24 giờ' }).getByRole('listitem').filter({ hasText: walkInName });
+
+test('gan ho so vang lai vao tai khoan roi go ra', async ({ page, browser }) => {
+  test.slow();
+  const { walkInName, profileId, appointmentId } = await signedWalkInVisit();
+  const accountName = `Chu Tai Khoan ${randomCode()}`;
+  const patient = await createPatient({ full_name: accountName, date_of_birth: '1985-01-01' });
+
+  const patientPage = await (await browser.newContext()).newPage();
+  await login(patientPage, patient, '/patient');
+  const resultPath = `/patient/appointments/${appointmentId}/result`;
+  const diagnosis = patientPage.getByRole('region', { name: 'Chẩn đoán và lời dặn' }).filter({ visible: true });
+  await patientPage.goto(resultPath);
+  await expect(patientPage.getByRole('heading', { level: 1 }).filter({ visible: true })).toBeVisible();
+  await expect(diagnosis).toHaveCount(0);
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await login(page, await staff('receptionist'), '/reception');
+  await openLinkPage(page, walkInName, profileId);
+  await linkAsSelf(page, accountName);
+  await expect(page.getByRole('status').filter({ hasText: `Đã gắn hồ sơ ${walkInName} làm hồ sơ “Bản thân”` })).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+
+  await patientPage.goto(resultPath);
+  await expect(diagnosis).toContainText('I10');
+
+  await page.getByRole('link', { name: 'Về trang đặt lịch hộ' }).click();
+  await expect(linkedRow(page, walkInName)).toContainText(`Tài khoản: ${accountName}`);
+  await linkedRow(page, walkInName).getByRole('button', { name: 'Gỡ ra' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Gỡ ra' }).click();
+  await expect(linkedRow(page, walkInName)).toHaveCount(0);
+
+  await patientPage.goto(resultPath);
+  await expect(patientPage.getByRole('heading', { level: 1 }).filter({ visible: true })).toBeVisible();
+  await expect(diagnosis).toHaveCount(0);
+  const [profile] = readDatabase(`select owner_user_id from public.family_profiles where id = '${profileId}'`);
+  expect(profile.owner_user_id).toBeNull();
+  const [account] = readDatabase(`select full_name from public.users where id = '${patient.id}'`);
+  expect(account.full_name).toBe(accountName);
+  await patientPage.context().close();
+});
+
+test('gan lech ngay sinh bi tu choi, tai khoan da co du lieu thi bao hai ho so', async ({ page }) => {
+  test.slow();
+  const { walkInName, profileId } = await signedWalkInVisit();
+  const otherName = `Khac Ngay Sinh ${randomCode()}`;
+  await createPatient({ full_name: otherName });
+  const usedName = `Da Co Du Lieu ${randomCode()}`;
+  const used = await createPatient({ full_name: usedName, date_of_birth: '1985-01-01' });
+  writeDatabase(`insert into public.profile_health_info (profile_id) values ('${selfProfileId(used.id)}')`);
+
+  await login(page, await staff('receptionist'), '/reception');
+  await openLinkPage(page, walkInName, profileId);
+  await linkAsSelf(page, otherName);
+  await expect(page.getByRole('alert').filter({ hasText: 'Ngày sinh hoặc giới tính của hai hồ sơ không khớp' })).toBeVisible();
+
+  await linkAsSelf(page, usedName);
+  await expect(page.getByRole('status').filter({ hasText: 'Tài khoản này giờ có hai hồ sơ của cùng một người' })).toBeVisible();
+
+  await page.goto('/reception/book');
+  await linkedRow(page, walkInName).getByRole('button', { name: 'Gỡ ra' }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Gỡ ra' }).click();
+  await expect(linkedRow(page, walkInName)).toHaveCount(0);
+  const [profile] = readDatabase(`select owner_user_id, phone from public.family_profiles where id = '${profileId}'`);
+  expect(profile).toEqual({ owner_user_id: null, phone: '0933333901' });
 });

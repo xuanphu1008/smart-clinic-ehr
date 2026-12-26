@@ -55,7 +55,6 @@ export type DoctorSchedule = {
   endTime: string;
   slotDurationMinutes: number;
   maxPatientsPerSlot: number;
-  isActive: boolean;
 };
 
 export type ScheduleException = {
@@ -475,8 +474,9 @@ export async function fetchAppointmentIdByBookingCode(client: SupabaseClient<Dat
 export async function fetchSchedules(client: SupabaseClient<Database>, doctorId: string): Promise<DoctorSchedule[]> {
   const { data, error } = await client
     .from('doctor_schedules')
-    .select('id, doctor_id, day_of_week, start_time, end_time, slot_duration_minutes, max_patients_per_slot, is_active')
+    .select('id, doctor_id, day_of_week, start_time, end_time, slot_duration_minutes, max_patients_per_slot')
     .eq('doctor_id', doctorId)
+    .eq('is_active', true)
     .order('day_of_week')
     .order('start_time');
   if (error) throw error;
@@ -488,7 +488,6 @@ export async function fetchSchedules(client: SupabaseClient<Database>, doctorId:
     endTime: row.end_time,
     slotDurationMinutes: row.slot_duration_minutes,
     maxPatientsPerSlot: row.max_patients_per_slot,
-    isActive: row.is_active,
   }));
 }
 
@@ -555,6 +554,11 @@ export async function addScheduleException(
   });
   if (error) throw error;
   return data;
+}
+
+export async function deactivateDoctorSchedule(client: SupabaseClient<Database>, scheduleId: string): Promise<void> {
+  const { error } = await client.rpc('deactivate_doctor_schedule', { p_id: scheduleId });
+  if (error) throw error;
 }
 
 export async function deleteScheduleException(client: SupabaseClient<Database>, exceptionId: string): Promise<void> {
@@ -743,7 +747,6 @@ export type DoctorQueueEntry = {
   appointmentDate: string;
   slotStartTime: string;
   slotEndTime: string;
-  symptomsNote: string | null;
   queueNumber: number | null;
   status: AppointmentStatus;
 };
@@ -755,10 +758,8 @@ export async function fetchDoctorQueue(
 ): Promise<DoctorQueueEntry[]> {
   const dayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
   const { data, error } = await client
-    .from('appointments')
-    .select(
-      'id, booking_code, profile_id, appointment_date, slot_start_time, slot_end_time, symptoms_note, queue_number, status',
-    )
+    .from('appointments_for_doctor')
+    .select('id, booking_code, profile_id, appointment_date, slot_start_time, slot_end_time, queue_number, status')
     .eq('doctor_id', doctorId)
     .or(
       `and(appointment_date.eq.${date},status.in.(CHECKED_IN,IN_CONSULTATION,TESTING,COMPLETED)),and(appointment_date.lt.${date},status.in.(IN_CONSULTATION,TESTING)),and(appointment_date.lt.${date},status.eq.COMPLETED,completed_at.gt.${dayAgo})`,
@@ -787,7 +788,6 @@ export async function fetchDoctorQueue(
     appointmentDate: row.appointment_date,
     slotStartTime: row.slot_start_time,
     slotEndTime: row.slot_end_time,
-    symptomsNote: row.symptoms_note,
     queueNumber: row.queue_number,
     status: row.status,
   }));

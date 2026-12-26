@@ -1,7 +1,7 @@
 # Kế hoạch: đợt việc nhỏ (mục 43, 44, 45 và gắn hồ sơ vãng lai)
 
 - **Ngày**: 2026-12-26
-- **Trạng thái**: chờ duyệt
+- **Trạng thái**: đã duyệt (2026-12-26), xong trên nhánh `feat/dot-viec-nho`, chờ người dùng đi thử rồi mới gộp
 - **Liên quan**: mục 43, 44, 45, 47 của `docs/90-decisions-pending.md`; luồng 1 (UC-09), luồng 2; `database-design.md` mục 3.6, 3.7 và bảng phân quyền; ADR-0002, ADR-0006
 
 ## Mục tiêu
@@ -73,11 +73,11 @@ Hiện bác sĩ đọc thẳng bảng `appointments`, nên chỉ ẩn trên màn
 | Hàm | Kiểm tra | Việc |
 |---|---|---|
 | `link_walk_in_profile(p_profile_id, p_self_profile_id, p_relationship)` | Hồ sơ chưa có chủ, chưa xóa. Hồ sơ đích là "Bản thân" của tài khoản bệnh nhân đang hoạt động, đã xác nhận email. Quan hệ "Bản thân" thì ngày sinh và giới tính phải khớp | Đặt chủ hồ sơ, quan hệ, `linked_at`. Trả về quan hệ thật sự đã gắn |
-| `unlink_walk_in_profile(p_profile_id, p_phone)` | `linked_at` chưa quá 24 giờ | Trả về hồ sơ vãng lai, thu hồi người được mời xem, liên kết chia sẻ và thiết bị nhận thông báo |
+| `unlink_walk_in_profile(p_profile_id)` | `linked_at` chưa quá 24 giờ | Trả về hồ sơ vãng lai, thu hồi người được mời xem, liên kết chia sẻ và thiết bị nhận thông báo |
 
 - **Hồ sơ "Bản thân" còn trống** nghĩa là chưa có lịch hẹn nào (kể cả đã hủy), chỉ số sức khỏe, dị ứng, bệnh nền, người được mời hay liên kết chia sẻ. Khi đó hồ sơ trống bị xóa mềm, hồ sơ vãng lai thành "Bản thân", tên tài khoản theo tên hồ sơ vãng lai. Hàm khóa dòng hồ sơ rồi mới kiểm, để bệnh nhân không thêm được dữ liệu vào đúng lúc đó.
 - **Không còn trống** thì gắn với quan hệ "Khác" và màn hình báo rõ cho lễ tân: tài khoản này giờ có hai hồ sơ của cùng một người.
-- **Gỡ ra:** hồ sơ "Bản thân" cũ và tên tài khoản được khôi phục. Hồ sơ bị người được gắn nhầm xóa thì cũng khôi phục. Số điện thoại phải nhập lại nếu người đó đã xóa, vì hồ sơ vãng lai bắt buộc có số.
+- **Gỡ ra:** hồ sơ "Bản thân" cũ và tên tài khoản được khôi phục. Hồ sơ bị người được gắn nhầm xóa thì cũng khôi phục. Họ tên, ngày sinh, giới tính, SĐT, số BHYT trở lại như lúc gắn (sửa sau rà soát: bản đầu chỉ hỏi lại số điện thoại, nên thông tin của người bị gắn nhầm nằm lại trong bệnh án người khác).
 
 **Giao diện:**
 - Ở `/reception/book`, kết quả tìm ghi nhãn "Vãng lai" cho hồ sơ chưa có chủ. Chọn hồ sơ đó thì có liên kết "Gắn vào tài khoản".

@@ -5,15 +5,17 @@ import {
   bookingSchema,
   createWalkInProfile,
   errorMessage,
+  isProfileId,
   type ProfileSummary,
   searchProfilesForReception,
+  unlinkWalkInProfile,
   walkInProfileSchema,
 } from "@smart-clinic/shared";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import type { BookingFormState, BookingValues } from "@/components/booking-form";
 import { requireRole } from "@/lib/auth";
-import { fieldErrors, type FormState, INVALID } from "@/lib/form";
+import { fieldErrors, type FormState, GONE, INVALID } from "@/lib/form";
 import { createClient } from "@/lib/supabase/server";
 
 export type WalkInValues = {
@@ -108,4 +110,19 @@ export async function bookForPatientAction(
 
   revalidatePath("/reception");
   redirect(`/reception?code=${bookingCode}`);
+}
+
+export async function unlinkProfileAction(_previous: { message: string }, formData: FormData): Promise<{ message: string }> {
+  await requireRole("receptionist");
+  const profileId = String(formData.get("profileId") ?? "");
+  if (!isProfileId(profileId)) return { message: GONE };
+
+  try {
+    await unlinkWalkInProfile(await createClient(), profileId);
+  } catch (error) {
+    return { message: errorMessage(error) };
+  }
+
+  revalidatePath("/reception/book");
+  return { message: "" };
 }

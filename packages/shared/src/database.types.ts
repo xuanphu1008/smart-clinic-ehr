@@ -563,9 +563,12 @@ export type Database = {
           gender: Database["public"]["Enums"]["gender"];
           id: string;
           insurance_number: string | null;
+          linked_at: string | null;
+          original_details: Json | null;
           owner_user_id: string | null;
           phone: string | null;
           relationship: Database["public"]["Enums"]["relationship"];
+          replaced_profile_id: string | null;
           updated_at: string;
         };
         ComputedFields: never;
@@ -578,9 +581,12 @@ export type Database = {
           gender: Database["public"]["Enums"]["gender"];
           id?: string;
           insurance_number?: string | null;
+          linked_at?: string | null;
+          original_details?: Json | null;
           owner_user_id?: string | null;
           phone?: string | null;
           relationship: Database["public"]["Enums"]["relationship"];
+          replaced_profile_id?: string | null;
           updated_at?: string;
         };
         Update: {
@@ -592,12 +598,22 @@ export type Database = {
           gender?: Database["public"]["Enums"]["gender"];
           id?: string;
           insurance_number?: string | null;
+          linked_at?: string | null;
+          original_details?: Json | null;
           owner_user_id?: string | null;
           phone?: string | null;
           relationship?: Database["public"]["Enums"]["relationship"];
+          replaced_profile_id?: string | null;
           updated_at?: string;
         };
         Relationships: [
+          {
+            foreignKeyName: "family_profiles_replaced_profile_id_fkey";
+            columns: ["replaced_profile_id"];
+            isOneToOne: false;
+            referencedRelation: "family_profiles";
+            referencedColumns: ["id"];
+          },
           {
             foreignKeyName: "family_profiles_created_by_fkey";
             columns: ["created_by"];
@@ -1622,6 +1638,68 @@ export type Database = {
       };
     };
     Views: {
+      appointments_for_doctor: {
+        Row: {
+          appointment_date: string;
+          booking_code: string;
+          completed_at: string | null;
+          doctor_id: string;
+          id: string;
+          profile_id: string;
+          queue_number: number | null;
+          slot_end_time: string;
+          slot_start_time: string;
+          status: Database["public"]["Enums"]["appointment_status"];
+        };
+        ComputedFields: never;
+        Insert: {
+          appointment_date?: string | null;
+          booking_code?: string | null;
+          completed_at?: string | null;
+          doctor_id?: string | null;
+          id?: string | null;
+          profile_id?: string | null;
+          queue_number?: number | null;
+          slot_end_time?: string | null;
+          slot_start_time?: string | null;
+          status?: Database["public"]["Enums"]["appointment_status"] | null;
+        };
+        Update: {
+          appointment_date?: string | null;
+          booking_code?: string | null;
+          completed_at?: string | null;
+          doctor_id?: string | null;
+          id?: string | null;
+          profile_id?: string | null;
+          queue_number?: number | null;
+          slot_end_time?: string | null;
+          slot_start_time?: string | null;
+          status?: Database["public"]["Enums"]["appointment_status"] | null;
+        };
+        Relationships: [
+          {
+            foreignKeyName: "appointments_doctor_id_fkey";
+            columns: ["doctor_id"];
+            isOneToOne: false;
+            referencedRelation: "doctors";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "appointments_doctor_id_fkey";
+            columns: ["doctor_id"];
+            isOneToOne: false;
+            referencedRelation: "doctors_directory";
+            referencedColumns: ["id"];
+          },
+          {
+            foreignKeyName: "appointments_profile_id_fkey";
+            columns: ["profile_id"];
+            isOneToOne: false;
+            referencedRelation: "family_profiles";
+            referencedColumns: ["id"];
+          },
+        ];
+      };
       appointments_for_reception: {
         Row: {
           appointment_date: string;
@@ -1857,6 +1935,7 @@ export type Database = {
         }[];
       };
       custom_access_token_hook: { Args: { event: Json }; Returns: Json };
+      deactivate_doctor_schedule: { Args: { p_id: string }; Returns: undefined };
       delete_doctor_health_entry: { Args: { p_id: string; p_kind: string }; Returns: undefined };
       delete_profile_allergy: { Args: { p_id: string }; Returns: undefined };
       delete_profile_condition: { Args: { p_id: string }; Returns: undefined };
@@ -1984,6 +2063,14 @@ export type Database = {
       respond_profile_invitation: {
         Args: { p_accept: boolean; p_member_id: string };
         Returns: Database["public"]["Enums"]["member_status"];
+      };
+      link_walk_in_profile: {
+        Args: {
+          p_profile_id: string;
+          p_relationship: Database["public"]["Enums"]["relationship"];
+          p_self_profile_id: string;
+        };
+        Returns: Database["public"]["Enums"]["relationship"];
       };
       revoke_profile_member: { Args: { p_member_id: string }; Returns: undefined };
       revoke_share_link: { Args: { p_link_id: string }; Returns: undefined };
@@ -2114,6 +2201,7 @@ export type Database = {
         Returns: Json;
       };
       soft_delete_profile: { Args: { p_profile_id: string }; Returns: undefined };
+      unlink_walk_in_profile: { Args: { p_profile_id: string }; Returns: undefined };
       view_shared_profile: { Args: { p_ip_hash: string; p_token_hash: string }; Returns: Json };
       withdraw_consent: { Args: { p_consent_id: string }; Returns: undefined };
     };

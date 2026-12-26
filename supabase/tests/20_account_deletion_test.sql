@@ -14,7 +14,7 @@ insert into public.doctors (id, user_id, specialty_id, license_number, is_active
 
 insert into public.family_profiles (id, owner_user_id, full_name, date_of_birth, gender, relationship, deleted_at) values
 ('fa000000-0000-0000-0000-000000000001','11111111-1111-1111-1111-111111111111','Con A','2015-01-01','MALE','child',null),
-('fa000000-0000-0000-0000-000000000002','11111111-1111-1111-1111-111111111111','Con A Da Xoa','2016-01-01','MALE','child',now());
+('fa000000-0000-0000-0000-000000000002','11111111-1111-1111-1111-111111111111','Con A Da Xoa','2016-01-01','MALE','child',null);
 
 select set_config('test.a_self',(select id::text from public.family_profiles where owner_user_id='11111111-1111-1111-1111-111111111111' and relationship='self'),true);
 select set_config('test.b_self',(select id::text from public.family_profiles where owner_user_id='22222222-2222-2222-2222-222222222222' and relationship='self'),true);
@@ -44,6 +44,7 @@ insert into public.appointments (id, booking_code, profile_id, doctor_id, appoin
 ('ab000000-0000-0000-0000-000000000005','DEL00005',current_setting('test.a_self')::uuid,'77777777-7777-7777-7777-777777777777',current_setting('test.today')::date - 1,'09:00','09:30','COMPLETED'),
 ('ab000000-0000-0000-0000-000000000006','DEL00006',current_setting('test.b_self')::uuid,'77777777-7777-7777-7777-777777777777',current_setting('test.today')::date + 1,'10:00','10:30','CONFIRMED'),
 ('ab000000-0000-0000-0000-000000000009','DEL00009','fa000000-0000-0000-0000-000000000001','77777777-7777-7777-7777-777777777777',current_setting('test.today')::date,'11:00','11:30','CHECKED_IN');
+update public.family_profiles set deleted_at = now() where id = 'fa000000-0000-0000-0000-000000000002';
 
 set local role anon;
 select throws_ok($$select public.request_account_deletion()$$,'42501',null,'anon cannot request');
