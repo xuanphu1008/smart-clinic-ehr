@@ -1,5 +1,14 @@
 import { expect, test, type Page } from '@playwright/test';
-import { type Account, linkInEmail, randomEmail, randomPassword, staff, STAFF } from './support/local-stack';
+import {
+  type Account,
+  createDoctorAccount,
+  linkInEmail,
+  randomEmail,
+  randomPassword,
+  staff,
+  STAFF,
+  writeDatabase,
+} from './support/local-stack';
 
 const CONFIRM_SUBJECT = 'Xác nhận email Smart Clinic';
 const ALREADY_SENT = 'Email này đang có lời mời còn hiệu lực.';
@@ -90,4 +99,46 @@ test('lễ tân gõ thẳng đường dẫn quản trị thì về cổng của 
   await page.goto('/admin/staff');
   await expect(page).toHaveURL('/reception');
   await expect(page.getByRole('banner').getByText(STAFF.receptionist.fullName)).toBeVisible();
+});
+
+test('khóa tài khoản nhân viên thì phiên đang mở mất quyền, mở khóa thì dùng lại được', async ({ page, browser }) => {
+  const fullName = `Bác Sĩ Nghỉ Việc ${randomEmail().split('@')[0]}`;
+  const account = await createDoctorAccount(fullName);
+  const doctorPage = await (await browser.newContext()).newPage();
+  await login(doctorPage, account, '/doctor');
+
+  await login(page, await staff('admin'), '/admin');
+  await page.goto('/admin/staff');
+  const own = page.getByRole('listitem').filter({ hasText: STAFF.admin.email });
+  await expect(own.getByText('Tài khoản của bạn')).toBeVisible();
+  await expect(own.getByRole('button')).toHaveCount(0);
+
+  const row = page.getByRole('listitem').filter({ hasText: account.email });
+  await row.getByRole('button', { name: `Khóa tài khoản ${fullName}` }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Khóa', exact: true }).click();
+  await expect(row.getByText('Đã khóa')).toBeVisible();
+  await doctorPage.goto('/doctor');
+  await expect(doctorPage).not.toHaveURL('/doctor');
+
+  await row.getByRole('button', { name: `Mở khóa tài khoản ${fullName}` }).click();
+  await page.getByRole('alertdialog').getByRole('button', { name: 'Mở khóa', exact: true }).click();
+  await expect(row.getByText('Đã khóa')).toHaveCount(0);
+  await doctorPage.context().clearCookies();
+  await login(doctorPage, account, '/doctor');
+});
+
+test('lời mời hết hạn có nhãn và mời lại được', async ({ page }) => {
+  const email = randomEmail();
+  await login(page, await staff('admin'), '/admin');
+  await inviteStaff(page, { email, role: 'receptionist', fullName: 'Lễ Tân Hết Hạn' });
+  await expect(page.getByRole('status')).toHaveText(`Đã mời ${email}.`);
+  writeDatabase(`update public.staff_invitations set expires_at = now() - interval '1 minute' where email = '${email}'`);
+
+  await page.reload();
+  const row = page.getByRole('listitem').filter({ hasText: email });
+  await expect(row.getByText('Đã hết hạn')).toBeVisible();
+  await inviteStaff(page, { email, role: 'receptionist', fullName: 'Lễ Tân Hết Hạn' });
+  await expect(page.getByRole('status')).toHaveText(`Đã mời ${email}.`);
+  await expect(row).toHaveCount(1);
+  await expect(row.getByText('Đã hết hạn')).toHaveCount(0);
 });

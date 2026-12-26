@@ -5,6 +5,8 @@ import {
   bookingSchema,
   createWalkInProfile,
   errorMessage,
+  type ProfileSummary,
+  searchProfilesForReception,
   walkInProfileSchema,
 } from "@smart-clinic/shared";
 import { revalidatePath } from "next/cache";
@@ -22,6 +24,17 @@ export type WalkInValues = {
   insuranceNumber: string;
 };
 export type WalkInFormState = FormState<WalkInValues>;
+export type ProfileSearchState = { message: string; query: string; results: ProfileSummary[] };
+
+export async function searchProfilesAction(_previous: ProfileSearchState, formData: FormData): Promise<ProfileSearchState> {
+  await requireRole("receptionist");
+  const query = String(formData.get("q") ?? "").trim();
+  try {
+    return { message: "", query, results: await searchProfilesForReception(await createClient(), query) };
+  } catch (error) {
+    return { message: errorMessage(error), query, results: [] };
+  }
+}
 
 function readWalkInValues(formData: FormData): WalkInValues {
   const text = (name: string) => String(formData.get(name) ?? "");

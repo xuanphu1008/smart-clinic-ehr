@@ -4,7 +4,6 @@ import {
   fetchDoctors,
   fetchProfile,
   fetchSpecialties,
-  searchProfilesForReception,
 } from "@smart-clinic/shared";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -45,16 +44,14 @@ async function ReceptionBookPage({
   const profileId = queryValue(params.profile);
   const specialtyId = queryValue(params.specialty);
   const doctorId = queryValue(params.doctor);
-  const query = queryValue(params.q);
   const supabase = await createClient();
 
   if (!profileId) {
-    const results = query ? await searchProfilesForReception(supabase, query) : [];
     return (
       <div className="flex flex-col gap-6">
         <h1 className="text-title">Đặt lịch hộ</h1>
         <div className="grid items-start gap-8 lg:grid-cols-2">
-          <ProfileSearchForm query={query ?? ""} results={results} />
+          <ProfileSearchForm />
           <WalkInForm />
         </div>
       </div>

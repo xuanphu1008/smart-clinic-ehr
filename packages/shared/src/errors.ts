@@ -92,6 +92,8 @@ const MESSAGES: Record<string, string> = {
   OVERRIDE_REASON_REQUIRED: 'Đơn có cảnh báo mức cao. Nhập lý do vẫn kê rồi ký.',
   SAFETY_WARNINGS_CHANGED: 'Cảnh báo an toàn thuốc vừa thay đổi. Xem lại cảnh báo rồi ký.',
   DOSE_NOT_FOUND: GONE,
+  STAFF_NOT_FOUND: GONE,
+  OWN_ACCOUNT: 'Bạn không tự khóa hay đổi vai trò tài khoản của mình được.',
   DOSE_INVALID: 'Chưa ghi được lần uống này. Vui lòng tải lại.',
   PRESCRIPTION_NOT_FOUND: GONE,
   PRESCRIPTION_NOT_ACTIVE: 'Đơn này không còn hiệu lực. Vui lòng tải lại trang.',

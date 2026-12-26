@@ -99,9 +99,10 @@ async function AppointmentDetail({
             <Link href={`/patient/appointments/${appointment.id}/result`}>Xem kết quả khám</Link>
           </Button>
         )}
-        {upcoming && appointment.status === "CONFIRMED" && (
-          <div>
+        {upcoming && appointment.status === "CONFIRMED" && profile?.isOwner && (
+          <div className="flex flex-col gap-2">
             <CancelAppointmentButton appointmentId={appointment.id} />
+            <p className="text-sm text-muted-foreground">Hủy được khi còn hơn 2 giờ tới giờ hẹn.</p>
           </div>
         )}
       </div>

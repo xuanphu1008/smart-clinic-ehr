@@ -26,12 +26,13 @@ export default function Page() {
 
 function OpenEncounterLink({
   entry,
+  label = "Mở ca khám",
   ...props
-}: { entry: DoctorQueueEntry } & Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
+}: { entry: DoctorQueueEntry; label?: string } & Pick<React.ComponentProps<typeof Button>, "variant" | "size">) {
   return (
     <Button asChild {...props}>
-      <Link href={`/doctor/encounters/${entry.id}`} aria-label={`Mở ca khám ${entry.profileFullName ?? entry.bookingCode}`}>
-        Mở ca khám
+      <Link href={`/doctor/encounters/${entry.id}`} aria-label={`${label} ${entry.profileFullName ?? entry.bookingCode}`}>
+        {label}
       </Link>
     </Button>
   );
@@ -91,6 +92,7 @@ function QueueRow({ entry, callVariant }: { entry: DoctorQueueEntry; callVariant
           <CallBackButton appointmentId={entry.id} />
         </>
       )}
+      {entry.status === "COMPLETED" && <OpenEncounterLink entry={entry} label="Xem bệnh án" variant="outline" size="sm" />}
     </RowItem>
   );
 }
@@ -114,7 +116,9 @@ async function DoctorPage() {
   const today = todayInVietnam();
   const entries = await fetchDoctorQueue(supabase, doctor.id, today);
   const queue = entries.filter((entry) => entry.appointmentDate === today);
-  const unsigned = entries.filter((entry) => entry.appointmentDate < today);
+  const earlier = entries.filter((entry) => entry.appointmentDate < today);
+  const unsigned = earlier.filter((entry) => entry.status !== "COMPLETED");
+  const justSigned = earlier.filter((entry) => entry.status === "COMPLETED");
   const consulting = queue.filter((entry) => entry.status === "IN_CONSULTATION");
   const waiting = queue.filter((entry) => entry.status === "CHECKED_IN");
   const testing = queue.filter((entry) => entry.status === "TESTING");
@@ -155,17 +159,18 @@ async function DoctorPage() {
           </div>
         </>
       )}
-      <UnsignedSection entries={unsigned} />
+      <EarlierSection title="Ca chưa ký của ngày trước" entries={unsigned} />
+      <EarlierSection title="Ca của ngày trước, ký trong 24 giờ qua" entries={justSigned} />
     </div>
   );
 }
 
-function UnsignedSection({ entries }: { entries: DoctorQueueEntry[] }) {
+function EarlierSection({ title, entries }: { title: string; entries: DoctorQueueEntry[] }) {
   if (entries.length === 0) return null;
 
   return (
-    <section aria-label="Ca chưa ký của ngày trước" className="flex flex-col gap-2">
-      <h2 className="text-xl font-semibold">Ca chưa ký của ngày trước</h2>
+    <section aria-label={title} className="flex flex-col gap-2">
+      <h2 className="text-xl font-semibold">{title}</h2>
       <RowList>
         {entries.map((entry) => (
           <RowItem key={entry.id}>
@@ -177,7 +182,12 @@ function UnsignedSection({ entries }: { entries: DoctorQueueEntry[] }) {
               </span>
             </span>
             <StatusBadge status={entry.status} />
-            <OpenEncounterLink entry={entry} variant="outline" size="sm" />
+            <OpenEncounterLink
+              entry={entry}
+              label={entry.status === "COMPLETED" ? "Xem bệnh án" : undefined}
+              variant="outline"
+              size="sm"
+            />
           </RowItem>
         ))}
       </RowList>

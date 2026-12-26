@@ -125,6 +125,38 @@ async function main() {
   }
 
   console.log('Dat trung slot dong thoi: dung 1 thanh cong, con lai deu SLOT_FULL.');
+
+  const adminUserId = randomUUID();
+  insertAuthUser(adminUserId, `concurrency-admin-${stamp}@test.local`, 'admin', 'Quan Tri Kiem Thu Dong Thoi');
+  const raceDoctorUserId = randomUUID();
+  insertAuthUser(raceDoctorUserId, `concurrency-doctor-b-${stamp}@test.local`, 'doctor', 'Bac Si Kiem Thu Dong Thoi B');
+  const raceDoctorId = randomUUID();
+  write(`insert into public.doctors (id, user_id, specialty_id) values ('${raceDoctorId}', '${raceDoctorUserId}', '${specialtyId}');`);
+  const scheduleId = randomUUID();
+  write(`insert into public.doctor_schedules (id, doctor_id, day_of_week, start_time, end_time, slot_duration_minutes, max_patients_per_slot)
+    values ('${scheduleId}', '${raceDoctorId}', ${dayOfWeek}, '08:00:00', '10:00:00', 30, 5);`);
+
+  const as = (userId, role, call) => `select ${call} from (select set_config('request.jwt.claims', '{"sub":"${userId}","role":"authenticated","user_role":"${role}"}', true)) as _cfg;`;
+  const book = (profileId, slot) => `public.book_appointment('${profileId}', '${raceDoctorId}', '${slotDate}', '${slot}', null)`;
+
+  async function whileBookingIsOpen(label, profileId, call, role, userId, expected) {
+    const first = runChild(as(receptionistUserId, 'receptionist', `${book(profileId, '08:00:00')}, pg_sleep(6)`));
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    const second = await runChild(as(userId, role, call));
+    const opened = await first;
+    const message = second.code === 0 ? 'thanh cong' : JSON.parse(second.stdout).error?.message;
+    if (opened.code !== 0 || !message?.endsWith(expected)) {
+      console.error(`${label}: can ${expected}, nhan duoc ${message}; lan dat dau exit ${opened.code} ${opened.stdout}`);
+      process.exit(1);
+    }
+    console.log(`${label}: ${expected}.`);
+    write(`update public.appointments set status = 'CANCELLED', cancel_reason = 'kiem thu', cancelled_by = '${adminUserId}' where doctor_id = '${raceDoctorId}';`);
+  }
+
+  const [racer] = profileIds;
+  await whileBookingIsOpen('Hai lan dat cung luc cua mot ho so', racer, book(racer, '08:30:00'), 'receptionist', receptionistUserId, 'DUPLICATE_DOCTOR_SAME_DAY');
+  await whileBookingIsOpen('Doi do dai luot kham luc dang dat', racer, `public.save_doctor_schedule('${raceDoctorId}', ${dayOfWeek}::smallint, '08:00', '10:00', 20::smallint, 5::smallint, '${scheduleId}')`, 'admin', adminUserId, 'SCHEDULE_CHANGE_BREAKS_BOOKING');
+  await whileBookingIsOpen('Them ngay nghi luc dang dat', racer, `public.add_schedule_exception('${raceDoctorId}', '${slotDate}', 'kiem thu')`, 'admin', adminUserId, 'EXCEPTION_CONFLICTS_WITH_BOOKINGS');
 }
 
 main().catch((error) => {

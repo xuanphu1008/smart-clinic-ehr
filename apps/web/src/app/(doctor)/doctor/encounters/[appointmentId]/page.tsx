@@ -1,5 +1,6 @@
 import {
   type Encounter,
+  fetchAdherence,
   fetchEncounter,
   fetchIngredients,
   fetchLabTests,
@@ -95,8 +96,11 @@ async function EncounterPage({ params }: Pick<Props, "params">) {
   }
 
   const { appointment, profile, record } = encounter;
-  const [summary, ingredients, labTests] = await Promise.all([
+  const today = todayInVietnam();
+  const monthAgo = new Date(Date.parse(today) - 29 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+  const [summary, adherence, ingredients, labTests] = await Promise.all([
     fetchPatientSummary(supabase, profile.id),
+    fetchAdherence(supabase, profile.id, monthAgo, today),
     fetchIngredients(supabase),
     fetchLabTests(supabase),
   ]);
@@ -115,7 +119,7 @@ async function EncounterPage({ params }: Pick<Props, "params">) {
         )}
         <div className="grid grid-cols-1 gap-6 lg:grid-cols-2 lg:items-start">
           <ConditionPanel conditions={summary.health.conditions} appointmentId={appointment.id} />
-          <MedicationPanel medications={summary.current_medications} />
+          <MedicationPanel medications={summary.current_medications} adherence={adherence} />
           <MeasurePanel health={summary.health} />
           <HistoryPanel encounters={summary.recent_encounters} metrics={summary.abnormal_metrics} />
         </div>

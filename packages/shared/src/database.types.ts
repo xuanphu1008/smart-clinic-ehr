@@ -1928,6 +1928,7 @@ export type Database = {
         Returns: Json;
       };
       mark_no_shows: { Args: Record<PropertyKey, never>; Returns: undefined };
+      open_lab_file: { Args: { p_order_id: string }; Returns: string };
       order_lab_tests: {
         Args: { p_appointment_id: string; p_lab_test_ids: string[] };
         Returns: string[];

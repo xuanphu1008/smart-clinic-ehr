@@ -30,17 +30,16 @@ export async function bookAppointmentAction(
     return { message: INVALID, errors: fieldErrors<BookingValues>(input.success ? [] : input.error.issues), values };
   }
 
-  let appointmentId: string;
+  const supabase = await createClient();
+  let bookingCode: string;
   try {
-    const supabase = await createClient();
-    const bookingCode = await bookAppointment(supabase, {
+    bookingCode = await bookAppointment(supabase, {
       profileId: input.data.profileId,
       doctorId,
       date,
       slotStart,
       symptomsNote: input.data.symptomsNote || null,
     });
-    appointmentId = await fetchAppointmentIdByBookingCode(supabase, bookingCode);
   } catch (error) {
     const message = (error as { message?: unknown } | null)?.message;
     if (String(message).startsWith("SLOT_")) {
@@ -50,5 +49,6 @@ export async function bookAppointmentAction(
   }
 
   revalidatePath("/patient/appointments");
+  const appointmentId = await fetchAppointmentIdByBookingCode(supabase, bookingCode).catch(() => "");
   redirect(`/patient/appointments/${appointmentId}`);
 }

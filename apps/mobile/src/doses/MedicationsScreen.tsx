@@ -21,6 +21,7 @@ import { useLoad } from '../lib/useLoad';
 import type { RootParams } from '../nav/Tabs';
 import { useProfiles } from '../profiles/ProfilesProvider';
 import { usePreferences } from '../settings/PreferencesProvider';
+import { vietnamClock } from '../settings/reminders';
 import { BlockedNotice, useReminderPermission } from '../settings/reminderPermission';
 import { fonts, space, text } from '../theme';
 import { themed, useColors } from '../themed';
@@ -99,6 +100,7 @@ export function MedicationsScreen() {
   }
 
   const shown = data?.date === date ? data : null;
+  const now = vietnamClock(Date.now());
 
   return (
     <Screen top={<BackButton label="Lịch uống thuốc" />}>
@@ -113,7 +115,7 @@ export function MedicationsScreen() {
       {failed ? <LoadError message="Không tải được lịch uống thuốc." onRetry={reload} /> : null}
       {!shown && !failed ? <SkeletonList label="Đang tải lịch uống thuốc" /> : null}
       {shown && !shown.day.doses.length ? <EmptyState title="Không có thuốc nào trong ngày này" detail="Lịch uống hiện ở đây sau khi bác sĩ ký đơn." /> : null}
-      {shown ? groupByTime(shown.day.doses).map((group) => <TimeCard key={group.time} group={group} onAnswer={setAsking} />) : null}
+      {shown ? groupByTime(shown.day.doses).map((group) => <TimeCard key={group.time} group={group} due={date < now.date || group.time <= now.time} onAnswer={setAsking} />) : null}
       {shown ? (
         <Section title="7 ngày qua">
           <List>
@@ -154,6 +156,11 @@ function ReminderSwitch({ profileId, shared }: { profileId: string; shared: bool
           onChange={toggle}
         />
       </List>
+      {on && permission.allowed && !permission.exact ? (
+        <EmptyState title="Máy có thể nhắc trễ tới 1 giờ" detail="Bật “Chuông báo và lời nhắc” cho ứng dụng để thông báo hiện đúng giờ uống.">
+          <SecondaryButton icon="clock" label="Cho phép nhắc đúng giờ" onPress={permission.askExact} />
+        </EmptyState>
+      ) : null}
     </>
   );
 }
@@ -175,7 +182,8 @@ function DayPicker({ date, onMove }: { date: string; onMove: (days: number) => v
 
 const countLabel = (doses: Dose[]) => (doses.length === 1 ? doses[0].drug_name : `${doses.length} thuốc`);
 
-function TimeCard({ group, onAnswer }: { group: DoseGroup; onAnswer: (group: DoseGroup) => void }) {
+function TimeCard({ group, due, onAnswer }: { group: DoseGroup; due: boolean; onAnswer: (group: DoseGroup) => void }) {
+  const Answer = due ? PrimaryButton : SecondaryButton;
   const colors = useColors();
   const styles = useStyles();
   const open = group.doses.filter(({ can_take }) => can_take);
@@ -205,7 +213,7 @@ function TimeCard({ group, onAnswer }: { group: DoseGroup; onAnswer: (group: Dos
         );
       })}
       {open.length ? (
-        <PrimaryButton
+        <Answer
           label={open.length > 1 ? `Ghi lại cả ${open.length} thuốc` : 'Ghi lại lần uống'}
           onPress={() => onAnswer({ ...group, doses: open })}
         />

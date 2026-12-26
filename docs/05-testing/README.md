@@ -9,7 +9,7 @@ Cập nhật 2026-12-25 (Phase 6B). Trang này chỉ ghi những gì đã có tr
 | Đồng thời (Postgres thật): đặt lịch, ký đơn xung đột | `scripts/concurrent-booking.mjs`, `scripts/concurrent-signing.mjs` | 3 kịch bản | `npm run test:concurrency` |
 | Đầu-cuối (Playwright) | `tests/e2e/` | 15 tệp, 199 test | `npm run test:e2e` |
 | Hàm thuần của app di động | `apps/mobile/src/**/*.test.ts` | 11 tệp, 40 test | `npm test -w @smart-clinic/mobile` |
-| Kiểm kiểu Edge Function (Deno) | `supabase/functions/` | 1 function | `npm run check:functions` |
+| Kiểm kiểu Edge Function (Deno) | `supabase/functions/` | 2 function | `npm run check:functions` |
 | Kiểm kiểu TypeScript | toàn kho | | `npm run typecheck` |
 | Màu web khớp màu app | `scripts/check-theme.mjs` | 38 biến, hai nền | `npm run check:theme` |
 | Lint | chỉ `apps/web`; app di động chưa có cấu hình lint | | `npm run lint` |

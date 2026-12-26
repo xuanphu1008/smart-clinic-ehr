@@ -10,17 +10,16 @@ Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowBanner: true, shouldShowList: true, shouldPlaySound: true, shouldSetBadge: false }),
 });
 
+const CHANNELS = { [VISITS]: 'Nhắc lịch khám', [DOSES]: 'Nhắc uống thuốc' };
+
 async function prepare() {
-  try {
-    await Notifications.setNotificationCategoryAsync(DOSES, [
-      { identifier: 'TAKEN', buttonTitle: 'Đã uống' },
-      { identifier: 'SKIPPED', buttonTitle: 'Bỏ qua' },
-    ]);
-    if (Platform.OS !== 'android') return;
-    await Notifications.setNotificationChannelAsync(VISITS, { name: 'Nhắc lịch khám', importance: Notifications.AndroidImportance.HIGH });
-    await Notifications.setNotificationChannelAsync(DOSES, { name: 'Nhắc uống thuốc', importance: Notifications.AndroidImportance.HIGH });
-  } catch (error) {
-    console.warn(error);
+  await Notifications.setNotificationCategoryAsync(DOSES, [
+    { identifier: 'TAKEN', buttonTitle: 'Đã uống' },
+    { identifier: 'SKIPPED', buttonTitle: 'Bỏ qua' },
+  ]).catch(console.warn);
+  if (Platform.OS !== 'android') return;
+  for (const [id, name] of Object.entries(CHANNELS)) {
+    await Notifications.setNotificationChannelAsync(id, { name, importance: Notifications.AndroidImportance.HIGH }).catch(console.warn);
   }
 }
 
@@ -44,6 +43,27 @@ export async function remindersAllowed() {
   }
 }
 
+export async function exactTimesAllowed() {
+  try {
+    return Platform.OS !== 'android' || (await Notifications.getExactAlarmPermissionsAsync()).granted;
+  } catch (error) {
+    console.warn(error);
+    return true;
+  }
+}
+
+export async function allowExactTimes() {
+  try {
+    const { granted } = await Notifications.requestExactAlarmPermissionsAsync();
+    if (granted) void syncReminders(latest);
+    return granted;
+  } catch (error) {
+    console.warn(error);
+    return false;
+  }
+}
+
+let latest: Reminder[] = [];
 let queue = Promise.resolve();
 
 function enqueue(run: () => Promise<void>) {
@@ -52,6 +72,7 @@ function enqueue(run: () => Promise<void>) {
 }
 
 export function syncReminders(list: Reminder[]) {
+  latest = list;
   return enqueue(async () => {
     await prepare();
     await Notifications.cancelAllScheduledNotificationsAsync();
@@ -66,6 +87,7 @@ export function syncReminders(list: Reminder[]) {
 }
 
 export function clearReminders() {
+  latest = [];
   return enqueue(async () => {
     Notifications.clearLastNotificationResponse();
     await Notifications.cancelAllScheduledNotificationsAsync();

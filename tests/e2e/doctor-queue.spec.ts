@@ -9,6 +9,7 @@ import {
   randomCode,
 } from './support/doctor';
 import { createDoctorAccount, readDatabase, staff, writeDatabase } from './support/local-stack';
+import { signedVisit } from './support/visit';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -141,4 +142,36 @@ test('man hinh phong cho hien so dang goi, khong hien ten benh nhan', async ({ p
   await page.goto('/reception/waiting-room');
   await expect(page.getByText(fullName, { exact: false })).toBeVisible();
   await expect(page.getByText(patientName, { exact: false })).not.toBeVisible();
+});
+
+test('bac si mo lai benh an vua ky tu hang doi, ke ca ca cua ngay truoc', async ({ page }) => {
+  const { doctorAccount, appointmentId } = await signedVisit();
+  await login(page, doctorAccount, '/doctor');
+  await page.getByRole('link', { name: 'Xem bệnh án' }).click();
+  await expect(page).toHaveURL(`/doctor/encounters/${appointmentId}`);
+
+  writeDatabase(`update public.appointments set appointment_date = appointment_date - 1 where id = '${appointmentId}'`);
+  await page.goto('/doctor');
+  const signed = page.getByRole('region', { name: 'Ca của ngày trước, ký trong 24 giờ qua' });
+  await expect(signed.getByRole('link', { name: 'Xem bệnh án' })).toBeVisible();
+  writeDatabase(`update public.appointments set completed_at = now() - interval '25 hours' where id = '${appointmentId}'`);
+  await page.goto('/doctor');
+  await expect(signed).toHaveCount(0);
+});
+
+test('bac si thay ty le uong thuoc 30 ngay qua cua nguoi benh', async ({ page }) => {
+  const { doctorAccount, profileId } = await signedVisit();
+  writeDatabase(
+    `update public.medication_logs set status = 'MISSED', scheduled_at = scheduled_at - interval '6 days' where profile_id = '${profileId}'`,
+  );
+  writeDatabase(
+    `update public.medication_logs set status = 'TAKEN', taken_at = now() where id = (select id from public.medication_logs where profile_id = '${profileId}' order by scheduled_at limit 1)`,
+  );
+  const bookingCode = insertTodayAppointment(profileId, doctorIdFor(doctorAccount.email), 'IN_CONSULTATION');
+  writeDatabase(
+    `insert into public.medical_records (appointment_id, profile_id, doctor_id) select id, profile_id, doctor_id from public.appointments where booking_code = '${bookingCode}'`,
+  );
+  await login(page, doctorAccount, '/doctor');
+  await page.getByRole('link', { name: 'Mở ca khám' }).click();
+  await expect(page.getByText('Đã uống 1/5 liều (20%) · Bỏ qua 0 · Không xác nhận 4')).toBeVisible();
 });

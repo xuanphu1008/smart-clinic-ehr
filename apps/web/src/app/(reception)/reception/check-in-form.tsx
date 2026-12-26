@@ -46,7 +46,7 @@ function CheckInFields() {
           {state.result.queueNumber !== null && (
             <p className="text-number text-mint">Số {state.result.queueNumber}</p>
           )}
-          <p className="font-semibold">{state.result.profileFullName}</p>
+          <p className="font-semibold">{state.result.profileFullName ?? "Đã check-in"}</p>
           <p className="text-deep-muted">{state.result.doctorFullName}</p>
         </div>
       )}

@@ -28,7 +28,7 @@ Ký đơn xong, máy của đúng người nhắc đúng giờ; bấm "Đã uố
 
 ## Ngoài phạm vi
 
-- **Cần bản cài riêng (development build), không chạy trong Expo Go**: thông báo đẩy (cần tài khoản Expo và Firebase của người dùng), ghi nhận nút bấm khi app Android đã tắt mà không mở app, quyền báo thức chính xác. Đợt này nút trên thông báo mở app rồi ghi, trên cả hai hệ. `notification_outbox` vẫn được ghi, chưa có nơi gửi.
+- **Cần bản cài riêng (development build), không chạy trong Expo Go**: thông báo đẩy (cần tài khoản Expo và Firebase của người dùng), ghi nhận nút bấm khi app Android đã tắt mà không mở app. Đợt này nút trên thông báo mở app rồi ghi, trên cả hai hệ. `notification_outbox` vẫn được ghi, chưa có nơi gửi.
 - Cập nhật tức thì bằng Broadcast (mục 25). Màn hình thuốc tải lại khi mở và khi app trở lại.
 - Quét đơn giấy, nhập tay đơn ngoài. Xác nhận liều trên web.
 
@@ -55,12 +55,13 @@ Hàm `security definer`, `search_path = ''`, so vai trò bằng `is distinct fro
 
 ### App
 - Màn hình mới "Lịch uống thuốc" theo hồ sơ: công tắc "Nhắc trên máy này", chọn ngày, các mốc giờ, nút "Đã uống", "Bỏ qua" (hỏi lại vì không đổi lại được), tỷ lệ 7 ngày. Vào từ tab Sức khỏe, từ thẻ "Liều kế tiếp" ở Trang chủ và từ thông báo.
+- **Quyền báo giờ chính xác (Android), thêm khi thử trên máy ảo**: không có quyền này thì Android 14 cho phép trễ tới 1 giờ. Khai báo `SCHEDULE_EXACT_ALARM`; màn hình thuốc báo và có nút mở trang cấp quyền, cấp xong thì lên lịch lại.
 - Thông báo lịch khám và nhắc thuốc chung một danh sách, tối đa 60, sớm nhất trước.
 - Mất mạng lúc bấm nút: giữ trong hàng đợi trên máy, gửi lại khi app mở lại.
 
 ### Web
 - Tóm tắt hồ sơ trong trang khám: thêm tỷ lệ tuân thủ 30 ngày.
-- `/admin/staff`: danh sách nhân viên, khóa và mở khóa (mục 37), qua hàm `set_staff_active` có ghi nhật ký; không tự khóa mình.
+- `/admin/staff`: danh sách nhân viên, khóa và mở khóa (mục 37). Không cần hàm mới: quản trị viên đã sửa được `users.is_active` và trigger đã ghi nhật ký; trigger `guard_user_columns` thêm luật không tự khóa hay đổi vai trò của mình.
 - Tệp xét nghiệm (mục 41): `open_lab_file(mã chỉ định)` ghi nhật ký rồi mới mở quyền đọc tệp cho đúng người gọi trong thời gian ngắn; Storage từ chối khi chưa qua hàm này.
 - `/privacy` bỏ câu "nhắc thuốc chưa hoạt động", tăng `POLICY_VERSION`.
 
