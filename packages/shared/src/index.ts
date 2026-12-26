@@ -17,7 +17,6 @@ export {
   HOME_PATH_BY_ROLE,
   loginSchema,
   passwordSchema,
-  phoneSchema,
   POLICY_VERSION,
   recordHealthConsent,
   registerSchema,

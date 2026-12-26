@@ -6,7 +6,6 @@ import {
   createWalkInProfile,
   errorMessage,
   isProfileId,
-  phoneSchema,
   type ProfileSummary,
   searchProfilesForReception,
   unlinkWalkInProfile,
@@ -116,12 +115,10 @@ export async function bookForPatientAction(
 export async function unlinkProfileAction(_previous: { message: string }, formData: FormData): Promise<{ message: string }> {
   await requireRole("receptionist");
   const profileId = String(formData.get("profileId") ?? "");
-  const phone = phoneSchema.safeParse(String(formData.get("phone") ?? "").trim());
-  if (!phone.success) return { message: phone.error.issues[0].message };
   if (!isProfileId(profileId)) return { message: GONE };
 
   try {
-    await unlinkWalkInProfile(await createClient(), profileId, phone.data || undefined);
+    await unlinkWalkInProfile(await createClient(), profileId);
   } catch (error) {
     return { message: errorMessage(error) };
   }

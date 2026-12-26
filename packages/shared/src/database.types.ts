@@ -564,6 +564,7 @@ export type Database = {
           id: string;
           insurance_number: string | null;
           linked_at: string | null;
+          original_details: Json | null;
           owner_user_id: string | null;
           phone: string | null;
           relationship: Database["public"]["Enums"]["relationship"];
@@ -581,6 +582,7 @@ export type Database = {
           id?: string;
           insurance_number?: string | null;
           linked_at?: string | null;
+          original_details?: Json | null;
           owner_user_id?: string | null;
           phone?: string | null;
           relationship: Database["public"]["Enums"]["relationship"];
@@ -597,6 +599,7 @@ export type Database = {
           id?: string;
           insurance_number?: string | null;
           linked_at?: string | null;
+          original_details?: Json | null;
           owner_user_id?: string | null;
           phone?: string | null;
           relationship?: Database["public"]["Enums"]["relationship"];
@@ -2198,7 +2201,7 @@ export type Database = {
         Returns: Json;
       };
       soft_delete_profile: { Args: { p_profile_id: string }; Returns: undefined };
-      unlink_walk_in_profile: { Args: { p_phone?: string; p_profile_id: string }; Returns: undefined };
+      unlink_walk_in_profile: { Args: { p_profile_id: string }; Returns: undefined };
       view_shared_profile: { Args: { p_ip_hash: string; p_token_hash: string }; Returns: Json };
       withdraw_consent: { Args: { p_consent_id: string }; Returns: undefined };
     };

@@ -1,6 +1,6 @@
 begin;
 create extension if not exists pgtap with schema extensions;
-select plan(72);
+select plan(70);
 
 insert into auth.users (id, email, email_confirmed_at, raw_user_meta_data, raw_app_meta_data)
 select v.id::uuid, v.email, case when v.email <> 'u@test.local' then now() end,
@@ -150,6 +150,9 @@ select throws_ok(format('update public.family_profiles set linked_at = now() whe
 select is(public.link_walk_in_profile(pg_temp.w(2), pg_temp.w(), 'self')::text, 'other', 'a linked profile is never replaced by a second one');
 select lives_ok(format('select public.unlink_walk_in_profile(%L)', pg_temp.w(2)), 'the second one is removed again');
 select pg_temp.owner();
+select throws_ok(format('update public.family_profiles set original_details = null where id = %L', pg_temp.w()), '42501', null, 'the owner cannot touch the stored original details');
+update public.family_profiles set full_name = 'Ten Bi Sua', date_of_birth = '1970-07-07', gender = 'MALE', phone = '0944000000', insurance_number = 'ZZ9999999999' where id = pg_temp.w();
+select is((select full_name from public.family_profiles where id = pg_temp.w()), 'Ten Bi Sua', 'the linked owner edits the profile');
 select set_config('test.member', public.invite_profile_member(pg_temp.w(), 'm@test.local')::text, true);
 select set_config('test.share', (select id::text from public.create_share_link(pg_temp.w(), 30)), true);
 select pg_temp.member();
@@ -164,9 +167,13 @@ select pg_temp.desk();
 select lives_ok((select u from calls), 'unlink');
 reset role;
 select results_eq(
-  format('select owner_user_id, relationship::text, linked_at, deleted_at, replaced_profile_id, phone from public.family_profiles where id = %L', pg_temp.w()),
-  $$values (null::uuid, 'other', null::timestamptz, null::timestamptz, null::uuid, '0922000001')$$,
+  format('select owner_user_id, relationship::text, linked_at, deleted_at, replaced_profile_id, original_details from public.family_profiles where id = %L', pg_temp.w()),
+  $$values (null::uuid, 'other', null::timestamptz, null::timestamptz, null::uuid, null::jsonb)$$,
   'the profile is a walk-in again');
+select results_eq(
+  format('select full_name, date_of_birth, gender::text, phone, insurance_number from public.family_profiles where id = %L', pg_temp.w()),
+  $$values ('Khach Vang Lai', '1990-01-01'::date, 'FEMALE', '0922000001', null::text)$$,
+  'with its five original values, without the copied insurance number');
 select results_eq(
   format('select relationship::text, deleted_at from public.family_profiles where id = %L', pg_temp.old()),
   $$values ('self', null::timestamptz)$$, 'the old self profile is back');
@@ -191,26 +198,18 @@ reset role;
 set local role authenticated;
 select pg_temp.desk();
 select is(public.link_walk_in_profile(pg_temp.w(2), pg_temp.old(), 'parent')::text, 'parent', 'linked as a relative');
-reset role;
-update public.family_profiles set phone = null where id = pg_temp.w(2);
-set local role authenticated;
 select pg_temp.owner();
+update public.family_profiles set full_name = 'Ten Bi Sua', phone = null where id = pg_temp.w(2);
 select public.soft_delete_profile(pg_temp.w(2));
 select pg_temp.desk();
-select throws_ok(format('select public.unlink_walk_in_profile(%L)', pg_temp.w(2)), 'P0001', 'PHONE_REQUIRED', 'phone removed by the owner');
-select throws_ok(format('select public.unlink_walk_in_profile(%L, %L)', pg_temp.w(2), '   '), 'P0001', 'PHONE_REQUIRED', 'blank phone');
-select throws_ok(format('select public.unlink_walk_in_profile(%L, %L)', pg_temp.w(2), '12345'), 'P0001', 'PHONE_INVALID', 'bad phone');
-select lives_ok(format('select public.unlink_walk_in_profile(%L, %L)', pg_temp.w(2), ' 0933000009 '), 'unlink a profile its wrong owner deleted');
+select lives_ok(format('select public.unlink_walk_in_profile(%L)', pg_temp.w(2)), 'unlink a profile its wrong owner emptied and deleted');
 reset role;
 select results_eq(
-  format('select owner_user_id, deleted_at, phone from public.family_profiles where id = %L', pg_temp.w(2)),
-  $$values (null::uuid, null::timestamptz, '0933000009')$$, 'it is restored with the new phone');
+  format('select owner_user_id, deleted_at, full_name, phone from public.family_profiles where id = %L', pg_temp.w(2)),
+  $$values (null::uuid, null::timestamptz, 'Khach Thu Hai', '0922000002')$$, 'it is restored as it was');
 
 set local role authenticated;
 select pg_temp.desk();
-select public.link_walk_in_profile(pg_temp.w(2), pg_temp.old(), 'child');
-select lives_ok(format('select public.unlink_walk_in_profile(%L, %L)', pg_temp.w(2), '0933000000'), 'unlink again');
-select is((select phone from public.family_profiles where id = pg_temp.w(2)), '0933000009', 'a phone already on file is kept');
 select public.link_walk_in_profile(pg_temp.w(2), pg_temp.old(), 'child');
 reset role;
 update public.family_profiles set linked_at = now() - interval '25 hours' where id = pg_temp.w(2);
@@ -223,7 +222,7 @@ select results_eq(
   format($$select distinct pg_temp.keys(metadata), metadata ->> 'linked_user_id' from public.audit_logs where action = 'MEMBER_CHANGE' and metadata ->> 'status' in ('LINKED','UNLINKED') and profile_id = %L and entity = 'family_profiles' and actor_user_id = '33333333-3333-3333-3333-333333333333' order by 1$$, pg_temp.w()),
   $$values ('linked_user_id,relationship,status', '11111111-1111-1111-1111-111111111111'), ('linked_user_id,status', '11111111-1111-1111-1111-111111111111')$$,
   'link and unlink are logged with the account id');
-select is((select count(*)::int from public.audit_logs where metadata::text ~* 'khach|chu tai|0922|0911|0933'), 0, 'no name or phone in the log');
+select is((select count(*)::int from public.audit_logs where metadata::text ~* 'khach|chu tai|0922|0911|0944|ten bi sua'), 0, 'no name or phone in the log');
 select is((select count(*)::int from public.audit_logs where action = 'SHARE_REVOKE' and entity_id = current_setting('test.share')), 1, 'share revoke logged');
 select is((select count(*)::int from public.audit_logs where action = 'MEMBER_CHANGE' and entity_id = current_setting('test.member') and metadata ->> 'status' = 'REVOKED'), 1, 'member revoke logged');
 

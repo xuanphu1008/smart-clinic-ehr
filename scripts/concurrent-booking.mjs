@@ -158,6 +158,47 @@ async function main() {
   await whileBookingIsOpen('Doi do dai luot kham luc dang dat', racer, `public.save_doctor_schedule('${raceDoctorId}', ${dayOfWeek}::smallint, '08:00', '10:00', 20::smallint, 5::smallint, '${scheduleId}')`, 'admin', adminUserId, 'SCHEDULE_CHANGE_BREAKS_BOOKING');
   await whileBookingIsOpen('Them ngay nghi luc dang dat', racer, `public.add_schedule_exception('${raceDoctorId}', '${slotDate}', 'kiem thu')`, 'admin', adminUserId, 'EXCEPTION_CONFLICTS_WITH_BOOKINGS');
   await whileBookingIsOpen('Tat ca lam viec luc dang dat', racer, `public.deactivate_doctor_schedule('${scheduleId}')`, 'admin', adminUserId, 'SCHEDULE_HAS_BOOKINGS');
+
+  async function whileFirstIsOpen(label, first, second, expected) {
+    const opening = runChild(first);
+    await new Promise((resolve) => setTimeout(resolve, 2500));
+    const blocked = await runChild(second);
+    const opened = await opening;
+    const message = blocked.code === 0 ? 'thanh cong' : JSON.parse(blocked.stdout).error?.message;
+    if (opened.code !== 0 || !message?.endsWith(expected)) {
+      console.error(`${label}: can ${expected}, nhan duoc ${message}; lenh dau exit ${opened.code} ${opened.stdout}`);
+      process.exit(1);
+    }
+    console.log(`${label}: ${expected}.`);
+  }
+
+  function linkable(label) {
+    const userId = randomUUID();
+    write(`insert into auth.users (instance_id, id, aud, role, email, email_confirmed_at, raw_app_meta_data, raw_user_meta_data, created_at, updated_at, confirmation_token, recovery_token, email_change, email_change_token_new)
+      values ('00000000-0000-0000-0000-000000000000', '${userId}', 'authenticated', 'authenticated', 'concurrency-${label}-${stamp}@test.local', now(), '{}',
+      '{"full_name":"Benh Nhan Dong Thoi","date_of_birth":"1990-01-01","gender":"MALE","consent_health_data":true,"policy_version":"2026-12"}', now(), now(), '', '', '', '');`);
+    const [{ id: selfId }] = readJson(`select id from public.family_profiles where owner_user_id = '${userId}';`);
+    return { userId, selfId };
+  }
+  const link = (profileId, selfId) => `public.link_walk_in_profile('${profileId}', '${selfId}', 'self')`;
+
+  const saver = linkable('saver');
+  await whileFirstIsOpen(
+    'Benh nhan luu di ung luc dang gan ho so',
+    as(receptionistUserId, 'receptionist', `${link(profileIds[1], saver.selfId)}, pg_sleep(6)`),
+    as(saver.userId, 'patient', `public.save_profile_allergy('${saver.selfId}', 'Kiem thu')`),
+    'PROFILE_REMOVED',
+  );
+
+  const leaver = linkable('leaver');
+  const requestId = randomUUID();
+  write(`insert into public.account_deletion_requests (id, user_id) values ('${requestId}', '${leaver.userId}');`);
+  await whileFirstIsOpen(
+    'Gan ho so luc dang xoa tai khoan',
+    as(adminUserId, 'admin', `public.complete_account_deletion('${requestId}'), pg_sleep(6)`),
+    as(receptionistUserId, 'receptionist', link(profileIds[2], leaver.selfId)),
+    'ACCOUNT_NOT_LINKABLE',
+  );
 }
 
 main().catch((error) => {

@@ -118,7 +118,9 @@ export default function Page() {
       <Section title="5. Nhật ký">
         <p>
           Mọi lần đọc và thay đổi dữ liệu sức khỏe qua hệ thống đều được ghi lại,
-          gồm cả từng lần mở tệp xét nghiệm từ hệ thống.
+          gồm cả từng lần mở tệp xét nghiệm từ hệ thống. Riêng ghi chú triệu
+          chứng hiện trên phiếu khám cho chủ hồ sơ và người được mời; hệ thống
+          không ghi từng lần xem đó.
           Khi có người mở liên kết chia sẻ hoặc quét mã QR trên đơn thuốc, hệ
           thống lưu thời điểm và một mã băm của địa chỉ mạng, không lưu địa chỉ
           gốc.

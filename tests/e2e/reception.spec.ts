@@ -378,6 +378,7 @@ test('gan ho so vang lai vao tai khoan roi go ra', async ({ page, browser }) => 
   await expect(diagnosis).toContainText('I10');
 
   await page.getByRole('link', { name: 'Về trang đặt lịch hộ' }).click();
+  await expect(linkedRow(page, walkInName)).toContainText(`Tài khoản: ${accountName}`);
   await linkedRow(page, walkInName).getByRole('button', { name: 'Gỡ ra' }).click();
   await page.getByRole('alertdialog').getByRole('button', { name: 'Gỡ ra' }).click();
   await expect(linkedRow(page, walkInName)).toHaveCount(0);
@@ -409,12 +410,10 @@ test('gan lech ngay sinh bi tu choi, tai khoan da co du lieu thi bao hai ho so',
   await linkAsSelf(page, usedName);
   await expect(page.getByRole('status').filter({ hasText: 'Tài khoản này giờ có hai hồ sơ của cùng một người' })).toBeVisible();
 
-  writeDatabase(`update public.family_profiles set phone = null where id = '${profileId}'`);
   await page.goto('/reception/book');
   await linkedRow(page, walkInName).getByRole('button', { name: 'Gỡ ra' }).click();
-  await field(page, 'Số điện thoại của khách').fill('0933333902');
   await page.getByRole('alertdialog').getByRole('button', { name: 'Gỡ ra' }).click();
   await expect(linkedRow(page, walkInName)).toHaveCount(0);
   const [profile] = readDatabase(`select owner_user_id, phone from public.family_profiles where id = '${profileId}'`);
-  expect(profile).toEqual({ owner_user_id: null, phone: '0933333902' });
+  expect(profile).toEqual({ owner_user_id: null, phone: '0933333901' });
 });

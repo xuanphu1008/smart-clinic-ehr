@@ -21,7 +21,6 @@ export type ProfileSummary = {
 export type LinkedProfile = {
   id: string;
   fullName: string;
-  phone: string | null;
   relationship: Relationship;
   accountName: string;
 };
@@ -214,19 +213,15 @@ export async function linkWalkInProfile(
   return data;
 }
 
-export async function unlinkWalkInProfile(
-  client: SupabaseClient<Database>,
-  profileId: string,
-  phone?: string,
-): Promise<void> {
-  const { error } = await client.rpc('unlink_walk_in_profile', { p_profile_id: profileId, p_phone: phone });
+export async function unlinkWalkInProfile(client: SupabaseClient<Database>, profileId: string): Promise<void> {
+  const { error } = await client.rpc('unlink_walk_in_profile', { p_profile_id: profileId });
   if (error) throw error;
 }
 
 export async function fetchRecentlyLinkedProfiles(client: SupabaseClient<Database>): Promise<LinkedProfile[]> {
   const { data, error } = await client
     .from('family_profiles')
-    .select('id, full_name, phone, relationship, owner_user_id')
+    .select('id, full_name, relationship, owner_user_id, replaced_profile_id')
     .gt('linked_at', new Date(Date.now() - LINK_UNDO_MS).toISOString())
     .order('linked_at', { ascending: false });
   if (error) throw error;
@@ -234,18 +229,21 @@ export async function fetchRecentlyLinkedProfiles(client: SupabaseClient<Databas
 
   const { data: holders, error: holdersError } = await client
     .from('family_profiles')
-    .select('owner_user_id, full_name')
+    .select('id, owner_user_id, full_name, deleted_at')
     .in('owner_user_id', data.map((row) => row.owner_user_id!))
-    .eq('relationship', 'self')
-    .is('deleted_at', null);
+    .eq('relationship', 'self');
   if (holdersError) throw holdersError;
-  const names = new Map(holders.map((row) => [row.owner_user_id, row.full_name]));
+  const accountName = ({ owner_user_id, replaced_profile_id }: (typeof data)[number]) =>
+    holders.find((holder) =>
+      replaced_profile_id
+        ? holder.id === replaced_profile_id
+        : holder.owner_user_id === owner_user_id && holder.deleted_at === null,
+    )?.full_name ?? '';
 
   return data.map((row) => ({
     id: row.id,
     fullName: row.full_name,
-    phone: row.phone,
     relationship: row.relationship,
-    accountName: names.get(row.owner_user_id) ?? '',
+    accountName: accountName(row),
   }));
 }

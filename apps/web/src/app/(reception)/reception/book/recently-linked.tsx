@@ -1,13 +1,9 @@
 "use client";
 
 import { type LinkedProfile, RELATIONSHIP_LABELS } from "@smart-clinic/shared";
-import { useId } from "react";
 import { ConfirmDialog } from "@/components/confirm-dialog";
 import { RowItem, RowList } from "@/components/row-list";
 import { Button } from "@/components/ui/button";
-import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { unlinkProfileAction } from "./actions";
 
 export function RecentlyLinked({ profiles }: { profiles: LinkedProfile[] }) {
@@ -28,8 +24,6 @@ export function RecentlyLinked({ profiles }: { profiles: LinkedProfile[] }) {
 }
 
 function LinkedRow({ profile }: { profile: LinkedProfile }) {
-  const phoneId = useId();
-
   return (
     <RowItem>
       <span className="min-w-0 flex-1 basis-40 [overflow-wrap:anywhere]">
@@ -49,14 +43,7 @@ function LinkedRow({ profile }: { profile: LinkedProfile }) {
         action={unlinkProfileAction}
         fields={{ profileId: profile.id }}
         submitLabel="Gỡ ra"
-      >
-        {!profile.phone && (
-          <Field>
-            <Label htmlFor={phoneId}>Số điện thoại của khách</Label>
-            <Input id={phoneId} name="phone" type="tel" autoComplete="off" required />
-          </Field>
-        )}
-      </ConfirmDialog>
+      />
     </RowItem>
   );
 }

@@ -1,6 +1,7 @@
 alter table public.family_profiles
   add column linked_at timestamptz,
-  add column replaced_profile_id uuid references public.family_profiles (id);
+  add column replaced_profile_id uuid references public.family_profiles (id),
+  add column original_details jsonb;
 
 create function public.link_walk_in_profile(
   p_profile_id uuid,
@@ -20,6 +21,10 @@ begin
   if private.app_role() is distinct from 'receptionist' then
     raise exception 'NOT_ALLOWED' using errcode = 'P0001';
   end if;
+
+  perform 1 from public.users u
+  where u.id = (select f.owner_user_id from public.family_profiles f where f.id = p_self_profile_id)
+  for no key update;
 
   perform 1 from public.family_profiles f
   where f.id in (p_profile_id, p_self_profile_id)
@@ -83,7 +88,13 @@ begin
       relationship = v_relationship,
       linked_at = now(),
       replaced_profile_id = v_replaced,
-      phone = case when v_replaced is null then phone else coalesce(nullif(phone, ''), v_self.phone) end,
+      original_details = jsonb_build_object(
+        'full_name', full_name,
+        'date_of_birth', date_of_birth,
+        'gender', gender,
+        'phone', phone,
+        'insurance_number', insurance_number
+      ),
       insurance_number = case when v_replaced is null then insurance_number
         else coalesce(nullif(insurance_number, ''), v_self.insurance_number) end
   where id = p_profile_id;
@@ -99,20 +110,23 @@ begin
 end;
 $$;
 
-create function public.unlink_walk_in_profile(p_profile_id uuid, p_phone text default null) returns void
+create function public.unlink_walk_in_profile(p_profile_id uuid) returns void
 language plpgsql
 security definer
 set search_path = ''
 as $$
 declare
   v_profile public.family_profiles;
-  v_phone text;
   v_name text;
   v_row record;
 begin
   if private.app_role() is distinct from 'receptionist' then
     raise exception 'NOT_ALLOWED' using errcode = 'P0001';
   end if;
+
+  perform 1 from public.users u
+  where u.id = (select f.owner_user_id from public.family_profiles f where f.id = p_profile_id)
+  for no key update;
 
   perform 1 from public.family_profiles f
   where f.id = p_profile_id
@@ -127,24 +141,18 @@ begin
     raise exception 'UNLINK_NOT_AVAILABLE' using errcode = 'P0001';
   end if;
 
-  v_phone := nullif(btrim(v_profile.phone), '');
-  if v_phone is null then
-    v_phone := nullif(btrim(p_phone), '');
-    if v_phone is null then
-      raise exception 'PHONE_REQUIRED' using errcode = 'P0001';
-    end if;
-    if v_phone !~ '^(0|\+84)[0-9]{9,10}$' then
-      raise exception 'PHONE_INVALID' using errcode = 'P0001';
-    end if;
-  end if;
-
   update public.family_profiles
   set owner_user_id = null,
       relationship = 'other',
       linked_at = null,
       replaced_profile_id = null,
       deleted_at = null,
-      phone = v_phone
+      original_details = null,
+      full_name = v_profile.original_details ->> 'full_name',
+      date_of_birth = (v_profile.original_details ->> 'date_of_birth')::date,
+      gender = (v_profile.original_details ->> 'gender')::public.gender,
+      phone = v_profile.original_details ->> 'phone',
+      insurance_number = v_profile.original_details ->> 'insurance_number'
   where id = p_profile_id;
 
   if v_profile.replaced_profile_id is not null then
@@ -182,9 +190,9 @@ $$;
 
 revoke execute on function
   public.link_walk_in_profile(uuid, uuid, public.relationship),
-  public.unlink_walk_in_profile(uuid, text)
+  public.unlink_walk_in_profile(uuid)
 from public, anon, service_role;
 grant execute on function
   public.link_walk_in_profile(uuid, uuid, public.relationship),
-  public.unlink_walk_in_profile(uuid, text)
+  public.unlink_walk_in_profile(uuid)
 to authenticated;
