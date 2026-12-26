@@ -99,8 +99,13 @@ Hàm `get_medical_timeline(profile_id)` kiểm tra quyền, ghi `audit_logs`, tr
 5. Liên kết có thật nhưng đã hết hạn hoặc thu hồi không tính là lần dùng mã sai; nhật ký ghi đó là liên kết nào. Mã không có thật mới tính.
 6. Đủ 10 lần dùng mã sai trong 15 phút từ một địa chỉ thì địa chỉ đó bị chặn cho tới khi các lần sai đủ cũ, kể cả khi nhập mã đúng.
 
-### UC-09 Lễ tân tạo hồ sơ vãng lai
-Lễ tân tạo hồ sơ với `owner_user_id` để trống, có SĐT. Khi bệnh nhân đã có tài khoản và đến khám lần sau, lễ tân xác nhận trực tiếp rồi gắn hồ sơ vào tài khoản (không tự gắn theo SĐT).
+### UC-09 Lễ tân tạo hồ sơ vãng lai và gắn vào tài khoản
+1. Lễ tân tạo hồ sơ với `owner_user_id` để trống, có SĐT.
+2. Khi bệnh nhân đã có tài khoản, lễ tân tìm hồ sơ vãng lai ở `/reception/book`, bấm "Gắn vào tài khoản", tìm tài khoản theo họ tên hoặc SĐT, chọn quan hệ, xem hai hồ sơ cạnh nhau, đối chiếu giấy tờ rồi mới gắn (`link_walk_in_profile`). Không tự gắn theo SĐT.
+3. Tài khoản phải là bệnh nhân, đang hoạt động, đã xác nhận email. Gắn với quan hệ "Bản thân" thì ngày sinh và giới tính của hai hồ sơ phải khớp.
+4. Tài khoản nào cũng có sẵn hồ sơ "Bản thân". Hồ sơ đó còn trống (chưa có lịch hẹn, chỉ số sức khỏe, dị ứng, bệnh nền, người được mời, liên kết chia sẻ) thì hồ sơ vãng lai thay vào, hồ sơ trống bị xóa mềm. Đã có dữ liệu thì hồ sơ vãng lai nằm riêng với quan hệ "Khác" và lễ tân được báo; không gộp, vì bệnh án và đơn đã ký bị khóa.
+5. Gắn xong, chủ tài khoản xem được mọi ca đã ký của hồ sơ đó trên web và app.
+6. Gắn nhầm thì lễ tân gỡ được trong 24 giờ ở mục "Vừa gắn trong 24 giờ" (`unlink_walk_in_profile`): hồ sơ trở lại vãng lai, người được mời và liên kết chia sẻ bị thu hồi, hồ sơ "Bản thân" cũ được khôi phục. Dữ liệu người đó kịp thêm vẫn nằm trong hồ sơ. Quá 24 giờ thì phải sửa trong CSDL.
 
 ### UC-10 Đăng ký thiết bị nhận thông báo (FR-04.2)
 Sau khi người dùng cho phép thông báo, app lấy `expo_push_token` bằng `getExpoPushTokenAsync()` và gắn với các hồ sơ người dùng có quyền nhận (chủ hoặc thành viên `ACTIVE`). Token báo không hợp lệ khi gửi thì `is_active = false`.

@@ -9,6 +9,9 @@
 - **Máy trạng thái không có cạnh `TESTING` → `COMPLETED` trực tiếp** (đúng bảng ở mục 4): bác sĩ phải gọi lại bệnh nhân (`call_patient`, `TESTING` → `IN_CONSULTATION`) rồi mới ký bệnh án để hoàn tất được. Hàng đợi của bác sĩ không có nút "Hoàn tất".
 - **`mark_no_shows` chạy lúc 00:05 mỗi ngày** (giờ Việt Nam) từ Phase 7 (2026-12-26); trước đó hàm có nhưng chưa được đặt lịch chạy.
 - **Lịch đã check-in mà không khám trong ngày** không tự đóng. Từ 2026-12-26 cổng lễ tân hiện riêng các lịch này để hủy.
+- **Xem lịch ngày khác** (2026-12-26): `/reception?date=YYYY-MM-DD` cho lễ tân xem và hủy lịch của ngày bất kỳ. Gọi khám và check-in vẫn chỉ dành cho lịch hôm nay.
+- **Tắt ca làm việc** (2026-12-26): `deactivate_doctor_schedule`, chỉ khi ca không còn lịch `CONFIRMED` từ hôm nay trở đi. Ca đã tắt không hiện nữa và không sửa được; cần dùng lại thì thêm ca mới. Ca đông luôn có lịch mới vào: tạm tắt "Đang nhận lịch" của bác sĩ, xử lý hết lịch cũ rồi tắt ca.
+- **Ghi chú triệu chứng** (2026-12-26): bác sĩ chỉ đọc trong trang khám (`get_encounter`, có nhật ký), không thấy ở hàng đợi. Hàng đợi đọc view `appointments_for_doctor`.
 
 ## 1. Tác nhân và kênh
 | Tác nhân | Việc làm | Kênh |
