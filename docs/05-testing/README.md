@@ -1,14 +1,14 @@
 # Kiểm thử
 
-Cập nhật 2026-12-25 (Phase 6B). Trang này chỉ ghi những gì đã có trong kho.
+Cập nhật 2026-12-26 (Phase 7). Trang này chỉ ghi những gì đã có trong kho.
 
 ## Có gì
 | Loại | Nơi | Số lượng | Lệnh |
 |---|---|---|---|
-| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 29 tệp, 1939 test | `npm run db:test` |
-| Đồng thời (Postgres thật): đặt lịch, ký đơn xung đột | `scripts/concurrent-booking.mjs`, `scripts/concurrent-signing.mjs` | 3 kịch bản | `npm run test:concurrency` |
-| Đầu-cuối (Playwright) | `tests/e2e/` | 15 tệp, 199 test | `npm run test:e2e` |
-| Hàm thuần của app di động | `apps/mobile/src/**/*.test.ts` | 11 tệp, 40 test | `npm test -w @smart-clinic/mobile` |
+| pgTAP: bảng, hàm CSDL, RLS | `supabase/tests/` | 32 tệp, 2063 test | `npm run db:test` |
+| Đồng thời (Postgres thật): đặt lịch, ký đơn xung đột | `scripts/concurrent-booking.mjs`, `scripts/concurrent-signing.mjs` | 6 kịch bản | `npm run test:concurrency` |
+| Đầu-cuối (Playwright) | `tests/e2e/` | 16 tệp, 218 test | `npm run test:e2e` |
+| Hàm thuần của app di động | `apps/mobile/src/**/*.test.ts` | 12 tệp, 54 test | `npm test -w @smart-clinic/mobile` |
 | Kiểm kiểu Edge Function (Deno) | `supabase/functions/` | 2 function | `npm run check:functions` |
 | Kiểm kiểu TypeScript | toàn kho | | `npm run typecheck` |
 | Màu web khớp màu app | `scripts/check-theme.mjs` | 38 biến, hai nền | `npm run check:theme` |
@@ -94,7 +94,7 @@ npm run test:e2e -- share.spec.ts
 
 Đặt lịch trong kịch bản dùng `chooseSlot` (`support/actions.ts`) để chọn ngày và giờ, rồi mới bấm "Đặt lịch".
 
-Máy tải nặng thì bước đăng nhập dễ quá giờ khi chạy song song: `npm run test:e2e -- --workers=1`.
+Máy tải nặng thì bước đăng nhập dễ quá giờ khi chạy song song: `npm run test:e2e -- --workers=2` (hoặc `1`).
 
 Các tệp dùng chung tài khoản nhân viên cố định (`staff('admin')`, `staff('receptionist')`). Mật khẩu của các tài khoản này sinh ngẫu nhiên một lần cho mỗi lượt chạy (`STAFF_TEST_PASSWORD`, đặt trong `playwright.config.ts`), nên nhiều worker gọi cùng lúc không làm hỏng đăng nhập của nhau. Trước 2026-12-26 mỗi lần gọi đặt lại một mật khẩu mới, là nguyên nhân các lần chập chờn ở bước đăng nhập nhân viên.
 

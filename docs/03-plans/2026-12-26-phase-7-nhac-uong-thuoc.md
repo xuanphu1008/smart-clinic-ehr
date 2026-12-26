@@ -1,7 +1,7 @@
 # Kế hoạch: Phase 7, nhắc uống thuốc
 
 - **Ngày**: 2026-12-26
-- **Trạng thái**: Claude tự duyệt trong thời gian người dùng giao toàn quyền (sáng 26/12); đang làm. Người dùng xem lại trước khi gộp
+- **Trạng thái**: Claude tự duyệt trong thời gian người dùng giao toàn quyền (sáng 26/12); xong trên nhánh, chưa gộp. Người dùng xem lại trước khi gộp
 - **Liên quan**: FR-04.1 đến FR-04.3; luồng 4 mục 3 đến 8; `database-design.md` mục 3.3, 3.16, 4.10; ADR-0002, 0005; mục 25, 33, 37, 41 của `docs/90-decisions-pending.md`
 
 ## Bối cảnh

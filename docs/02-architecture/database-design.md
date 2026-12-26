@@ -141,7 +141,9 @@ Hàm:
 - `cancel_prescription`: các dòng `PENDING` có `scheduled_at` sau hiện tại chuyển `CANCELLED`, ghi `notification_outbox` loại `PRESCRIPTION_CHANGED`.
 - `confirm_medication(log_ids, status)`: **lũy đẳng**. Một câu `UPDATE ... WHERE` chỉ đổi dòng `PENDING` → `TAKEN`/`SKIPPED`, hoặc `MISSED` → `TAKEN` khi chưa quá 12 giờ sau `scheduled_at`; dòng khác giữ nguyên. Trả trạng thái hiện tại của mọi dòng được hỏi, không báo lỗi khi gọi lặp. Người gọi phải `can_view_profile`.
 - `mark_missed_doses()`: `pg_cron` mỗi 15 phút; `PENDING` quá 60 phút sau `scheduled_at` → `MISSED`; mỗi cặp (hồ sơ, `scheduled_at`) vừa chuyển ghi một dòng `notification_outbox` loại `MEDICATION_MISSED` cho chủ hồ sơ khi hồ sơ có thành viên liên kết.
-- `get_adherence(profile_id, from, to, bucket)`: `TAKEN / (TAKEN + SKIPPED + MISSED)` theo tuần hoặc tháng, không tính `CANCELLED` và liều chưa tới; người gọi là `can_view_profile` hoặc `is_treating_doctor`.
+- `get_adherence(profile_id, from, to, bucket)`: `TAKEN / (TAKEN + SKIPPED + MISSED)` theo tuần hoặc tháng, không tính `CANCELLED` và liều chưa tới; người gọi là `can_view_profile` hoặc `is_treating_doctor` (bác sĩ chỉ xem được 30 ngày gần nhất).
+- `get_reminder_schedule(profile_ids)`: các mốc uống sắp tới để app hẹn thông báo, chỉ có hồ sơ, giờ và mã liều; `get_medication_day(profile_id, date)`: liều của một ngày kèm tên thuốc. Cả hai chỉ cho `can_view_profile` và ghi nhật ký `READ`.
+- Quản trị viên không đọc được dòng `MEDICATION_MISSED` của `notification_outbox`; nhật ký xác nhận chỉ ghi số liều.
 
 Trạng thái mới phát Broadcast trên kênh riêng tư `profile:<profile_id>` (chỉ người `can_view_profile` đăng ký được); payload chỉ gồm `id`, `status`, `scheduled_at`.
 
