@@ -1,7 +1,7 @@
 # Luồng 4: Số hóa giấy tờ bằng OCR và nhắc uống thuốc đa thiết bị (AI-01, AI-04 phần B, FR-04)
 
 - **Ngày**: 2026-12-12
-- **Trạng thái**: **đã chốt** (người dùng duyệt 2026-12-12, theo mặc định cả 12 câu, kèm 2 ghi chú kỹ thuật); mục 3 đến 8 cập nhật 2026-12-26 theo kế hoạch Phase 7, **chờ người dùng xem lại**. Phần A (OCR) chưa xây
+- **Trạng thái**: **đã chốt** (người dùng duyệt 2026-12-12, theo mặc định cả 12 câu, kèm 2 ghi chú kỹ thuật); mục 3 đến 8 cập nhật 2026-12-26 theo kế hoạch Phase 7, người dùng duyệt cùng ngày. Phần A (OCR) chưa xây
 - **Căn cứ**: SRS 1.7 (AI-01, AI-04 phần B, FR-04, API 6.1, 6.3.1, mục 7), ADR-0002, ADR-0003, luồng 1–3 đã chốt
 - **Phạm vi cận lâm sàng**: chỉ định và kết quả xét nghiệm **tại phòng khám** đã chốt ở luồng 3. Luồng này chỉ xử lý **phiếu kết quả từ nơi khác** do bệnh nhân tự quét.
 

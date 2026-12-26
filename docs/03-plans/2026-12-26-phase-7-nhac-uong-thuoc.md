@@ -1,7 +1,7 @@
 # Kế hoạch: Phase 7, nhắc uống thuốc
 
 - **Ngày**: 2026-12-26
-- **Trạng thái**: Claude tự duyệt trong thời gian người dùng giao toàn quyền (sáng 26/12); xong trên nhánh, chưa gộp. Người dùng xem lại trước khi gộp
+- **Trạng thái**: Claude tự duyệt trong thời gian người dùng giao toàn quyền (sáng 26/12); người dùng đồng ý các quyết định và duyệt gộp cùng ngày; xong, đã gộp vào `main` (commit gộp `859306a`)
 - **Liên quan**: FR-04.1 đến FR-04.3; luồng 4 mục 3 đến 8; `database-design.md` mục 3.3, 3.16, 4.10; ADR-0002, 0005; mục 25, 33, 37, 41 của `docs/90-decisions-pending.md`
 
 ## Bối cảnh
@@ -14,7 +14,7 @@ Ký đơn xong, máy của đúng người nhắc đúng giờ; bấm "Đã uố
 
 **Đạt khi:** ký đơn 3 thuốc khác giờ, máy đã bật nhắc hồ sơ đó lên lịch đúng các mốc, máy khác thì không; bấm nút trên thông báo thì liều đổi trạng thái; bấm hai lần không đổi thêm gì; người ngoài, lễ tân, quản trị viên không đọc được liều nào.
 
-## Quyết định (Claude tự chốt khi được giao toàn quyền, người dùng xem lại)
+## Quyết định (Claude tự chốt khi được giao toàn quyền, người dùng đã đồng ý 2026-12-26)
 
 | # | Điểm | Quyết định | Vì sao |
 |---|---|---|---|

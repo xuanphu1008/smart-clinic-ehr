@@ -5,10 +5,10 @@
 **Tên đề tài:** Xây dựng hệ thống đặt khám thông minh và quản lý hồ sơ sức khỏe điện tử đa nền tảng tích hợp trí tuệ nhân tạo  
 **Đơn vị thực hiện:** Khoa Công nghệ Thông tin - Trường Đại học Tài nguyên và Môi trường Hà Nội (HUNRE)  
 **Thời gian thực hiện:** Tháng 11/2026 – Tháng 02/2027  
-**Phiên bản tài liệu:** 2.7 (2026-12-26, **chờ người dùng xem lại**; bản đã duyệt gần nhất là 2.6; thay đổi sau này phải qua kế hoạch được duyệt và ghi lịch sử)
+**Phiên bản tài liệu:** 2.7 (2026-12-26, người dùng đã duyệt; thay đổi sau này phải qua kế hoạch được duyệt và ghi lịch sử)
 
 > **Lịch sử thay đổi**
-> - 2.7 (2026-12-26): theo kế hoạch Phase 7, Claude soạn khi được giao toàn quyền, **chờ người dùng xem lại**: FR-04.1 dời mốc đã qua sang cuối đợt; FR-04.2 nhắc theo công tắc từng hồ sơ trên từng máy, phần thông báo đẩy để sau; FR-04.3 nút trên thông báo mở ứng dụng rồi ghi; FR-05.1 thêm khóa tài khoản nhân viên.
+> - 2.7 (2026-12-26): theo kế hoạch Phase 7, Claude soạn khi được giao toàn quyền, người dùng duyệt cùng ngày: FR-04.1 dời mốc đã qua sang cuối đợt; FR-04.2 nhắc theo công tắc từng hồ sơ trên từng máy, phần thông báo đẩy để sau; FR-04.3 nút trên thông báo mở ứng dụng rồi ghi; FR-05.1 thêm khóa tài khoản nhân viên.
 > - 2.6 (2026-12-26): theo kế hoạch Phase 6C đã duyệt và quyết định mục 28, 35, 36: FR-01.3 ghi rõ dòng thời gian gom theo lượt khám đã ký và phần bệnh nhân không thấy; FR-01.4 thêm trường của "thuốc đang dùng"; FR-03.5 ghi mã QR cố định theo đơn, ba tình trạng đơn, tệp PDF lấy trên web còn app xem đơn và mã QR.
 > - 2.5 (2026-12-25): theo kế hoạch Phase 6 đã duyệt và quyết định mục 24, 31, 32: ký bệnh án là đường hoàn tất ca duy nhất; bệnh nhân bỏ về giữa chừng; bác sĩ ghi dị ứng, bệnh nền; kê đơn trong 24 giờ sau ký khi ca không còn đơn hiệu lực; quản trị viên hủy ca dở của bác sĩ bị khóa tài khoản. AI-04 phần A: cảnh báo `HIGH` thiếu lý do thì chặn **ký**, không chặn lưu nháp (sửa cho khớp luồng 3); thêm cảnh báo dị ứng cùng nhóm ATC và ghi rõ mức của trùng hoạt chất.
 > - 2.4 (2026-12-24): theo kế hoạch Cài đặt và chế độ tối đã duyệt (Bước 6): thêm FR-01.6 (yêu cầu xóa tài khoản) và bảng số 31 `account_deletion_requests`.
