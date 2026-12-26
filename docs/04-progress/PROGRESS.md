@@ -160,10 +160,11 @@
 - **2026-12-26**: rà soát toàn nhánh bằng Opus: không có lỗi nghiêm trọng, 2 điểm quan trọng, 9 điểm nhỏ. Đã sửa: quản trị viên đọc được liều quên qua `notification_outbox`; câu trả lời bị mất khi app tắt và mất mạng; câu trả lời không gắn với tài khoản; màn hình thuốc không tải lại khi quay về app; lỗi tải lịch không báo; nút trên thông báo ghi được khi app đang khóa; dấu `*` trong ô tìm hồ sơ; kết quả tìm không đọc cho trình đọc màn hình; đường dẫn tệp xét nghiệm rút còn 60 giây. Kiểm thử tự động bắt thêm hai lỗi do chính phase này gây ra và đã sửa: mất giới hạn độ dài họ tên khi quản trị viên hay người dùng sửa tên, hộp thoại khóa nhân viên không đóng. Còn lại: mục 49; phần gửi thông báo sau này phải bỏ qua các dòng `notification_outbox` cũ, vì lần chạy đầu trên CSDL có sẵn dữ liệu sẽ đánh dấu mọi liều đã qua là quên.
 - **2026-12-26**: kiểm cuối Phase 7 từ CSDL sạch: `lint`, `typecheck`, `check:theme`, `check:functions`, `build` web đạt; pgTAP 32 tệp, 2063 test đạt; `test:concurrency` không có kết quả ngoài dự kiến; Playwright 218 test đạt với `--workers=2` (chạy đủ luồng mặc định lúc máy tải nặng thì nhiều bài quá giờ ở trang đăng nhập); app 54 test đạt, `expo-doctor` 20/20. Chưa kiểm: điện thoại thật, iOS, trình đọc màn hình, bấm nút thông báo khi app đang khóa bằng vân tay hoặc mã, nhắc lâu ngày khi không mở app.
 - **2026-12-26**: người dùng đồng ý mục 42 và duyệt gộp Phase 7. Đã gộp nhánh `feat/phase-7-nhac-uong-thuoc` vào `main` (commit gộp `859306a`), cây mã giống hệt nhánh đã kiểm. Chạy lại trên `main`: `lint`, `typecheck`, `check:theme`, `check:functions`, kiểm thử app, pgTAP từ CSDL sạch (2063 test) đạt; không chạy lại Playwright. Đã push `main` lên GitHub cùng ngày khi người dùng đồng ý.
+- **2026-12-26**: người dùng chốt mục 43 đến 49 ở `../90-decisions-pending.md` và chọn việc tiếp theo: một đợt việc nhỏ, rồi Phase 8 gợi ý chuyên khoa (AI-02). Chưa viết mã, chưa có kế hoạch.
 
 ## Việc kế tiếp
-1. Người dùng chốt mục 43 đến 49 và chọn phase tiếp theo (mục 47), rồi lập kế hoạch.
-2. Còn chờ ở `../90-decisions-pending.md`: mục 14 cần tệp ICD-10; mục 13, 16, 18, 21, 22, 23, 25, 26, 27, 38, 39, 40, 43 đến 49 (mục 25: xác nhận lại Realtime khi làm phase di động).
+1. Lập kế hoạch đợt việc nhỏ: chọn ngày ở `/reception`, tắt ca làm việc, bỏ ghi chú triệu chứng khỏi hàng đợi, gắn hồ sơ vãng lai vào tài khoản (UC-09). Sau đó lập kế hoạch Phase 8: gợi ý chuyên khoa từ triệu chứng (AI-02).
+2. Còn chờ ở `../90-decisions-pending.md`: mục 14 cần tệp ICD-10; mục 13, 16, 18, 21, 22, 23, 25, 26, 27, 38, 39, 40, 47 (mục 25: xác nhận lại Realtime khi làm phase di động).
 3. Việc phụ: ponytail, context-mode (xem `../90-decisions-pending.md`).
 
 ## Lưu ý cho phase sau
